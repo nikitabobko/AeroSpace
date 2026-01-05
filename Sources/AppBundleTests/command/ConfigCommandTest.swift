@@ -1,7 +1,6 @@
 @testable import AppBundle
 import Common
 import Foundation
-import HotKey
 import Testing
 
 @MainActor
@@ -66,7 +65,7 @@ struct ConfigCommandTest {
 
     @Test func testAllKeys() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
+        let binding = HotkeyBinding(.maskAlternate, keyNotationToKeyCode["h"]!, command)
         config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
 
         let result = await parseCommand("config --all-keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -135,7 +134,7 @@ struct ConfigCommandTest {
 
     @Test func testGetScalar() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
+        let binding = HotkeyBinding(.maskAlternate, keyNotationToKeyCode["h"]!, command)
         config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
 
         let result = await parseCommand("config --get mode.main.binding.alt-h").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -146,7 +145,7 @@ struct ConfigCommandTest {
 
     @Test func testGetScalar_keys_fails() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
+        let binding = HotkeyBinding(.maskAlternate, keyNotationToKeyCode["h"]!, command)
         config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
 
         let result = await parseCommand("config --get mode.main.binding.alt-h --keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -158,7 +157,7 @@ struct ConfigCommandTest {
 
     @Test func testGetScalar_dereference_fails() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
+        let binding = HotkeyBinding(.maskAlternate, keyNotationToKeyCode["h"]!, command)
         config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
 
         let result = await parseCommand("config --get mode.main.binding.alt-h.foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
