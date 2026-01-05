@@ -8,6 +8,7 @@ import Foundation
         unsafe _isCli = false
         unsafe _isUnitTest = false
         initServerArgs()
+        keepCurrentKeyCodeMapUpToDate()
         await waitForAccessibilityPermission_nonCancellable()
         // The default is 6 seconds. Change it to 1 second
         AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
