@@ -186,6 +186,14 @@ enum Ax {
         var setter: @Sendable (T) -> CFTypeRef?
     }
 
+    static let topLevelUi = ReadableAttrImpl<AXUIElement>(
+        key: kAXTopLevelUIElementAttribute,
+        getter: { ($0 as! AXUIElement) },
+    )
+    static let parent = ReadableAttrImpl<AXUIElement>(
+        key: kAXParentAttribute,
+        getter: { ($0 as! AXUIElement) },
+    )
     static let parentWindowRecursive = ReadableAttrImpl<AXUIElement>(
         key: kAXWindowAttribute,
         getter: { ($0 as! AXUIElement) },

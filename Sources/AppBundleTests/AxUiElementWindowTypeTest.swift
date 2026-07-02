@@ -35,6 +35,7 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
     }
 }
 
+extension [String: Json]: AeroAny {}
 extension [String: Json]: AxUiElementMock {
     public func get<Attr>(_ attr: Attr) -> Attr.T? where Attr: ReadableAttr {
         guard let value = self[attr.key] else {
