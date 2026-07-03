@@ -2,7 +2,7 @@ import AppKit
 import Common
 
 /// Alternative name: AttrAddressibleStorage
-protocol AxUiElementMock: AeroAny {
+protocol AxUiElementMock {
     func get<Attr: ReadableAttr>(_ attr: Attr) -> Attr.T?
     func containingWindowId() -> CGWindowID?
 }

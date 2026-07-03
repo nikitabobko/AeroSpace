@@ -25,67 +25,41 @@ import AppKit
         guard let token: RunSessionGuard = .isServerEnabled else { return }
         focusFollowsTask = Task.startUnstructured { @MainActor in
             try checkCancellation()
-            guard let windowId = try await getWindowUnderMouse(location) else { return }
+            // Ignores macOS menubar dropdown, but, unfortunately, it doesn't ignore non-native menu-like fake windows.
+            // todo: It would be cool to somehow reuse isWindowHeuristic logic here
+            if await isAxWindowUnderMouse(location) == false { return }
             try checkCancellation()
-
-            if monitors.allSatisfy({ monitor in !monitor.visibleRect.contains(location) }) { return }
-
-            guard let window = MacWindow.allWindowsMap[windowId] else { return }
-            switch window.windowParentCases {
-                case .floatingWindowsContainer: break
-                case .macosFullscreenWindowsContainer: break
-                case .tilingContainer: break
-
-                case .macosHiddenAppsWindowsContainer: throw CancellationError()
-                case .macosMinimizedWindowsContainer: throw CancellationError()
-                case .macosPopupWindowsContainer: throw CancellationError()
-                case .unbound: throw CancellationError()
+            let workspace = location.monitorApproximation.activeWorkspace
+            var window: Window? = nil
+            for child in workspace.floatingWindowsContainer.mruChildren {
+                try checkCancellation()
+                guard let child = child as? Window else { continue }
+                guard let rect = try await child.getAxRect(.cancellable) else { continue }
+                if rect.contains(location) {
+                    window = child
+                    break
+                }
             }
-
-            try await runLightSession(.focusFollowsMouse, token) {
-                _ = window.focusWindow()
+            if window == nil {
+                window = location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
             }
-
-            // let macApp = MacApp.getOrRegister(NSRunningApplication.init(processIdentifier: axWindow?.pid()))
-            //
-            //
-            // //NSWorkspace.shared.runn
-            // let macApp = MacApp.getOrRegister(NSRunningApplication.init(processIdentifier: pid_t))
-            // MacWindow.getOrRegister(windowId:)
-            // try checkCancellation()
-            // let workspace = location.monitorApproximation.activeWorkspace
-            // var window: Window? = nil
-            // for child in workspace.floatingWindowsContainer.mruChildren {
-            //     try checkCancellation()
-            //     guard let child = child as? Window else { continue }
-            //     guard let rect = try await child.getAxRect(.cancellable) else { continue }
-            //     if rect.contains(location) {
-            //         window = child
-            //         break
-            //     }
-            // }
-            // if window == nil {
-            //     window = location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
-            // }
-            // if let window {
-            //     let nativeFocusedWindow = try await getNativeFocusedWindow(.cancellable)
-            //     if nativeFocusedWindow?.app.pid == pidUnderMouse {
-            //     }
-            //     try await runLightSession(.focusFollowsMouse, token, nativeFocusedWindow: nativeFocusedWindow) {
-            //         c.nativeFocusedWindow?.windowId
-            //         _ = window.focusWindow()
-            //         window.nativeFocus()
-            //     }
-            // }
+            if let window {
+                try await runLightSession(.focusFollowsMouse, token) {
+                    _ = window.focusWindow()
+                    window.nativeFocus()
+                }
+            }
         }
     }
 }
 
-@concurrent private nonisolated func getWindowUnderMouse(_ location: CGPoint) async throws -> CGWindowID? {
+@concurrent
+private nonisolated func isAxWindowUnderMouse(_ location: CGPoint) async -> Bool? {
     let systemwide = AXUIElementCreateSystemWide()
     var element: AXUIElement?
     if unsafe AXUIElementCopyElementAtPosition(systemwide, Float(location.x), Float(location.y), &element) != .success {
         return nil
     }
-    return element?.containingWindowId()
+    guard let element else { return nil }
+    return element.get(Ax.parentWindowRecursive) != nil || element.get(Ax.roleAttr) == kAXWindowRole
 }
