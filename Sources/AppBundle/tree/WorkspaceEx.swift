@@ -20,8 +20,8 @@ extension Workspace {
     }
 
     @MainActor
-    var floatingWindows: [Window] {
-        floatingWindowsContainer.children.filterIsInstance(of: Window.self)
+    var floatingWindows: [WindowHandle] {
+        floatingWindowsContainer.children.filterIsInstance(of: WindowHandle.self)
     }
 
     @MainActor

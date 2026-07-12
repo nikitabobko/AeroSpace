@@ -26,9 +26,9 @@ final class ResizeCommandTest: XCTestCase {
     }
 
     func testWidthAdd_growsTargetShrinksSiblings() async {
-        var window1: Window!
-        var window2: Window!
-        var window3: Window!
+        var window1: WindowHandle!
+        var window2: WindowHandle!
+        var window3: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
@@ -44,9 +44,9 @@ final class ResizeCommandTest: XCTestCase {
     }
 
     func testWidthSubtract_shrinksTargetGrowsSiblings() async {
-        var window1: Window!
-        var window2: Window!
-        var window3: Window!
+        var window1: WindowHandle!
+        var window2: WindowHandle!
+        var window3: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
@@ -62,9 +62,9 @@ final class ResizeCommandTest: XCTestCase {
     }
 
     func testWidthSet_diffIsAbsoluteMinusCurrent() async {
-        var window1: Window!
-        var window2: Window!
-        var window3: Window!
+        var window1: WindowHandle!
+        var window2: WindowHandle!
+        var window3: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
@@ -81,8 +81,8 @@ final class ResizeCommandTest: XCTestCase {
 
     func testHeight_climbsToVerticalAncestor() async {
         // Root is horizontal; height must locate the nested vertical tile container.
-        var window1: Window!
-        var window2: Window!
+        var window1: WindowHandle!
+        var window2: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -101,9 +101,9 @@ final class ResizeCommandTest: XCTestCase {
     func testSmart_usesImmediateParentOrientation() async {
         // .smart resizes along the immediate tile container's axis, even when an ancestor
         // would also qualify.
-        var window1: Window!
-        var window2: Window!
-        var sibling: Window!
+        var window1: WindowHandle!
+        var window2: WindowHandle!
+        var sibling: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
                 window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
@@ -126,8 +126,8 @@ final class ResizeCommandTest: XCTestCase {
         // ancestor tile container with that orientation. That ancestor's child — the
         // intermediate vertical container — is the node that gets resized.
         var verticalContainer: TilingContainer!
-        var sibling: Window!
-        var inner: Window!
+        var sibling: WindowHandle!
+        var inner: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             verticalContainer = TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
                 inner = TestWindow.new(id: 1, parent: $0)

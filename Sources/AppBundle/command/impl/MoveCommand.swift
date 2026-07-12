@@ -46,7 +46,7 @@ struct MoveCommand: Command {
 }
 
 @MainActor private func hitWorkspaceBoundaries(
-    _ window: Window,
+    _ window: WindowHandle,
     _ workspace: Workspace,
     _ io: CmdIo,
     _ args: MoveCmdArgs,
@@ -80,7 +80,7 @@ struct MoveCommand: Command {
 }
 
 @MainActor private func hitAllMonitorsOuterFrameBoundaries(
-    _ window: Window,
+    _ window: WindowHandle,
     _ workspace: Workspace,
     _ args: MoveCmdArgs,
     _ direction: CardinalDirection,
@@ -97,7 +97,7 @@ struct MoveCommand: Command {
 private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimized windows and windows of hidden apps isn't yet supported. This behavior is subject to change"
 
 @MainActor private func moveOut(
-    tilingWindow window: Window,
+    tilingWindow window: WindowHandle,
     direction: CardinalDirection,
     _ io: CmdIo,
     _ args: MoveCmdArgs,
@@ -132,7 +132,7 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
 }
 
 @MainActor private func createImplicitContainerAndMoveWindow(
-    _ window: Window,
+    _ window: WindowHandle,
     _ workspace: Workspace,
     _ direction: CardinalDirection,
 ) {
@@ -145,7 +145,7 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
     window.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: direction.insertionOffset)
 }
 
-@MainActor private func deepMoveIn(window: Window, into container: TilingContainer, moveDirection: CardinalDirection, _ io: CmdIo) -> BinaryExitCode {
+@MainActor private func deepMoveIn(window: WindowHandle, into container: TilingContainer, moveDirection: CardinalDirection, _ io: CmdIo) -> BinaryExitCode {
     let deepTarget = container.tilingTreeNodeCasesOrDie().findDeepMoveInTargetRecursive(moveDirection.orientation)
     switch deepTarget {
         case .tilingContainer(let deepTarget):
@@ -174,7 +174,7 @@ extension TilingTreeNodeCases {
 }
 
 func shouldFailBecauseFullscreen_nonCancellable(
-    window: Window,
+    window: WindowHandle,
     failIfFullscreen: Bool,
     failIfMacosNativeFullscreen: Bool,
 ) async -> Bool {

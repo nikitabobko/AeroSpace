@@ -34,6 +34,6 @@ struct MoveNodeToMonitorCommand: Command {
     }
 }
 
-func windowIsntPartOfTree(_ window: Window) -> String {
+func windowIsntPartOfTree(_ window: WindowHandle) -> String {
     "Window \(window.windowId) is not part of tree (minimized or hidden)"
 }

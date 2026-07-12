@@ -85,7 +85,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testMove_mru() async {
-        var window3: Window!
+        var window3: WindowHandle!
         let root = Workspace.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
@@ -128,8 +128,8 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testMoveIn_newWeight() async {
-        var window1: Window!
-        var window2: Window!
+        var window1: WindowHandle!
+        var window2: WindowHandle!
         Workspace.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0, adaptiveWeight: 1)
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2)

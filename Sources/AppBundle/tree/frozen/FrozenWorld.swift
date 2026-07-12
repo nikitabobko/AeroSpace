@@ -4,7 +4,7 @@ struct FrozenWorld {
 }
 
 func collectAllWindowIdsRecursive(_ node: TreeNode) -> [UInt32] {
-    if let window = node as? Window { return [window.windowId] }
+    if let window = node as? WindowHandle { return [window.windowId] }
     var result = [UInt32]()
     for child in node.children {
         result += collectAllWindowIdsRecursive(child)

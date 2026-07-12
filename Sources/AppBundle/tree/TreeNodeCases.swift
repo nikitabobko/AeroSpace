@@ -1,7 +1,7 @@
 import Common
 
 enum TreeNodeCases {
-    case window(Window)
+    case window(WindowHandle)
     case tilingContainer(TilingContainer)
     case workspace(Workspace)
     case monitor(Monitor)
@@ -26,7 +26,7 @@ enum NonLeafTreeNodeCases {
 }
 
 enum TilingTreeNodeCases {
-    case window(Window)
+    case window(WindowHandle)
     case tilingContainer(TilingContainer)
 }
 
@@ -86,7 +86,7 @@ enum ConventionalWindowParentCases {
 
 protocol NonLeafTreeNodeObject: TreeNode {}
 
-extension Window {
+extension WindowHandle {
     var windowParentCases: WindowParentCases? {
         guard let parent else { return nil }
         return switch parent.cases {
@@ -123,7 +123,7 @@ extension TilingContainer {
 extension TreeNode {
     var nodeCases: TreeNodeCases {
         switch self {
-            case let it as Window: .window(it)
+            case let it as WindowHandle: .window(it)
             case let it as Workspace: .workspace(it)
             case let it as Monitor: .monitor(it)
             case let it as WorkspacesContainer: .workspacesContainer(it)
@@ -139,7 +139,7 @@ extension TreeNode {
 
     func tilingTreeNodeCasesOrDie() -> TilingTreeNodeCases {
         switch self {
-            case let window as Window: .window(window)
+            case let window as WindowHandle: .window(window)
             case let tilingContainer as TilingContainer: .tilingContainer(tilingContainer)
             default: illegalChildParentRelation(child: self, parent: parent)
         }
@@ -149,7 +149,7 @@ extension TreeNode {
 extension NonLeafTreeNodeObject {
     var cases: NonLeafTreeNodeCases {
         switch self {
-            case is Window: die("Windows are leaf nodes. They can't have children")
+            case is WindowHandle: die("Windows are leaf nodes. They can't have children")
             case let it as Workspace: .workspace(it)
             case let it as Monitor: .monitor(it)
             case let it as WorkspacesContainer: .workspacesContainer(it)

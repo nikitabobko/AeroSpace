@@ -9,7 +9,7 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
     let windowId = ax.containingWindowId()
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
-        guard let windowId, let window = Window.get(byId: windowId), try await isManipulatedWithMouse(window) else {
+        guard let windowId, let window = WindowHandle.get(byId: windowId), try await isManipulatedWithMouse(window) else {
             scheduleCancellableCompleteRefreshSession(.ax(notif))
             return
         }
@@ -37,7 +37,7 @@ func resetManipulatedWithMouseIfPossible() async throws {
 private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeUserDataKey<CGFloat>(key: "adaptiveWeightBeforeResizeWithMouseKey")
 
 @MainActor
-private func resizeWithMouse(_ window: Window) async throws { // todo cover with tests
+private func resizeWithMouse(_ window: WindowHandle) async throws { // todo cover with tests
     resetClosedWindowsCache()
     switch window.windowParentCases {
         case nil: return

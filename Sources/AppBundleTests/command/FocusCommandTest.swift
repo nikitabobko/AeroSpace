@@ -171,10 +171,10 @@ final class FocusCommandTest: XCTestCase {
 
     func testFocusFindMruLeaf() async {
         let workspace = Workspace.get(byName: name)
-        var startWindow: Window!
-        var window2: Window!
-        var window3: Window!
-        var unrelatedWindow: Window!
+        var startWindow: WindowHandle!
+        var window2: WindowHandle!
+        var window3: WindowHandle!
+        var unrelatedWindow: WindowHandle!
         workspace.rootTilingContainer.apply {
             startWindow = TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {

@@ -2,7 +2,7 @@ import AppKit
 import Common
 
 enum EffectiveLeaf {
-    case window(Window)
+    case window(WindowHandle)
     case emptyWorkspace(Workspace)
 }
 extension LiveFocus {
@@ -14,7 +14,7 @@ extension LiveFocus {
 /// This object should be only passed around but never memorized
 /// Alternative name: ResolvedFocus
 struct LiveFocus: AeroAny, Equatable {
-    let windowOrNil: Window?
+    let windowOrNil: WindowHandle?
     var workspace: Workspace
 
     @MainActor fileprivate var frozen: FrozenFocus {
@@ -37,7 +37,7 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
     let monitorId_oneBased: Int
 
     @MainActor var live: LiveFocus { // Important: don't access focus.monitorId here. monitorId is not part of the focus. Always prefer workspace
-        let window: Window? = windowId.flatMap { Window.get(byId: $0) }
+        let window: WindowHandle? = windowId.flatMap { WindowHandle.get(byId: $0) }
         let workspace = Workspace.get(byName: workspaceName)
 
         let workspaceFocus = workspace.toLiveFocus()
@@ -74,7 +74,7 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
     newFocus.windowOrNil?.markAsMostRecentChild()
     return status
 }
-extension Window {
+extension WindowHandle {
     @MainActor func focusWindow() -> Bool {
         if let focus = toLiveFocusOrNil() {
             return setFocus(to: focus)

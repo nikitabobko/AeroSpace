@@ -25,7 +25,7 @@ struct DebugWindowsCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         if let windowId = args.windowId {
-            guard let window = Window.get(byId: windowId) else {
+            guard let window = WindowHandle.get(byId: windowId) else {
                 return .fail(io.err("Can't find window with the specified window-id: \(windowId)"))
             }
             guard let a = try? await dumpWindowDebugInfo(window, .nonCancellable) else { return .fail(io.err(bugPrompt())) }
@@ -76,8 +76,8 @@ struct DebugWindowsCommand: Command {
 }
 
 @MainActor
-private func dumpWindowDebugInfo(_ window: Window, _ cm: CancellationMode) async throws -> String {
-    let window = window as! MacWindow
+private func dumpWindowDebugInfo(_ window: WindowHandle, _ cm: CancellationMode) async throws -> String {
+    let window = window as! MacWindowHandle
     let appInfoDic = window.macApp.nsApp.bundleURL.flatMap { Bundle.init(url: $0) }?.infoDictionary ?? [:]
 
     var result: [String: Json] = try await window.dumpAxInfo(cm)
@@ -114,7 +114,7 @@ private func dumpWindowDebugInfo(_ window: Window, _ cm: CancellationMode) async
 }
 
 @MainActor
-func debugWindowsIfRecording(_ window: Window, _ cm: CancellationMode) async throws {
+func debugWindowsIfRecording(_ window: WindowHandle, _ cm: CancellationMode) async throws {
     switch debugWindowsState {
         case .recording: break
         case .notRecording, .recordingAborted: return

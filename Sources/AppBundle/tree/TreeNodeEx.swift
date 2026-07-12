@@ -2,16 +2,16 @@ import AppKit
 import Common
 
 extension TreeNode {
-    private func visit(node: TreeNode, result: inout [Window]) {
-        if let node = node as? Window {
+    private func visit(node: TreeNode, result: inout [WindowHandle]) {
+        if let node = node as? WindowHandle {
             result.append(node)
         }
         for child in node.children {
             visit(node: child, result: &result)
         }
     }
-    var allLeafWindowsRecursive: [Window] {
-        var result: [Window] = []
+    var allLeafWindowsRecursive: [WindowHandle] {
+        var result: [WindowHandle] = []
         visit(node: self, result: &result)
         return result
     }
@@ -46,12 +46,12 @@ extension TreeNode {
         }
     }
 
-    var mostRecentWindowRecursive: Window? {
-        self as? Window ?? mostRecentChild?.mostRecentWindowRecursive
+    var mostRecentWindowRecursive: WindowHandle? {
+        self as? WindowHandle ?? mostRecentChild?.mostRecentWindowRecursive
     }
 
-    var anyLeafWindowRecursive: Window? {
-        if let window = self as? Window {
+    var anyLeafWindowRecursive: WindowHandle? {
+        if let window = self as? WindowHandle {
             return window
         }
         for child in children {

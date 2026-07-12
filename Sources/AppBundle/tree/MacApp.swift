@@ -117,14 +117,14 @@ final class MacApp: AbstractApp {
     }
 
     // todo merge together with detectNewWindows
-    func getFocusedWindow(_ cm: CancellationMode) async throws -> Window? {
+    func getFocusedWindow(_ cm: CancellationMode) async throws -> WindowHandle? {
         let windowId = try await thread?.runInLoop(cm) { [nsApp, axApp, windows] job in
             try axApp.threadGuarded.get(Ax.focusedWindowAttr)
                 .flatMap { try windows.threadGuarded.getOrRegisterAxWindow(windowId: $0.windowId, $0.ax.cast, nsApp, job) }?
                 .windowId
         }
         guard let windowId else { return nil }
-        return try await MacWindow.getOrRegister(windowId: windowId, macApp: self)
+        return try await MacWindowHandle.getOrRegister(windowId: windowId, macApp: self)
     }
 
     @MainActor func nativeFocus(_ windowId: UInt32) {

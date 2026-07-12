@@ -7,7 +7,7 @@ struct ListWindowsCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         let focus = focus
-        var windows: [Window] = []
+        var windows: [WindowHandle] = []
 
         if args.filteringOptions.focused {
             switch focus.windowOrNil {

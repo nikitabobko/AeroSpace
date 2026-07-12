@@ -38,7 +38,7 @@ struct FrozenWindow: Sendable {
     let id: UInt32
     let weight: CGFloat
 
-    @MainActor init(_ window: Window) {
+    @MainActor init(_ window: WindowHandle) {
         id = window.windowId
         weight = getWeightOrNil(window) ?? 1
     }

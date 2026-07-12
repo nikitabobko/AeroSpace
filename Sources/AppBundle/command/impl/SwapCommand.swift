@@ -14,7 +14,7 @@ struct SwapCommand: Command {
             return .fail(io.err(noWindowIsFocused))
         }
 
-        let targetWindow: Window?
+        let targetWindow: WindowHandle?
         switch args.target.val {
             case .direction(let direction):
                 switch currentWindow.closestParent(hasChildrenInDirection: direction, withLayout: nil) {

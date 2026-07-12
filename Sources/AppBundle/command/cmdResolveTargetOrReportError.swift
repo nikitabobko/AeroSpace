@@ -10,7 +10,7 @@ extension CmdArgs {
     func resolveTargetOrReportError(_ env: CmdEnv, _ io: CmdIo) -> LiveFocus? {
         // Flags
         if let windowId {
-            if let wi = Window.get(byId: windowId) {
+            if let wi = WindowHandle.get(byId: windowId) {
                 return wi.toLiveFocusOrReportError(io)
             } else {
                 io.err("Invalid <window-id> \(windowId) passed to --window-id")
@@ -22,7 +22,7 @@ extension CmdArgs {
         }
         // Env
         if let windowId = env.windowId {
-            if let wi = Window.get(byId: windowId) {
+            if let wi = WindowHandle.get(byId: windowId) {
                 return wi.toLiveFocusOrReportError(io)
             } else {
                 io.err("Invalid <window-id> \(windowId) specified in \(AEROSPACE_WINDOW_ID) env variable")
@@ -37,7 +37,7 @@ extension CmdArgs {
     }
 }
 
-extension Window {
+extension WindowHandle {
     @MainActor
     func toLiveFocusOrReportError(_ io: CmdIo) -> LiveFocus? {
         if let result = toLiveFocusOrNil() {

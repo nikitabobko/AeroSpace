@@ -33,7 +33,7 @@ struct FocusCommand: Command {
                     return hitWorkspaceBoundaries(target, io, args, direction)
                 }
             case .windowId(let windowId):
-                if let windowToFocus = Window.get(byId: windowId) {
+                if let windowToFocus = WindowHandle.get(byId: windowId) {
                     return .from(bool: windowToFocus.focusWindow())
                 } else {
                     return .fail(io.err("Can't find window with ID \(windowId)"))
@@ -184,7 +184,7 @@ struct FocusCommand: Command {
 }
 
 private struct FloatingWindowData {
-    let window: Window
+    let window: WindowHandle
     let center: CGPoint
 
     let tilingParent: TilingContainer
@@ -194,7 +194,7 @@ private struct FloatingWindowData {
 
 extension TreeNode {
     @MainActor
-    func findLeafWindowRecursive(snappedTo direction: CardinalDirection) -> Window? {
+    func findLeafWindowRecursive(snappedTo direction: CardinalDirection) -> WindowHandle? {
         switch nodeCases {
             case .workspace(let workspace):
                 return workspace.rootTilingContainer.findLeafWindowRecursive(snappedTo: direction)

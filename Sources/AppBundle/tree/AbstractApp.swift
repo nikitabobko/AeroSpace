@@ -4,7 +4,7 @@ protocol AbstractApp: AnyObject, Hashable, AeroAny {
     var pid: Int32 { get }
     var rawAppBundleId: String? { get }
 
-    @MainActor func getFocusedWindow(_ cm: CancellationMode) async throws -> Window?
+    @MainActor func getFocusedWindow(_ cm: CancellationMode) async throws -> WindowHandle?
     var name: String? { get }
     var execPath: String? { get }
     var bundlePath: String? { get }
@@ -26,6 +26,6 @@ extension AbstractApp {
     }
 }
 
-extension Window {
+extension WindowHandle {
     var macAppUnsafe: MacApp { app as! MacApp }
 }

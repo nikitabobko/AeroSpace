@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-open class Window: TreeNode, Hashable {
+open class WindowHandle: TreeNode, Hashable {
     let windowId: UInt32
     let app: any AbstractApp
     var lastFloatingSize: CGSize?
@@ -17,10 +17,10 @@ open class Window: TreeNode, Hashable {
         super.init(parent: parent, adaptiveWeight: adaptiveWeight, index: index)
     }
 
-    @MainActor static func get(byId windowId: UInt32) -> Window? { // todo make non optional
+    @MainActor static func get(byId windowId: UInt32) -> WindowHandle? { // todo make non optional
         isUnitTest
             ? Workspace.all.flatMap { $0.allLeafWindowsRecursive }.first(where: { $0.windowId == windowId })
-            : MacWindow.allWindowsMap[windowId]
+            : MacWindowHandle.allWindowsMap[windowId]
     }
 
     @MainActor
@@ -48,7 +48,7 @@ enum LayoutReason: Equatable {
     case macos(prevParentKind: WindowParentCases.Kind)
 }
 
-extension Window {
+extension WindowHandle {
     var isFloating: Bool { // todo drop. It will be a source of bugs when sticky is introduced
         switch windowParentCases {
             case .floatingWindowsContainer: true
@@ -67,5 +67,5 @@ extension Window {
         bind(to: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
     }
 
-    func asMacWindow() -> MacWindow { self as! MacWindow }
+    func asMacWindowHandle() -> MacWindowHandle { self as! MacWindowHandle }
 }

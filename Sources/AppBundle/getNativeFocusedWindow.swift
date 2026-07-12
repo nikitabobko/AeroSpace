@@ -20,6 +20,6 @@ private var focusedApp: (any AbstractApp)? {
 }
 
 @MainActor
-func getNativeFocusedWindow(_ cm: CancellationMode) async throws -> Window? {
+func getNativeFocusedWindow(_ cm: CancellationMode) async throws -> WindowHandle? {
     try await focusedApp?.getFocusedWindow(cm)
 }

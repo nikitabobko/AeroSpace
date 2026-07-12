@@ -1,7 +1,7 @@
 @testable import AppBundle
 import AppKit
 
-final class TestWindow: Window, CustomStringConvertible {
+final class TestWindow: WindowHandle, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
 

@@ -1,15 +1,15 @@
 @MainActor func normalizeLayoutReason() async throws {
     for workspace in Workspace.all {
-        let windows: [Window] = workspace.allLeafWindowsRecursive
+        let windows: [WindowHandle] = workspace.allLeafWindowsRecursive
         try await _normalizeLayoutReason(workspace: workspace, windows: windows)
     }
-    try await _normalizeLayoutReason(workspace: focus.workspace, windows: macosMinimizedWindowsContainer.children.filterIsInstance(of: Window.self))
+    try await _normalizeLayoutReason(workspace: focus.workspace, windows: macosMinimizedWindowsContainer.children.filterIsInstance(of: WindowHandle.self))
     try await validateStillPopups()
 }
 
 @MainActor private func validateStillPopups() async throws {
     for node in macosPopupWindowsContainer.children {
-        let popup = (node as! MacWindow)
+        let popup = (node as! MacWindowHandle)
         let windowLevel = getWindowLevel(for: popup.windowId)
         if try await popup.isWindowHeuristic(windowLevel, .cancellable) {
             try await popup.relayoutWindow(on: focus.workspace, .cancellable)
@@ -18,7 +18,7 @@
     }
 }
 
-@MainActor private func _normalizeLayoutReason(workspace: Workspace, windows: [Window]) async throws {
+@MainActor private func _normalizeLayoutReason(workspace: Workspace, windows: [WindowHandle]) async throws {
     for window in windows {
         let isMacosFullscreen = try await window.isMacosFullscreen(.cancellable)
         let isMacosMinimized = try await (!isMacosFullscreen).andAsync { @MainActor @Sendable in try await window.isMacosMinimized(.cancellable) }
@@ -48,7 +48,7 @@
 }
 
 @MainActor func exitMacOsNativeUnconventionalState(
-    window: Window,
+    window: WindowHandle,
     prevParentKind: WindowParentCases.Kind,
     workspace: Workspace,
     _ cm: CancellationMode,

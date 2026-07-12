@@ -2,29 +2,29 @@ import Common
 import Foundation
 
 struct WindowWithPrefetchedTitle {
-    let window: Window
+    let window: WindowHandle
     let title: String?
 
-    private init(window: Window, title: String?) {
+    private init(window: WindowHandle, title: String?) {
         self.window = window
         self.title = title
     }
 
-    static func resolveWindow(_ window: Window, for formatVar: FormatVar, _ cm: CancellationMode) async throws -> Self {
+    static func resolveWindow(_ window: WindowHandle, for formatVar: FormatVar, _ cm: CancellationMode) async throws -> Self {
         try await resolveWindow(window, needsTitle: formatVar == .window(.windowTitle), cm)
     }
 
-    static func resolveWindow(_ window: Window, for format: [InterToken<InterVar>], _ cm: CancellationMode) async throws -> Self {
+    static func resolveWindow(_ window: WindowHandle, for format: [InterToken<InterVar>], _ cm: CancellationMode) async throws -> Self {
         let needsTitle = format.contains { $0 == .interVar(.formatVar(.window(.windowTitle))) }
         return try await resolveWindow(window, needsTitle: needsTitle, cm)
     }
 
-    private static func resolveWindow(_ window: Window, needsTitle: Bool, _ cm: CancellationMode) async throws -> Self {
+    private static func resolveWindow(_ window: WindowHandle, needsTitle: Bool, _ cm: CancellationMode) async throws -> Self {
         let title = needsTitle ? try await window.getTitle(cm) : nil
         return .init(window: window, title: title)
     }
 
-    static func forTest(window: Window, title: String?) -> Self {
+    static func forTest(window: WindowHandle, title: String?) -> Self {
         .init(window: window, title: title)
     }
 }
@@ -243,7 +243,7 @@ private func toLayoutString(tc: TilingContainer) -> String {
     }
 }
 
-private func toLayoutResult(w: Window) -> Result<Primitive, InterVarExpansionError> {
+private func toLayoutResult(w: WindowHandle) -> Result<Primitive, InterVarExpansionError> {
     guard let parent = w.parent else { return .failure(.nullParent("NULL-PARENT")) }
     return switch getChildParentRelation(child: w, parent: parent) {
         case .tiling(let tc): .success(.string(toLayoutString(tc: tc)))

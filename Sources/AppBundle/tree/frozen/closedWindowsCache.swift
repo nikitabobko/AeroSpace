@@ -32,8 +32,8 @@ struct FrozenWorkspace: Sendable {
         rootTilingNode = FrozenContainer(workspace.rootTilingContainer)
         floatingWindows = workspace.floatingWindows.map(FrozenWindow.init)
         macosUnconventionalWindows =
-            workspace.macOsNativeHiddenAppsWindowsContainer.children.map { FrozenWindow($0 as! Window) } +
-            workspace.macOsNativeFullscreenWindowsContainer.children.map { FrozenWindow($0 as! Window) }
+            workspace.macOsNativeHiddenAppsWindowsContainer.children.map { FrozenWindow($0 as! WindowHandle) } +
+            workspace.macOsNativeFullscreenWindowsContainer.children.map { FrozenWindow($0 as! WindowHandle) }
     }
 }
 
@@ -49,7 +49,7 @@ struct FrozenWorkspace: Sendable {
     )
 }
 
-@MainActor func restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: Window) async throws -> Bool {
+@MainActor func restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: WindowHandle) async throws -> Bool {
     if !closedWindowsCache.windowIds.contains(newlyDetectedWindow.windowId) {
         return false
     }
@@ -63,10 +63,10 @@ struct FrozenWorkspace: Sendable {
                 .singleOrNil()?
                 .bindWorkspace(workspace)
             for frozenWindow in frozenWorkspace.floatingWindows {
-                MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
+                MacWindowHandle.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
             }
             for frozenWindow in frozenWorkspace.macosUnconventionalWindows { // Will get fixed by normalizations
-                MacWindow.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
+                MacWindowHandle.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
             }
             let prevRoot = workspace.rootTilingContainer // Save prevRoot into a variable to avoid it being garbage collected earlier than needed
             let potentialOrphans = prevRoot.allLeafWindowsRecursive
@@ -99,7 +99,7 @@ private func restoreTreeRecursive(frozenContainer: FrozenContainer, parent: NonL
         switch child {
             case .window(let w):
                 // Stop the loop if can't find the window, because otherwise all the subsequent windows will have incorrect index
-                guard let window = MacWindow.get(byId: w.id) else { return false }
+                guard let window = MacWindowHandle.get(byId: w.id) else { return false }
                 window.bind(to: container, adaptiveWeight: w.weight, index: index)
             case .container(let c):
                 // There is no reason to continue

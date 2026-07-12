@@ -9,7 +9,7 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
     let notif = notif as String
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
-        guard let windowId, let window = Window.get(byId: windowId), try await isManipulatedWithMouse(window) else {
+        guard let windowId, let window = WindowHandle.get(byId: windowId), try await isManipulatedWithMouse(window) else {
             scheduleCancellableCompleteRefreshSession(.ax(notif))
             return
         }
@@ -24,7 +24,7 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
 }
 
 @MainActor
-private func moveWithMouse(_ window: Window) async throws { // todo cover with tests
+private func moveWithMouse(_ window: WindowHandle) async throws { // todo cover with tests
     resetClosedWindowsCache()
     switch window.windowParentCases {
         case .floatingWindowsContainer:
@@ -38,7 +38,7 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
 }
 
 @MainActor
-private func moveFloatingWindow(_ window: Window) async throws {
+private func moveFloatingWindow(_ window: WindowHandle) async throws {
     guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
     guard let parent = window.parent else { return }
     if targetWorkspace != parent {
@@ -47,7 +47,7 @@ private func moveFloatingWindow(_ window: Window) async throws {
 }
 
 @MainActor
-private func moveTilingWindow(_ window: Window) {
+private func moveTilingWindow(_ window: WindowHandle) {
     currentlyManipulatedWithMouseWindowId = window.windowId
     window.lastAppliedLayoutPhysicalRect = nil
     let mouseLocation = mouseLocation
@@ -74,7 +74,7 @@ private func moveTilingWindow(_ window: Window) {
 }
 
 @MainActor
-func swapWindows(mruDominant window1: Window, _ window2: Window) {
+func swapWindows(mruDominant window1: WindowHandle, _ window2: WindowHandle) {
     if window1 == window2 { return }
 
     let binding2 = window2.unbindFromParent()
@@ -90,7 +90,7 @@ extension CGPoint {
         in tree: TilingContainer,
         virtual: Bool,
         fullscreenCoversAll: Bool,
-    ) -> Window? {
+    ) -> WindowHandle? {
         if fullscreenCoversAll {
             if let window = tree.mostRecentWindowRecursive, window.isFullscreen {
                 return window
@@ -100,7 +100,7 @@ extension CGPoint {
     }
 
     @MainActor
-    private func _findWindowRecursively(in tree: TilingContainer, virtual: Bool) -> Window? {
+    private func _findWindowRecursively(in tree: TilingContainer, virtual: Bool) -> WindowHandle? {
         let point = self
         let target: TreeNode? = switch tree.layout {
             case .tiles:

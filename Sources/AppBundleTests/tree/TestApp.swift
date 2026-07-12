@@ -16,8 +16,8 @@ final class TestApp: AbstractApp {
         self.name = rawAppBundleId
     }
 
-    var _windows: [Window] = []
-    var windows: [Window] {
+    var _windows: [WindowHandle] = []
+    var windows: [WindowHandle] {
         get { _windows }
         set {
             if let focusedWindow {
@@ -27,8 +27,8 @@ final class TestApp: AbstractApp {
         }
     }
 
-    private var _focusedWindow: Window? = nil
-    var focusedWindow: Window? {
+    private var _focusedWindow: WindowHandle? = nil
+    var focusedWindow: WindowHandle? {
         get { _focusedWindow }
         set {
             if let window = newValue {
@@ -37,5 +37,5 @@ final class TestApp: AbstractApp {
             _focusedWindow = newValue
         }
     }
-    @MainActor func getFocusedWindow(_ cm: CancellationMode) -> Window? { _focusedWindow }
+    @MainActor func getFocusedWindow(_ cm: CancellationMode) -> WindowHandle? { _focusedWindow }
 }

@@ -30,10 +30,10 @@ import AppKit
             if await isAxWindowUnderMouse(location) == false { return }
             try checkCancellation()
             let workspace = location.monitorApproximation.visibleWorkspace
-            var window: Window? = nil
+            var window: WindowHandle? = nil
             for child in workspace.floatingWindowsContainer.mruChildren {
                 try checkCancellation()
-                guard let child = child as? Window else { continue }
+                guard let child = child as? WindowHandle else { continue }
                 guard let rect = try await child.getAxRect(.cancellable) else { continue }
                 if rect.contains(location) {
                     window = child
