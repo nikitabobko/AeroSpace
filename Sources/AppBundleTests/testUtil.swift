@@ -30,7 +30,7 @@ func setUpWorkspacesForTests() {
             child.unbindFromParent()
         }
     }
-    check(WorkspaceHandle.get(byName: "setUpWorkspacesForTests").focusWorkspace())
+    check(WorkspaceHandle.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
     WorkspaceHandle.garbageCollectUnusedWorkspaces()
     check(focus.workspace.isEffectivelyEmpty)
     check(focus.workspace === WorkspaceHandle.all.singleOrNil(), WorkspaceHandle.all.map(\.description).joined(separator: ", "))

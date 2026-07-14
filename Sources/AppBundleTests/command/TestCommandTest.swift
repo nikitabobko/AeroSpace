@@ -33,7 +33,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExec() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -59,7 +59,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecNoWindow() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
 
         assertEquals(
             await parseCommand("test %{window-id} = 1").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -70,7 +70,7 @@ final class TestCommandTest: XCTestCase {
     func testExecWorkspaceContextSuccess() async {
         // Exercises the workspace-only branch of `_lhs` where no window is focused
         // and the lhs interpolation variable resolves against the workspace target.
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
 
         assertEquals(
             await parseCommand("test %{workspace-is-focused} = true").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -79,7 +79,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecBoolEquals() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -95,7 +95,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecIntEqualsRhsNotInt() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -106,7 +106,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecIntMatchesRegexIncompatible() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -117,7 +117,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecStringEquals() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -133,7 +133,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecStringMatchesRegex() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -149,7 +149,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecStringMatchesRegexInvalidPattern() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -160,7 +160,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testExecTargetResolutionFailure() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
         let env = CmdEnv.defaultEnv.withWindowId(9999)
 
         assertEquals(
@@ -170,7 +170,7 @@ final class TestCommandTest: XCTestCase {
     }
 
     func testNotExec() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 

@@ -62,7 +62,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFailIfFullscreen() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isFullscreen = true
@@ -75,7 +75,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFailIfMacosNativeFullscreen() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isMacosFullscreenForTest = true
@@ -89,7 +89,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFailIfFullscreenAllowsRegularWindows() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -101,7 +101,7 @@ final class FocusCommandTest: XCTestCase {
 
     func testFocus() {
         assertEquals(focus.windowOrNil, nil)
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
             TestWindow.new(id: 3, parent: $0)
@@ -111,7 +111,7 @@ final class FocusCommandTest: XCTestCase {
 
     func testFocusOverFloatingWindows() async {
         assertEquals(focus.windowOrNil, nil)
-        WorkspaceHandle.get(byName: name).floatingWindowsContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).floatingWindowsContainer.apply {
             TestWindow.new(id: 1, parent: $0, rect: Rect(topLeftX: 0, topLeftY: 0, width: 100, height: 100))
             assertEquals(TestWindow.new(id: 2, parent: $0, rect: Rect(topLeftX: 10, topLeftY: 10, width: 100, height: 100)).focusWindow(), true)
             TestWindow.new(id: 3, parent: $0, rect: Rect(topLeftX: 20, topLeftY: 20, width: 100, height: 100))
@@ -123,7 +123,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusAlongTheContainerOrientation() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -134,7 +134,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusAcrossTheContainerOrientation() async {
-        WorkspaceHandle.get(byName: name).apply {
+        WorkspaceHandle.getOrCreate(byName: name).apply {
             TestWindow.new(id: 1, parent: $0.rootTilingContainer)
             TestWindow.new(id: 2, parent: $0.rootTilingContainer)
             assertEquals($0.focusWorkspace(), true)
@@ -148,7 +148,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusNoWrapping() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -159,7 +159,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusWrapping() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -170,7 +170,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusFindMruLeaf() async {
-        let workspace = WorkspaceHandle.get(byName: name)
+        let workspace = WorkspaceHandle.getOrCreate(byName: name)
         var startWindow: WindowHandle!
         var window2: WindowHandle!
         var window3: WindowHandle!
@@ -204,7 +204,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusOutsideOfTheContainer() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -216,7 +216,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusOutsideOfTheContainer2() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -228,7 +228,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusDfsRelative() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -257,7 +257,7 @@ final class FocusCommandTest: XCTestCase {
     }
 
     func testFocusDfsRelativeWrapping() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }

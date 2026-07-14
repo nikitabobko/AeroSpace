@@ -58,7 +58,7 @@ struct FrozenWorkspace: Sendable {
 
     for monitor in closedWindowsCache.monitors {
         for frozenWorkspace in monitor.workspaces {
-            let workspace = WorkspaceHandle.get(byName: frozenWorkspace.name)
+            let workspace = WorkspaceHandle.getOrCreate(byName: frozenWorkspace.name)
             _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
                 .singleOrNil()?
                 .bindWorkspace(workspace)
@@ -79,7 +79,7 @@ struct FrozenWorkspace: Sendable {
 
         _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
             .singleOrNil()?
-            .setVisibleWorkspace(WorkspaceHandle.get(byName: monitor.visibleWorkspace))
+            .setVisibleWorkspace(WorkspaceHandle.getOrCreate(byName: monitor.visibleWorkspace))
     }
     return true
 }

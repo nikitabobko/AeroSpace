@@ -38,7 +38,7 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
 
     @MainActor var live: LiveFocus { // Important: don't access focus.monitorId here. monitorId is not part of the focus. Always prefer workspace
         let window: WindowHandle? = windowId.flatMap { WindowHandle.get(byId: $0) }
-        let workspace = WorkspaceHandle.get(byName: workspaceName)
+        let workspace = WorkspaceHandle.getOrCreate(byName: workspaceName)
 
         let workspaceFocus = workspace.toLiveFocus()
         let windowFocus = window?.toLiveFocusOrNil() ?? workspaceFocus
@@ -110,7 +110,7 @@ extension WorkspaceHandle {
     }
 }
 @MainActor var prevFocusedWorkspaceDate: Date = .distantPast
-@MainActor var prevFocusedWorkspace: WorkspaceHandle? { _prevFocusedWorkspaceName.map { WorkspaceHandle.get(byName: $0) } }
+@MainActor var prevFocusedWorkspace: WorkspaceHandle? { _prevFocusedWorkspaceName.map { WorkspaceHandle.getOrCreate(byName: $0) } }
 
 // Used by focus-back-and-forth
 @MainActor private var _prevFocus: FrozenFocus? = nil

@@ -22,7 +22,7 @@ struct ListWindowsCommand: Command {
                         switch filter {
                             case .focused: [focus.workspace]
                             case .visible: WorkspaceHandle.all.filter(\.isVisible)
-                            case .name(let name): [WorkspaceHandle.get(byName: name.raw)]
+                            case .name(let name): [WorkspaceHandle.getOrCreate(byName: name.raw)]
                         }
                     }
                     .toSet()

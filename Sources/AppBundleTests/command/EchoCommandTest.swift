@@ -49,7 +49,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunPlainNoWindow() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -57,7 +57,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunMultipleArgs() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- foo bar baz").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -65,7 +65,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunStderr() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo --stderr -- foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, [])
@@ -73,7 +73,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunWindowInterpolation() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
         let result = await parseCommand("echo -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -83,7 +83,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunWindowInterpolationNoWindow() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stdout, [])
@@ -91,7 +91,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunWorkspaceInterpolation() async {
-        assertEquals(WorkspaceHandle.get(byName: name).focusWorkspace(), true)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- '%{workspace}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -99,7 +99,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunMixedLiteralAndInterpolation() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 42, parent: $0).focusWindow(), true)
         }
         let result = await parseCommand("echo -- 'id: %{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -109,7 +109,7 @@ final class EchoCommandTest: XCTestCase {
     }
 
     func testRunStderrWithInterpolation() async {
-        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 5, parent: $0).focusWindow(), true)
         }
         let result = await parseCommand("echo --stderr -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)

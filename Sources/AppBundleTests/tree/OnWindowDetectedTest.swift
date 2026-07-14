@@ -7,7 +7,7 @@ final class OnWindowDetectedTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testMatcherCommandReceivesDetectedWindowId() async {
-        let workspace = WorkspaceHandle.get(byName: name)
+        let workspace = WorkspaceHandle.getOrCreate(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -23,7 +23,7 @@ final class OnWindowDetectedTest: XCTestCase {
     }
 
     func testRunCommandReceivesDetectedWindowIdInEnv() async {
-        let workspaceA = WorkspaceHandle.get(byName: "a")
+        let workspaceA = WorkspaceHandle.getOrCreate(byName: "a")
         let focused = TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
         let detected = TestWindow.new(id: 2, parent: workspaceA.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -38,7 +38,7 @@ final class OnWindowDetectedTest: XCTestCase {
 
         await tryOnWindowDetected(detected) // todo: tryOnWindowDetected must not be called manually in tests
 
-        assertEquals((WorkspaceHandle.get(byName: "b").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 2)
+        assertEquals((WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 2)
         assertEquals((workspaceA.rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
     }
 }

@@ -7,7 +7,7 @@ final class FlattenWorkspaceTreeCommandTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testSimple() async {
-        let workspace = WorkspaceHandle.get(byName: name).apply {
+        let workspace = WorkspaceHandle.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {

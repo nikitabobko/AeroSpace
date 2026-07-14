@@ -19,7 +19,7 @@ final class WorkspaceHandle: TreeNode, NonLeafTreeNodeObject, Hashable, Comparab
         workspaceNameToWorkspace.values.sorted()
     }
 
-    @MainActor static func get(byName name: String) -> WorkspaceHandle {
+    @MainActor static func getOrCreate(byName name: String) -> WorkspaceHandle {
         if let existing = workspaceNameToWorkspace[name] {
             return existing
         } else {
@@ -54,14 +54,14 @@ final class WorkspaceHandle: TreeNode, NonLeafTreeNodeObject, Hashable, Comparab
 
     @MainActor static func forceAssignWorkspaces() {
         for wsName in config.workspaceToMonitorForceAssignment.keys {
-            let ws = WorkspaceHandle.get(byName: wsName)
+            let ws = WorkspaceHandle.getOrCreate(byName: wsName)
             check(ws.forceAssignedMonitorInfo?.bindWorkspace(ws) != false)
         }
     }
 
     @MainActor static func garbageCollectUnusedWorkspaces() {
         for name in config.persistentWorkspaces {
-            _ = get(byName: name) // Make sure that all persistent workspaces are "cached"
+            _ = getOrCreate(byName: name) // Make sure that all persistent workspaces are "cached"
         }
         let focus = focus
         workspaceNameToWorkspace = workspaceNameToWorkspace.filter { (_, workspace: WorkspaceHandle) in

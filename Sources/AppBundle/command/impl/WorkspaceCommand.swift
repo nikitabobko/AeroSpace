@@ -34,7 +34,7 @@ struct WorkspaceCommand: Command {
                     .succ(io.err("Workspace '\(workspaceName)' is already focused. Tip: use --fail-if-noop to exit with non-zero code"))
             }
         } else {
-            return .from(bool: WorkspaceHandle.get(byName: workspaceName).focusWorkspace())
+            return .from(bool: WorkspaceHandle.getOrCreate(byName: workspaceName).focusWorkspace())
         }
     }
 }
@@ -49,7 +49,7 @@ struct WorkspaceCommand: Command {
             ?? []
         let currentMonitor = current.workspaceMonitorInfo
         let workspaces: [WorkspaceHandle] = stdin != nil
-            ? stdinWorkspaces.map { WorkspaceHandle.get(byName: $0.raw) }
+            ? stdinWorkspaces.map { WorkspaceHandle.getOrCreate(byName: $0.raw) }
             : WorkspaceHandle.all.filter { $0.workspaceMonitorInfo.rect.topLeftCorner == currentMonitor.rect.topLeftCorner }
                 .toSet()
                 .union([current])

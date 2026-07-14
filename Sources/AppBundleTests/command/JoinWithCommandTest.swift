@@ -7,7 +7,7 @@ final class JoinWithCommandTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testMoveIn() async {
-        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
