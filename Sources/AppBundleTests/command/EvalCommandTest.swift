@@ -20,7 +20,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunSimpleCommand() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("eval 'workspace b'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -30,7 +30,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunForwardsStdout() async {
-        assertTrue(Workspace.get(byName: name).focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: name).focusWorkspace())
 
         let result = await parseCommand("eval 'echo -- hello'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -39,7 +39,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunShellComposition() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("eval 'workspace a && workspace b'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -47,7 +47,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunEmptyShellExpr() async {
-        assertTrue(Workspace.get(byName: name).focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: name).focusWorkspace())
 
         let result = await parseCommand("eval ''").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -56,7 +56,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunUnrecognizedSubcommand() async {
-        assertTrue(Workspace.get(byName: name).focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: name).focusWorkspace())
 
         let result = await parseCommand("eval 'no-such-command'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
@@ -65,7 +65,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunInnerParseFailureForwardsErrorAndExitCode() async {
-        assertTrue(Workspace.get(byName: name).focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: name).focusWorkspace())
 
         let result = await parseCommand("eval 'workspace'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
@@ -74,7 +74,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunRejectsInnerHelp() async {
-        assertTrue(Workspace.get(byName: name).focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: name).focusWorkspace())
 
         let result = await parseCommand("eval 'workspace --help'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
@@ -83,7 +83,7 @@ final class EvalCommandTest: XCTestCase {
     }
 
     func testRunNestedEval() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("eval 'eval \"workspace b\"'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)

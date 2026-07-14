@@ -25,7 +25,7 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
 }
 
 extension TilingContainer {
-    var isRootContainer: Bool { parent is Workspace }
+    var isRootContainer: Bool { parent is WorkspaceHandle }
 
     @MainActor
     func changeOrientation(_ targetOrientation: Orientation) {

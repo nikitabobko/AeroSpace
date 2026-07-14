@@ -1,9 +1,9 @@
 import AppKit
 import Common
 
-@MainActor private var workspaceNameToWorkspace: [String: Workspace] = [:]
+@MainActor private var workspaceNameToWorkspace: [String: WorkspaceHandle] = [:]
 
-final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
+final class WorkspaceHandle: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     let name: String
     nonisolated private let nameLogicalSegments: StringLogicalSegments
 
@@ -15,21 +15,21 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
         check(forceAssignedMonitorInfo?.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate().bindWorkspace(self) != false)
     }
 
-    @MainActor static var all: [Workspace] {
+    @MainActor static var all: [WorkspaceHandle] {
         workspaceNameToWorkspace.values.sorted()
     }
 
-    @MainActor static func get(byName name: String) -> Workspace {
+    @MainActor static func get(byName name: String) -> WorkspaceHandle {
         if let existing = workspaceNameToWorkspace[name] {
             return existing
         } else {
-            let workspace = Workspace(name)
+            let workspace = WorkspaceHandle(name)
             workspaceNameToWorkspace[name] = workspace
             return workspace
         }
     }
 
-    nonisolated static func < (lhs: Workspace, rhs: Workspace) -> Bool {
+    nonisolated static func < (lhs: WorkspaceHandle, rhs: WorkspaceHandle) -> Bool {
         lhs.nameLogicalSegments < rhs.nameLogicalSegments
     }
 
@@ -54,7 +54,7 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
 
     @MainActor static func forceAssignWorkspaces() {
         for wsName in config.workspaceToMonitorForceAssignment.keys {
-            let ws = Workspace.get(byName: wsName)
+            let ws = WorkspaceHandle.get(byName: wsName)
             check(ws.forceAssignedMonitorInfo?.bindWorkspace(ws) != false)
         }
     }
@@ -64,7 +64,7 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
             _ = get(byName: name) // Make sure that all persistent workspaces are "cached"
         }
         let focus = focus
-        workspaceNameToWorkspace = workspaceNameToWorkspace.filter { (_, workspace: Workspace) in
+        workspaceNameToWorkspace = workspaceNameToWorkspace.filter { (_, workspace: WorkspaceHandle) in
             config.persistentWorkspaces.contains(workspace.name) ||
                 !workspace.isEffectivelyEmpty ||
                 workspace.isVisible ||
@@ -72,7 +72,7 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
         }
     }
 
-    nonisolated static func == (lhs: Workspace, rhs: Workspace) -> Bool {
+    nonisolated static func == (lhs: WorkspaceHandle, rhs: WorkspaceHandle) -> Bool {
         check((lhs === rhs) == (lhs.name == rhs.name), "lhs: \(lhs) rhs: \(rhs)")
         return lhs === rhs
     }

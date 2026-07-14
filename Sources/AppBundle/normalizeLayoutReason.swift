@@ -1,5 +1,5 @@
 @MainActor func normalizeLayoutReason() async throws {
-    for workspace in Workspace.all {
+    for workspace in WorkspaceHandle.all {
         let windows: [WindowHandle] = workspace.allLeafWindowsRecursive
         try await _normalizeLayoutReason(workspace: workspace, windows: windows)
     }
@@ -18,7 +18,7 @@
     }
 }
 
-@MainActor private func _normalizeLayoutReason(workspace: Workspace, windows: [WindowHandle]) async throws {
+@MainActor private func _normalizeLayoutReason(workspace: WorkspaceHandle, windows: [WindowHandle]) async throws {
     for window in windows {
         let isMacosFullscreen = try await window.isMacosFullscreen(.cancellable)
         let isMacosMinimized = try await (!isMacosFullscreen).andAsync { @MainActor @Sendable in try await window.isMacosMinimized(.cancellable) }
@@ -50,7 +50,7 @@
 @MainActor func exitMacOsNativeUnconventionalState(
     window: WindowHandle,
     prevParentKind: WindowParentCases.Kind,
-    workspace: Workspace,
+    workspace: WorkspaceHandle,
     _ cm: CancellationMode,
 ) async throws {
     window.layoutReason = .standard

@@ -7,7 +7,7 @@ final class BalanceSizesCommandTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testBalanceSizesCommand() async {
-        let workspace = Workspace.get(byName: name).apply { wsp in
+        let workspace = WorkspaceHandle.get(byName: name).apply { wsp in
             wsp.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0).setWeight(wsp.rootTilingContainer.orientation, 1)
                 TestWindow.new(id: 2, parent: $0).setWeight(wsp.rootTilingContainer.orientation, 2)

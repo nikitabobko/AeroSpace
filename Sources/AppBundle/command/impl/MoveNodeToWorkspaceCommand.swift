@@ -8,7 +8,7 @@ struct MoveNodeToWorkspaceCommand: Command {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
         let subjectWs = window.nodeWorkspace
-        let targetWorkspace: Workspace
+        let targetWorkspace: WorkspaceHandle
         switch args.target.val {
             case .relative(let nextPrev):
                 guard let subjectWs else { return .fail(io.err("Window \(window.windowId) doesn't belong to any workspace")) }
@@ -22,14 +22,14 @@ struct MoveNodeToWorkspaceCommand: Command {
                 guard let ws = ws.getOrNil(appendErrorTo: &io.stderr) else { return .fail }
                 targetWorkspace = ws
             case .direct(let name):
-                targetWorkspace = Workspace.get(byName: name.raw)
+                targetWorkspace = WorkspaceHandle.get(byName: name.raw)
         }
         return moveWindowToWorkspace(window, targetWorkspace, io, focusFollowsWindow: args.focusFollowsWindow, failIfNoop: args.failIfNoop)
     }
 }
 
 @MainActor
-func moveWindowToWorkspace(_ window: WindowHandle, _ targetWorkspace: Workspace, _ io: CmdIo, focusFollowsWindow: Bool, failIfNoop: Bool, index: Int = INDEX_BIND_LAST) -> BinaryExitCode {
+func moveWindowToWorkspace(_ window: WindowHandle, _ targetWorkspace: WorkspaceHandle, _ io: CmdIo, focusFollowsWindow: Bool, failIfNoop: Bool, index: Int = INDEX_BIND_LAST) -> BinaryExitCode {
     if window.nodeWorkspace == targetWorkspace {
         return switch failIfNoop {
             case true: .fail

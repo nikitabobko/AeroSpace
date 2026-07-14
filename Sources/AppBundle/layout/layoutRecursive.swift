@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-extension Workspace {
+extension WorkspaceHandle {
     @MainActor
     func layoutWorkspace() async throws { // todo revisit API
         if isEffectivelyEmpty { return }
@@ -62,11 +62,11 @@ extension TreeNode {
 }
 
 private struct LayoutContext {
-    let workspace: Workspace
+    let workspace: WorkspaceHandle
     let resolvedGaps: ResolvedGaps
 
     @MainActor
-    init(_ workspace: Workspace) {
+    init(_ workspace: WorkspaceHandle) {
         self.workspace = workspace
         self.resolvedGaps = ResolvedGaps(gaps: config.gaps, monitor: workspace.workspaceMonitorInfo)
     }

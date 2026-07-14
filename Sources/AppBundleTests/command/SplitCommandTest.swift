@@ -7,7 +7,7 @@ final class SplitCommandTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testSplit() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -22,7 +22,7 @@ final class SplitCommandTest: XCTestCase {
     }
 
     func testSplitOppositeOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -37,7 +37,7 @@ final class SplitCommandTest: XCTestCase {
     }
 
     func testChangeOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             }
@@ -54,7 +54,7 @@ final class SplitCommandTest: XCTestCase {
     }
 
     func testToggleOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             }

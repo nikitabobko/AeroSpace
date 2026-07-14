@@ -113,8 +113,8 @@ func refreshModel_nonCancellable() async {
     if refreshSessionEvent?.isFocusFollowsMouse == true {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
-        Workspace.garbageCollectUnusedWorkspaces()
-        Workspace.forceAssignWorkspaces()
+        WorkspaceHandle.garbageCollectUnusedWorkspaces()
+        WorkspaceHandle.forceAssignWorkspaces()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
     }
@@ -138,7 +138,7 @@ private func refresh() async throws {
     }
 
     // Garbage collect workspaces after apps, because workspaces contain apps.
-    Workspace.garbageCollectUnusedWorkspaces()
+    WorkspaceHandle.garbageCollectUnusedWorkspaces()
 }
 
 func refreshObs(_: AXObserver, _: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
@@ -156,7 +156,7 @@ enum OptimalHideCorner {
 @MainActor
 private func layoutWorkspaces() async throws {
     if !TrayMenuModel.shared.isEnabled {
-        for workspace in Workspace.all {
+        for workspace in WorkspaceHandle.all {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindowHandle).unhideFromCorner() } // todo as!
             try await workspace.layoutWorkspace() // Unhide tiling windows from corner
         }
@@ -194,7 +194,7 @@ private func layoutWorkspaces() async throws {
         workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindowHandle).unhideFromCorner() } // todo as!
         try await workspace.layoutWorkspace()
     }
-    for workspace in Workspace.all where !workspace.isVisible {
+    for workspace in WorkspaceHandle.all where !workspace.isVisible {
         let corner = monitorToOptimalHideCorner[workspace.workspaceMonitorInfo.rect.topLeftCorner] ?? .bottomRightCorner
         for window in workspace.allLeafWindowsRecursive {
             try await (window as! MacWindowHandle).hideInCorner(corner) // todo as!
@@ -205,7 +205,7 @@ private func layoutWorkspaces() async throws {
 @MainActor
 private func normalizeContainers() {
     // Can't do it only for visible workspace because most of the commands support --window-id and --workspace flags
-    for workspace in Workspace.all {
+    for workspace in WorkspaceHandle.all {
         workspace.normalizeContainers()
     }
 }

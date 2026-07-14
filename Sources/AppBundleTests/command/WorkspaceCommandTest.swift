@@ -36,7 +36,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testDirect_focusDifferentWorkspace() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -46,7 +46,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testDirect_alreadyFocused_succWithMessage() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace a").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -56,7 +56,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testDirect_alreadyFocused_failIfNoop_fails() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace --fail-if-noop a").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
@@ -67,8 +67,8 @@ final class WorkspaceCommandTest: XCTestCase {
 
     func testAutoBackAndForth_alreadyFocused_focusesPrev() async {
         // Make "b" alive so it can be focused as the back-and-forth target.
-        _ = Workspace.get(byName: "b")
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        _ = WorkspaceHandle.get(byName: "b")
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
         _prevFocusedWorkspaceName = "b"
 
         let result = await parseCommand("workspace --auto-back-and-forth a").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -77,7 +77,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testAutoBackAndForth_alreadyFocused_noPrev_fails() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
         // _prevFocusedWorkspaceName is nil from setUp — WorkspaceBackAndForthCommand has nothing to focus.
 
         let result = await parseCommand("workspace --auto-back-and-forth a").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -86,7 +86,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testAutoBackAndForth_differentWorkspace_focusesTarget() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
         // --auto-back-and-forth only kicks in when the target equals the focused workspace.
         // Otherwise it's a regular direct focus.
         _prevFocusedWorkspaceName = "c" // should be ignored
@@ -97,7 +97,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativeNext_stdin() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace --stdin next").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
         assertEquals(result.exitCode.rawValue, 0)
@@ -105,7 +105,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativePrev_stdin() async {
-        assertTrue(Workspace.get(byName: "b").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "b").focusWorkspace())
 
         let result = await parseCommand("workspace --stdin prev").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
         assertEquals(result.exitCode.rawValue, 0)
@@ -113,7 +113,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativeNext_wrapAround_stdin() async {
-        assertTrue(Workspace.get(byName: "c").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "c").focusWorkspace())
 
         let result = await parseCommand("workspace --wrap-around --stdin next").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
         assertEquals(result.exitCode.rawValue, 0)
@@ -121,7 +121,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativePrev_wrapAround_stdin() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace --wrap-around --stdin prev").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
         assertEquals(result.exitCode.rawValue, 0)
@@ -129,7 +129,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativeNext_noNext_failsWithoutWrap() async {
-        assertTrue(Workspace.get(byName: "c").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "c").focusWorkspace())
 
         // "c" is the last workspace in the stdin list, no wrap-around → cannot resolve next.
         let result = await parseCommand("workspace --stdin next").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
@@ -138,7 +138,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativePrev_noPrev_failsWithoutWrap() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace --stdin prev").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
         assertEquals(result.exitCode.rawValue, 2)
@@ -146,7 +146,7 @@ final class WorkspaceCommandTest: XCTestCase {
     }
 
     func testRelativeNext_emptyStdin_fails() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace --stdin next").cmdOrDie.run(.defaultEnv, CmdStdin(""))
         assertEquals(result.exitCode.rawValue, 2)
@@ -155,7 +155,7 @@ final class WorkspaceCommandTest: XCTestCase {
 
     func testRelativeNext_currentNotInStdin() async {
         // When current workspace isn't in the stdin list, index defaults to 0, so `next` lands on index 1.
-        assertTrue(Workspace.get(byName: "z").focusWorkspace())
+        assertTrue(WorkspaceHandle.get(byName: "z").focusWorkspace())
 
         let result = await parseCommand("workspace --stdin next").cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))
         assertEquals(result.exitCode.rawValue, 0)
@@ -164,9 +164,9 @@ final class WorkspaceCommandTest: XCTestCase {
 
     func testRelativeNext_noStdin_picksFromAllWorkspaces() async {
         // Without --stdin, getNextPrevWorkspace pulls from Workspace.all on the focused monitor.
-        _ = Workspace.get(byName: "b") // keep "b" alive in the registry
-        _ = Workspace.get(byName: "c")
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        _ = WorkspaceHandle.get(byName: "b") // keep "b" alive in the registry
+        _ = WorkspaceHandle.get(byName: "c")
+        assertTrue(WorkspaceHandle.get(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace next").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)

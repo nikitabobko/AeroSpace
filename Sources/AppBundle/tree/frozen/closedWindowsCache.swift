@@ -16,7 +16,7 @@ struct FrozenMonitor: Sendable {
 
     @MainActor init(_ monitor: Monitor) {
         self.topLeftCorner = monitor.info.rect.topLeftCorner
-        self.workspaces = monitor.getWorkspacesContainerOrCreate().children.map { FrozenWorkspace($0 as! Workspace) }
+        self.workspaces = monitor.getWorkspacesContainerOrCreate().children.map { FrozenWorkspace($0 as! WorkspaceHandle) }
         self.visibleWorkspace = monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor).name
     }
 }
@@ -27,7 +27,7 @@ struct FrozenWorkspace: Sendable {
     let floatingWindows: [FrozenWindow]
     let macosUnconventionalWindows: [FrozenWindow]
 
-    @MainActor init(_ workspace: Workspace) {
+    @MainActor init(_ workspace: WorkspaceHandle) {
         name = workspace.name
         rootTilingNode = FrozenContainer(workspace.rootTilingContainer)
         floatingWindows = workspace.floatingWindows.map(FrozenWindow.init)
@@ -38,7 +38,7 @@ struct FrozenWorkspace: Sendable {
 }
 
 @MainActor func cacheClosedWindowIfNeeded() {
-    let allWs = Workspace.all
+    let allWs = WorkspaceHandle.all
     let allWindowIds = allWs.flatMap { collectAllWindowIdsRecursive($0) }.toSet()
     if allWindowIds.isSubset(of: closedWindowsCache.windowIds) {
         return // already cached
@@ -58,7 +58,7 @@ struct FrozenWorkspace: Sendable {
 
     for monitor in closedWindowsCache.monitors {
         for frozenWorkspace in monitor.workspaces {
-            let workspace = Workspace.get(byName: frozenWorkspace.name)
+            let workspace = WorkspaceHandle.get(byName: frozenWorkspace.name)
             _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
                 .singleOrNil()?
                 .bindWorkspace(workspace)
@@ -79,7 +79,7 @@ struct FrozenWorkspace: Sendable {
 
         _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
             .singleOrNil()?
-            .setVisibleWorkspace(Workspace.get(byName: monitor.visibleWorkspace))
+            .setVisibleWorkspace(WorkspaceHandle.get(byName: monitor.visibleWorkspace))
     }
     return true
 }

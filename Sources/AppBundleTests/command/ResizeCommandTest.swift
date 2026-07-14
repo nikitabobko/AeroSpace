@@ -29,7 +29,7 @@ final class ResizeCommandTest: XCTestCase {
         var window1: WindowHandle!
         var window2: WindowHandle!
         var window3: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -47,7 +47,7 @@ final class ResizeCommandTest: XCTestCase {
         var window1: WindowHandle!
         var window2: WindowHandle!
         var window3: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -65,7 +65,7 @@ final class ResizeCommandTest: XCTestCase {
         var window1: WindowHandle!
         var window2: WindowHandle!
         var window3: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -83,7 +83,7 @@ final class ResizeCommandTest: XCTestCase {
         // Root is horizontal; height must locate the nested vertical tile container.
         var window1: WindowHandle!
         var window2: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
@@ -104,7 +104,7 @@ final class ResizeCommandTest: XCTestCase {
         var window1: WindowHandle!
         var window2: WindowHandle!
         var sibling: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
                 window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
                 window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
@@ -128,7 +128,7 @@ final class ResizeCommandTest: XCTestCase {
         var verticalContainer: TilingContainer!
         var sibling: WindowHandle!
         var inner: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             verticalContainer = TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
                 inner = TestWindow.new(id: 1, parent: $0)
                 TestWindow.new(id: 2, parent: $0)
@@ -145,7 +145,7 @@ final class ResizeCommandTest: XCTestCase {
 
     func testHeight_noVerticalAncestor_returnsFail() async {
         // Root is horizontal; with no vertical container present, height has nothing to resize.
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -156,7 +156,7 @@ final class ResizeCommandTest: XCTestCase {
 
     func testSingleChildParent_failsCleanly() async {
         // The root has only one tiling child; dividing the diff across 0 siblings must fail.
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4).focusWindow(), true)
         }
 

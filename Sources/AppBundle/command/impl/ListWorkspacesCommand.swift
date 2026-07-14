@@ -6,7 +6,7 @@ struct ListWorkspacesCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = false
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
-        var result: [Workspace] = Workspace.all
+        var result: [WorkspaceHandle] = WorkspaceHandle.all
         if let visible = args.filteringOptions.visible {
             result = result.filter { $0.isVisible == visible }
         }

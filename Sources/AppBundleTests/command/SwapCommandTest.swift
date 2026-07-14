@@ -7,7 +7,7 @@ final class SwapCommandTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testSwap_swapWindows_Directional() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
                 TestWindow.new(id: 2, parent: $0)
@@ -45,7 +45,7 @@ final class SwapCommandTest: XCTestCase {
     }
 
     func testSwap_swapWindows_DfsRelative() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
                 TestWindow.new(id: 2, parent: $0)
@@ -83,7 +83,7 @@ final class SwapCommandTest: XCTestCase {
     }
 
     func testSwap_DirectionalWrapping() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
             TestWindow.new(id: 3, parent: $0)
@@ -101,7 +101,7 @@ final class SwapCommandTest: XCTestCase {
     }
 
     func testSwap_DfsRelativeWrapping() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
             TestWindow.new(id: 3, parent: $0)
@@ -119,7 +119,7 @@ final class SwapCommandTest: XCTestCase {
     }
 
     func testSwap_SwapFocus() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
             TestWindow.new(id: 3, parent: $0)

@@ -87,7 +87,7 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
 }
 
 extension MonitorInfo {
-    @MainActor var visibleWorkspace: Workspace { // todo revisit this API
+    @MainActor var visibleWorkspace: WorkspaceHandle { // todo revisit this API
         let monitor = toMonitorOrRearrangeMonitors()
         return monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor)
     }
@@ -102,12 +102,12 @@ extension MonitorInfo {
         return self.toMonitorOrRearrangeMonitors()
     }
 
-    @MainActor func setVisibleWorkspace(_ workspace: Workspace) -> Bool { // todo revisit this API (new name: setVisibleWorkspace)
+    @MainActor func setVisibleWorkspace(_ workspace: WorkspaceHandle) -> Bool { // todo revisit this API (new name: setVisibleWorkspace)
         let container = toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
         return container.setVisibleWorkspace(workspace)
     }
 
-    @MainActor func bindWorkspace(_ workspace: Workspace) -> Bool {
+    @MainActor func bindWorkspace(_ workspace: WorkspaceHandle) -> Bool {
         return toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate().bindWorkspace(workspace)
     }
 }

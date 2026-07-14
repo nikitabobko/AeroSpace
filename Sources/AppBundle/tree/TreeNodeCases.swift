@@ -3,7 +3,7 @@ import Common
 enum TreeNodeCases {
     case window(WindowHandle)
     case tilingContainer(TilingContainer)
-    case workspace(Workspace)
+    case workspace(WorkspaceHandle)
     case monitor(Monitor)
     case workspacesContainer(WorkspacesContainer)
     case macosMinimizedWindowsContainer(MacosMinimizedWindowsContainer)
@@ -15,7 +15,7 @@ enum TreeNodeCases {
 
 enum NonLeafTreeNodeCases {
     case tilingContainer(TilingContainer)
-    case workspace(Workspace)
+    case workspace(WorkspaceHandle)
     case monitor(Monitor)
     case workspacesContainer(WorkspacesContainer)
     case macosMinimizedWindowsContainer(MacosMinimizedWindowsContainer)
@@ -62,7 +62,7 @@ enum WindowParentCases {
 enum TilingContainerParentCases {
     case unbound
     case tilingContainer(TilingContainer)
-    case workspace(Workspace)
+    case workspace(WorkspaceHandle)
 }
 
 enum ConventionalWindowParentCases {
@@ -124,7 +124,7 @@ extension TreeNode {
     var nodeCases: TreeNodeCases {
         switch self {
             case let it as WindowHandle: .window(it)
-            case let it as Workspace: .workspace(it)
+            case let it as WorkspaceHandle: .workspace(it)
             case let it as Monitor: .monitor(it)
             case let it as WorkspacesContainer: .workspacesContainer(it)
             case let it as TilingContainer: .tilingContainer(it)
@@ -150,7 +150,7 @@ extension NonLeafTreeNodeObject {
     var cases: NonLeafTreeNodeCases {
         switch self {
             case is WindowHandle: die("Windows are leaf nodes. They can't have children")
-            case let it as Workspace: .workspace(it)
+            case let it as WorkspaceHandle: .workspace(it)
             case let it as Monitor: .monitor(it)
             case let it as WorkspacesContainer: .workspacesContainer(it)
             case let it as TilingContainer: .tilingContainer(it)

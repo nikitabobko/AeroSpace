@@ -12,7 +12,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testFailIfFullscreen() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isFullscreen = true
@@ -25,7 +25,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testFailIfMacosNativeFullscreen() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isMacosFullscreenForTest = true
@@ -38,7 +38,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testFailIfFullscreenAllowsRegularWindows() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -49,7 +49,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testMove_swapWindows() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -59,7 +59,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testMoveInto_findTopMostContainerWithRightOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -86,7 +86,7 @@ final class MoveCommandTest: XCTestCase {
 
     func testMove_mru() async {
         var window3: WindowHandle!
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -117,7 +117,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testSwap_preserveWeight() async {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer
         let window1 = TestWindow.new(id: 1, parent: root, adaptiveWeight: 1)
         let window2 = TestWindow.new(id: 2, parent: root, adaptiveWeight: 2)
         _ = window2.focusWindow()
@@ -130,7 +130,7 @@ final class MoveCommandTest: XCTestCase {
     func testMoveIn_newWeight() async {
         var window1: WindowHandle!
         var window2: WindowHandle!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0, adaptiveWeight: 1)
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -147,7 +147,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testCreateImplicitContainer() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = WorkspaceHandle.get(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -168,7 +168,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testStop_onRootNode() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = WorkspaceHandle.get(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -186,7 +186,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testStop_onRootNode_withOppositeOrientation() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = WorkspaceHandle.get(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -204,7 +204,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testStop_onRootNode_whenNoBoundary() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = WorkspaceHandle.get(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -222,7 +222,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testStop_onInnerNode() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = WorkspaceHandle.get(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -242,7 +242,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testFail() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = WorkspaceHandle.get(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -260,7 +260,7 @@ final class MoveCommandTest: XCTestCase {
     }
 
     func testMoveOut() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -286,7 +286,7 @@ final class MoveCommandTest: XCTestCase {
     func testMoveOutWithNormalization_right() async {
         config.enableNormalizationFlattenContainers = true
 
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = WorkspaceHandle.get(byName: name).apply {
             TestWindow.new(id: 1, parent: $0.rootTilingContainer)
             assertEquals(TestWindow.new(id: 2, parent: $0.rootTilingContainer).focusWindow(), true)
         }
@@ -305,7 +305,7 @@ final class MoveCommandTest: XCTestCase {
     func testMoveOutWithNormalization_left() async {
         config.enableNormalizationFlattenContainers = true
 
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = WorkspaceHandle.get(byName: name).apply {
             assertEquals(TestWindow.new(id: 1, parent: $0.rootTilingContainer).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0.rootTilingContainer)
         }

@@ -1,6 +1,6 @@
 import Common
 
-extension Workspace {
+extension WorkspaceHandle {
     @MainActor var rootTilingContainer: TilingContainer {
         let containers = children.filterIsInstance(of: TilingContainer.self)
         switch containers.count {

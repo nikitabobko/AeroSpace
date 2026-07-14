@@ -25,12 +25,12 @@ extension TreeNode {
     var parentsWithSelf: [TreeNode] { parent.flatMap { [self] + $0.parentsWithSelf } ?? [self] }
 
     /// Also see visualWorkspace
-    var nodeWorkspace: Workspace? {
-        self as? Workspace ?? parent?.nodeWorkspace
+    var nodeWorkspace: WorkspaceHandle? {
+        self as? WorkspaceHandle ?? parent?.nodeWorkspace
     }
 
     /// Also see: workspace
-    @MainActor var visualWorkspace: Workspace? { nodeWorkspace ?? nodeMonitorInfo?.visibleWorkspace }
+    @MainActor var visualWorkspace: WorkspaceHandle? { nodeWorkspace ?? nodeMonitorInfo?.visibleWorkspace }
 
     @MainActor var nodeMonitorInfo: MonitorInfo? {
         switch self.nodeCases {

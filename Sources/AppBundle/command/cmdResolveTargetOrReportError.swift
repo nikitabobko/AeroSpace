@@ -2,8 +2,8 @@ import Common
 
 extension CmdArgs {
     @MainActor
-    var workspace: Workspace? {
-        if let workspaceName { Workspace.get(byName: workspaceName.raw) } else { nil }
+    var workspace: WorkspaceHandle? {
+        if let workspaceName { WorkspaceHandle.get(byName: workspaceName.raw) } else { nil }
     }
 
     @MainActor
@@ -30,7 +30,7 @@ extension CmdArgs {
             }
         }
         if let wsName = env.workspaceName {
-            return Workspace.get(byName: wsName).toLiveFocus()
+            return WorkspaceHandle.get(byName: wsName).toLiveFocus()
         }
         // Real Focus
         return focus

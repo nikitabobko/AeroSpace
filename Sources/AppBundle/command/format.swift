@@ -31,7 +31,7 @@ struct WindowWithPrefetchedTitle {
 
 enum AeroObj {
     case window(WindowWithPrefetchedTitle)
-    case workspace(Workspace)
+    case workspace(WorkspaceHandle)
     case app(any AbstractApp)
     case monitor(MonitorInfo)
 

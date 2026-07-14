@@ -19,9 +19,9 @@ import Foundation
 
         startUnixSocketServer()
         GlobalObserver.initObserver()
-        Workspace.garbageCollectUnusedWorkspaces() // init workspaces
+        WorkspaceHandle.garbageCollectUnusedWorkspaces() // init workspaces
         for monitor in Monitor.all {
-            _ = monitor.getWorkspacesContainerOrCreate().children.filterIsInstance(of: Workspace.self)
+            _ = monitor.getWorkspacesContainerOrCreate().children.filterIsInstance(of: WorkspaceHandle.self)
                 .sorted()
                 .first?
                 .focusWorkspace()

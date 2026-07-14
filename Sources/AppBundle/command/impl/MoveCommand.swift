@@ -47,7 +47,7 @@ struct MoveCommand: Command {
 
 @MainActor private func hitWorkspaceBoundaries(
     _ window: WindowHandle,
-    _ workspace: Workspace,
+    _ workspace: WorkspaceHandle,
     _ io: CmdIo,
     _ args: MoveCmdArgs,
     _ direction: CardinalDirection,
@@ -81,7 +81,7 @@ struct MoveCommand: Command {
 
 @MainActor private func hitAllMonitorsOuterFrameBoundaries(
     _ window: WindowHandle,
-    _ workspace: Workspace,
+    _ workspace: WorkspaceHandle,
     _ args: MoveCmdArgs,
     _ direction: CardinalDirection,
 ) -> BinaryExitCode {
@@ -133,7 +133,7 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
 
 @MainActor private func createImplicitContainerAndMoveWindow(
     _ window: WindowHandle,
-    _ workspace: Workspace,
+    _ workspace: WorkspaceHandle,
     _ direction: CardinalDirection,
 ) {
     let prevRoot = workspace.rootTilingContainer

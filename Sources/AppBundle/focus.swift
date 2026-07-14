@@ -3,7 +3,7 @@ import Common
 
 enum EffectiveLeaf {
     case window(WindowHandle)
-    case emptyWorkspace(Workspace)
+    case emptyWorkspace(WorkspaceHandle)
 }
 extension LiveFocus {
     var asLeaf: EffectiveLeaf {
@@ -15,7 +15,7 @@ extension LiveFocus {
 /// Alternative name: ResolvedFocus
 struct LiveFocus: AeroAny, Equatable {
     let windowOrNil: WindowHandle?
-    var workspace: Workspace
+    var workspace: WorkspaceHandle
 
     @MainActor fileprivate var frozen: FrozenFocus {
         return FrozenFocus(
@@ -38,7 +38,7 @@ private struct FrozenFocus: AeroAny, Equatable, Sendable {
 
     @MainActor var live: LiveFocus { // Important: don't access focus.monitorId here. monitorId is not part of the focus. Always prefer workspace
         let window: WindowHandle? = windowId.flatMap { WindowHandle.get(byId: $0) }
-        let workspace = Workspace.get(byName: workspaceName)
+        let workspace = WorkspaceHandle.get(byName: workspaceName)
 
         let workspaceFocus = workspace.toLiveFocus()
         let windowFocus = window?.toLiveFocusOrNil() ?? workspaceFocus
@@ -87,7 +87,7 @@ extension WindowHandle {
 
     @MainActor func toLiveFocusOrNil() -> LiveFocus? { visualWorkspace.map { LiveFocus(windowOrNil: self, workspace: $0) } }
 }
-extension Workspace {
+extension WorkspaceHandle {
     @MainActor func focusWorkspace() -> Bool { setFocus(to: toLiveFocus()) }
 
     func toLiveFocus() -> LiveFocus {
@@ -110,7 +110,7 @@ extension Workspace {
     }
 }
 @MainActor var prevFocusedWorkspaceDate: Date = .distantPast
-@MainActor var prevFocusedWorkspace: Workspace? { _prevFocusedWorkspaceName.map { Workspace.get(byName: $0) } }
+@MainActor var prevFocusedWorkspace: WorkspaceHandle? { _prevFocusedWorkspaceName.map { WorkspaceHandle.get(byName: $0) } }
 
 // Used by focus-back-and-forth
 @MainActor private var _prevFocus: FrozenFocus? = nil

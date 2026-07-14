@@ -15,14 +15,14 @@ struct ListWindowsCommand: Command {
                 case nil: return .fail(io.err(noWindowIsFocused))
             }
         } else {
-            var workspaces: Set<Workspace> = args.filteringOptions.workspaces.isEmpty
-                ? Workspace.all.toSet()
+            var workspaces: Set<WorkspaceHandle> = args.filteringOptions.workspaces.isEmpty
+                ? WorkspaceHandle.all.toSet()
                 : args.filteringOptions.workspaces
                     .flatMap { filter in
                         switch filter {
                             case .focused: [focus.workspace]
-                            case .visible: Workspace.all.filter(\.isVisible)
-                            case .name(let name): [Workspace.get(byName: name.raw)]
+                            case .visible: WorkspaceHandle.all.filter(\.isVisible)
+                            case .name(let name): [WorkspaceHandle.get(byName: name.raw)]
                         }
                     }
                     .toSet()

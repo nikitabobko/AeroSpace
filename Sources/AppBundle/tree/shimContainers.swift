@@ -1,7 +1,7 @@
 import Common
 
 final class FloatingWindowsContainer: TreeNode, NonLeafTreeNodeObject {
-    @MainActor init(parent: Workspace) { super.init(parent: parent, adaptiveWeight: 1, index: INDEX_BIND_LAST) }
+    @MainActor init(parent: WorkspaceHandle) { super.init(parent: parent, adaptiveWeight: 1, index: INDEX_BIND_LAST) }
 }
 
 final class WorkspacesContainer: TreeNode, NonLeafTreeNodeObject {
@@ -11,12 +11,12 @@ final class WorkspacesContainer: TreeNode, NonLeafTreeNodeObject {
 }
 
 final class MacosFullscreenWindowsContainer: TreeNode, NonLeafTreeNodeObject {
-    @MainActor init(parent: Workspace) { super.init(parent: parent, adaptiveWeight: 1, index: INDEX_BIND_LAST) }
+    @MainActor init(parent: WorkspaceHandle) { super.init(parent: parent, adaptiveWeight: 1, index: INDEX_BIND_LAST) }
 }
 
 /// The container for macOS windows of hidden apps
 final class MacosHiddenAppsWindowsContainer: TreeNode, NonLeafTreeNodeObject {
-    @MainActor init(parent: Workspace) { super.init(parent: parent, adaptiveWeight: 1, index: INDEX_BIND_LAST) }
+    @MainActor init(parent: WorkspaceHandle) { super.init(parent: parent, adaptiveWeight: 1, index: INDEX_BIND_LAST) }
 }
 
 @MainActor let macosMinimizedWindowsContainer = MacosMinimizedWindowsContainer()

@@ -7,7 +7,7 @@ final class CloseCommandTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testSimple() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             _ = TestWindow.new(id: 1, parent: $0).focusWindow()
             TestWindow.new(id: 2, parent: $0)
         }
@@ -22,7 +22,7 @@ final class CloseCommandTest: XCTestCase {
     }
 
     func testCloseViaWindowIdFlag() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        WorkspaceHandle.get(byName: name).rootTilingContainer.apply {
             _ = TestWindow.new(id: 1, parent: $0).focusWindow()
             TestWindow.new(id: 2, parent: $0)
         }

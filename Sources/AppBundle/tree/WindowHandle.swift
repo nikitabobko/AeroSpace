@@ -19,7 +19,7 @@ open class WindowHandle: TreeNode, Hashable {
 
     @MainActor static func get(byId windowId: UInt32) -> WindowHandle? { // todo make non optional
         isUnitTest
-            ? Workspace.all.flatMap { $0.allLeafWindowsRecursive }.first(where: { $0.windowId == windowId })
+            ? WorkspaceHandle.all.flatMap { $0.allLeafWindowsRecursive }.first(where: { $0.windowId == windowId })
             : MacWindowHandle.allWindowsMap[windowId]
     }
 
@@ -63,7 +63,7 @@ extension WindowHandle {
 
     @discardableResult
     @MainActor
-    func bindAsFloatingWindow(to workspace: Workspace) -> BindingData? {
+    func bindAsFloatingWindow(to workspace: WorkspaceHandle) -> BindingData? {
         bind(to: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
     }
 
