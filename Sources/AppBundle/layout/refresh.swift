@@ -1,11 +1,9 @@
 import AppKit
 import Common
 
-@MainActor
-private var activeRefreshTask: Task<(), any Error>? = nil
+@MainActor private var activeRefreshTask: Task<(), any Error>? = nil
 
-@MainActor
-func scheduleCancellableCompleteRefreshSession(
+@MainActor func scheduleCancellableCompleteRefreshSession(
     _ event: RefreshSessionEvent,
     optimisticallyPreLayoutWorkspaces: Bool = false,
 ) {
@@ -20,8 +18,7 @@ func scheduleCancellableCompleteRefreshSession(
     }
 }
 
-@MainActor
-func runHeavyCompleteRefreshSession(
+@MainActor func runHeavyCompleteRefreshSession(
     _ event: RefreshSessionEvent,
     assumeCancellable: Bool,
     layoutWorkspaces shouldLayoutWorkspaces: Bool = true,
@@ -55,8 +52,7 @@ func runHeavyCompleteRefreshSession(
     }
 }
 
-@MainActor
-func runLightSession<T>(
+@MainActor func runLightSession<T>(
     _ event: RefreshSessionEvent,
     _: RunSessionGuard,
     body: @MainActor () async throws -> T,
@@ -91,14 +87,11 @@ func runLightSession<T>(
 enum RunSessionGuard: Sendable {
     case forceRun
 
-    @MainActor
-    static var isServerEnabled: Self? { TrayMenuModel.shared.isEnabled ? forceRun : nil }
-    @MainActor
-    static func isServerEnabled(orIsEnableCommand command: (any Command)?) -> Self? {
+    @MainActor static var isServerEnabled: Self? { TrayMenuModel.shared.isEnabled ? forceRun : nil }
+    @MainActor static func isServerEnabled(orIsEnableCommand command: (any Command)?) -> Self? {
         command is EnableCommand ? .forceRun : .isServerEnabled
     }
-    @MainActor
-    static func checkServerIsEnabledOrDie(
+    @MainActor static func checkServerIsEnabledOrDie(
         file: StaticString = #fileID,
         line: Int = #line,
         column: Int = #column,
@@ -108,8 +101,7 @@ enum RunSessionGuard: Sendable {
     }
 }
 
-@MainActor
-func refreshModel_nonCancellable() async {
+@MainActor func refreshModel_nonCancellable() async {
     if refreshSessionEvent?.isFocusFollowsMouse == true {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
@@ -120,8 +112,7 @@ func refreshModel_nonCancellable() async {
     }
 }
 
-@MainActor
-private func refresh() async throws {
+@MainActor private func refresh() async throws {
     // Garbage collect terminated apps and windows before working with all windows
     let mapping = try await MacApp.refreshAllAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
     let aliveWindowIds = mapping.values.flatMap(id).toSet()
@@ -153,8 +144,7 @@ enum OptimalHideCorner {
     case bottomLeftCorner, bottomRightCorner
 }
 
-@MainActor
-private func layoutWorkspaces() async throws {
+@MainActor private func layoutWorkspaces() async throws {
     if !TrayMenuModel.shared.isEnabled {
         for workspace in WorkspaceHandle.all {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindowHandle).unhideFromCorner() } // todo as!
@@ -202,8 +192,7 @@ private func layoutWorkspaces() async throws {
     }
 }
 
-@MainActor
-private func normalizeContainers() {
+@MainActor private func normalizeContainers() {
     // Can't do it only for visible workspace because most of the commands support --window-id and --workspace flags
     for workspace in WorkspaceHandle.all {
         workspace.normalizeContainers()
