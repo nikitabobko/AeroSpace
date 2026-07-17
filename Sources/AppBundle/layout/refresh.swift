@@ -37,11 +37,11 @@ import Common
 
             await refreshModel_nonCancellable()
             try await refresh()
+            try await normalizeLayoutReason()
             world.gcMonitorsIfNeeded()
 
             updateTrayText()
             SecureInputPanel.shared.refresh()
-            try await normalizeLayoutReason()
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }
     }
