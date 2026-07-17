@@ -2,7 +2,7 @@ import AppKit
 import Common
 
 struct MonitorNode {
-    var info: any MonitorInfo
+    var info: MonitorInfo
     var workspaces: [WorkspaceNode] = []
     var visibleWorkspaceNameOrStale: String? = nil
     var prevVisibleWorkspaceName: String? = nil

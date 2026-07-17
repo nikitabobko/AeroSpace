@@ -67,7 +67,7 @@ struct ResolvedGaps {
         let right: Int
     }
 
-    @MainActor init(gaps: Gaps, monitor: any MonitorInfo) {
+    @MainActor init(gaps: Gaps, monitor: MonitorInfo) {
         inner = .init(
             vertical: gaps.inner.vertical.getValue(for: monitor),
             horizontal: gaps.inner.horizontal.getValue(for: monitor),

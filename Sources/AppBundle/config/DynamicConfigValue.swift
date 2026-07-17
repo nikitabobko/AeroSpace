@@ -13,7 +13,7 @@ enum DynamicConfigValue<Value: Equatable>: Equatable {
 extension DynamicConfigValue: Sendable where Value: Sendable {}
 
 extension DynamicConfigValue {
-    @MainActor func getValue(for monitor: any MonitorInfo) -> Value {
+    @MainActor func getValue(for monitor: MonitorInfo) -> Value {
         switch self {
             case .constant(let value): return value
             case .perMonitor(let array, let defaultValue):

@@ -1,57 +1,15 @@
 import AppKit
 import Common
 
-private struct MonitorInfoImpl {
+struct MonitorInfo: AeroAny {
     let monitorAppKitNsScreenScreensId: Int
     let name: String
     let rect: Rect
     let visibleRect: Rect
     let isMain: Bool
-}
 
-extension MonitorInfoImpl: MonitorInfo {
     var height: CGFloat { rect.height }
     var width: CGFloat { rect.width }
-}
-
-/// Use it instead of NSScreen because it can be mocked in tests
-protocol MonitorInfo: AeroAny {
-    /// The index in NSScreen.screens array. 1-based index
-    var monitorAppKitNsScreenScreensId: Int { get }
-    var name: String { get }
-    var rect: Rect { get }
-    var visibleRect: Rect { get }
-    var width: CGFloat { get }
-    var height: CGFloat { get }
-    var isMain: Bool { get }
-}
-
-final class LazyMonitorInfo: MonitorInfo {
-    private let screen: NSScreen
-    let monitorAppKitNsScreenScreensId: Int
-    let name: String
-    let width: CGFloat
-    let height: CGFloat
-    let isMain: Bool
-    private var _rect: Rect?
-    private var _visibleRect: Rect?
-
-    init(monitorAppKitNsScreenScreensId: Int, isMain: Bool, _ screen: NSScreen) {
-        self.monitorAppKitNsScreenScreensId = monitorAppKitNsScreenScreensId
-        self.name = screen.localizedName
-        self.width = screen.frame.width // Don't call rect because it would cause recursion during mainMonitor init
-        self.height = screen.frame.height // Don't call rect because it would cause recursion during mainMonitor init
-        self.screen = screen
-        self.isMain = isMain
-    }
-
-    var rect: Rect {
-        _rect ?? screen.rect.also { _rect = $0 }
-    }
-
-    var visibleRect: Rect {
-        _visibleRect ?? screen.visibleRect.also { _visibleRect = $0 }
-    }
 }
 
 // Note to myself: Don't use NSScreen.main, it's garbage
@@ -59,12 +17,12 @@ final class LazyMonitorInfo: MonitorInfo {
 // 2. It's inaccurate because NSScreen.main doesn't work correctly from NSWorkspace.didActivateApplicationNotification &
 //    kAXFocusedWindowChangedNotification callbacks.
 extension NSScreen {
-    fileprivate func toMonitorInfo(monitorAppKitNsScreenScreensId: Int) -> MonitorInfo {
-        MonitorInfoImpl(
+    fileprivate func toMonitorInfo(monitorAppKitNsScreenScreensId: Int, mainMonitorHeight: CGFloat) -> MonitorInfo {
+        MonitorInfo(
             monitorAppKitNsScreenScreensId: monitorAppKitNsScreenScreensId,
             name: localizedName,
-            rect: rect,
-            visibleRect: visibleRect,
+            rect: rect(mainMonitorHeight: mainMonitorHeight),
+            visibleRect: visibleRect(mainMonitorHeight: mainMonitorHeight),
             isMain: isMainScreen,
         )
     }
@@ -79,14 +37,14 @@ extension NSScreen {
     /// - For ``frame``, (0, 0) is main screen bottom left corner, and positive y-axis goes up (which is crazy).
     ///
     /// The property "normalizes" ``frame``
-    fileprivate var rect: Rect { frame.withYAxisFlipped }
+    fileprivate func rect(mainMonitorHeight: CGFloat) -> Rect { frame.withYAxisFlipped(mainMonitorHeight: mainMonitorHeight) }
 
     /// Same as ``rect`` but for ``visibleFrame``
-    fileprivate var visibleRect: Rect { visibleFrame.withYAxisFlipped }
+    fileprivate func visibleRect(mainMonitorHeight: CGFloat) -> Rect { visibleFrame.withYAxisFlipped(mainMonitorHeight: mainMonitorHeight) }
 }
 
 private let testMonitorInfoRect = Rect(topLeftX: 0, topLeftY: 0, width: 1920, height: 1080)
-private let testMonitorInfo = MonitorInfoImpl(
+private let testMonitorInfo = MonitorInfo(
     monitorAppKitNsScreenScreensId: 1,
     name: "Test Monitor",
     rect: testMonitorInfoRect,
@@ -101,13 +59,21 @@ var mainMonitorInfo: MonitorInfo {
     // return screens.first or testMonitor to avoid crash
     let screen = screens.withIndex.singleOrNil(where: \.value.isMainScreen) ?? screens.first.map { (0, $0) }
     guard let screen else { return testMonitorInfo }
-    return LazyMonitorInfo(monitorAppKitNsScreenScreensId: screen.index + 1, isMain: true, screen.value)
+    return screen.value.toMonitorInfo(
+        monitorAppKitNsScreenScreensId: screen.index + 1,
+        mainMonitorHeight: screen.value.frame.height,
+    )
 }
 
 var monitorInfos: [MonitorInfo] {
-    isUnitTest
-        ? [testMonitorInfo]
-        : NSScreen.screens.enumerated().map { $0.element.toMonitorInfo(monitorAppKitNsScreenScreensId: $0.offset + 1) }
+    if isUnitTest {
+        return [testMonitorInfo]
+    } else {
+        let mainMonitorInfo = mainMonitorInfo
+        return NSScreen.screens.enumerated().map {
+            $0.element.toMonitorInfo(monitorAppKitNsScreenScreensId: $0.offset + 1, mainMonitorHeight: mainMonitorInfo.height)
+        }
+    }
 }
 
 var sortedMonitorInfos: [MonitorInfo] {

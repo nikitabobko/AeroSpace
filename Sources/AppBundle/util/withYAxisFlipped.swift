@@ -1,8 +1,7 @@
 import Foundation
 
 extension CGRect {
-    var withYAxisFlipped: Rect {
-        let mainMonitorHeight: CGFloat = mainMonitorInfo.height
+    func withYAxisFlipped(mainMonitorHeight: CGFloat) -> Rect {
         let rect = toRect()
         return rect.copy(\.topLeftY, mainMonitorHeight - rect.topLeftY)
     }
