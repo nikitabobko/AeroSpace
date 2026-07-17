@@ -59,17 +59,20 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
         }
     }
 
+    /// True when garbageCollectUnusedWorkspaces would destroy this workspace.
+    @MainActor
+    var isDoomedToGarbageCollection: Bool {
+        !config.persistentWorkspaces.contains(name) &&
+            isEffectivelyEmpty &&
+            !isVisible &&
+            name != globalFocus.workspace.name
+    }
+
     @MainActor static func garbageCollectUnusedWorkspaces() {
         for name in config.persistentWorkspaces {
             _ = get(byName: name) // Make sure that all persistent workspaces are "cached"
         }
-        let focus = globalFocus
-        let garbage = workspaceNameToWorkspace.values.filter { workspace in
-            !config.persistentWorkspaces.contains(workspace.name) &&
-                workspace.isEffectivelyEmpty &&
-                !workspace.isVisible &&
-                workspace.name != focus.workspace.name
-        }
+        let garbage = workspaceNameToWorkspace.values.filter { $0.isDoomedToGarbageCollection }
         for workspace in garbage {
             workspaceNameToWorkspace.removeValue(forKey: workspace.name)
             workspace.unbindFromParent()
