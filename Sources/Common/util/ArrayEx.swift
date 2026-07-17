@@ -25,18 +25,17 @@ extension Array {
         return found
     }
 
-    @discardableResult
-    public mutating func remove(element: Self.Element) -> Int? where Self.Element: Equatable {
-        switch firstIndex(of: element) {
-            case nil: return nil
-            case let index?:
-                remove(at: index)
-                return index
+    public func firstNotNilOf<R>(_ mapper: (Element) -> R?) -> R? {
+        for elem in self {
+            let mapped = mapper(elem)
+            if let mapped { return mapped }
+        }
+        return nil
+    }
+
+    public mutating func removeFirst(where predicate: (Element) -> Bool) {
+        if let index = firstIndex(where: predicate) {
+            remove(at: index)
         }
     }
-}
-
-public func - <T>(lhs: [T], rhs: [T]) -> [T] where T: Hashable {
-    let r = rhs.toSet()
-    return lhs.filter { !r.contains($0) }
 }

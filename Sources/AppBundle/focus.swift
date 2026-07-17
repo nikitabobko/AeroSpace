@@ -90,7 +90,7 @@ extension WindowHandle {
 extension WorkspaceHandle {
     @MainActor func focusWorkspace() -> Bool { setFocus(to: toLiveFocus()) }
 
-    func toLiveFocus() -> LiveFocus {
+    @MainActor func toLiveFocus() -> LiveFocus {
         // todo unfortunately mostRecentWindowRecursive may recursively reach empty rootTilingContainer
         //      while floating or macos unconventional windows might be presented
         if let wd = mostRecentWindowRecursive ?? anyLeafWindowRecursive {

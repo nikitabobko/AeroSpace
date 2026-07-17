@@ -12,25 +12,17 @@ struct FrozenContainer: Sendable {
     let orientation: Orientation
     let weight: CGFloat
 
-    @MainActor init(_ container: TilingContainer) {
+    init(_ container: ContainerNode, isRoot: Bool = false) {
         children = container.children.map {
-            switch $0.nodeCases {
+            switch $0 {
                 case .window(let w): .window(FrozenWindow(w))
-                case .tilingContainer(let c): .container(FrozenContainer(c))
-                case .workspace,
-                     .monitor,
-                     .workspacesContainer,
-                     .floatingWindowsContainer,
-                     .macosMinimizedWindowsContainer,
-                     .macosHiddenAppsWindowsContainer,
-                     .macosFullscreenWindowsContainer,
-                     .macosPopupWindowsContainer:
-                    illegalChildParentRelation(child: $0, parent: container)
+                case .container(let c): .container(FrozenContainer(c))
             }
         }
         layout = container.layout
         orientation = container.orientation
-        weight = getWeightOrNil(container) ?? 1
+        // The root container doesn't have a tiling parent, its weight doesn't make sense
+        weight = isRoot ? 1 : container.adaptiveWeight
     }
 }
 
@@ -38,12 +30,14 @@ struct FrozenWindow: Sendable {
     let id: UInt32
     let weight: CGFloat
 
-    @MainActor init(_ window: WindowHandle) {
+    init(_ window: WindowNode) {
         id = window.windowId
-        weight = getWeightOrNil(window) ?? 1
+        weight = window.adaptiveWeight
     }
-}
 
-@MainActor private func getWeightOrNil(_ node: TreeNode) -> CGFloat? {
-    ((node.parent as? TilingContainer)?.orientation).map { node.getWeight($0) }
+    /// For windows outside of the tiling tree (floating, macOS native fullscreen, etc.) weight doesn't make sense
+    init(untiled window: WindowNode) {
+        id = window.windowId
+        weight = 1
+    }
 }

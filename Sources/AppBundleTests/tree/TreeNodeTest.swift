@@ -5,38 +5,36 @@ import XCTest
 final class TreeNodeTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
-    func testChildParentCyclicReferenceMemoryLeak() {
-        let workspace = WorkspaceHandle.getOrCreate(byName: name) // Don't cache root node
+    func testUnbindWindow() {
+        let workspace = WorkspaceHandle.getOrCreate(byName: name)
         let window = TestWindowHandle.new(id: 1, parent: workspace.rootTilingContainer)
 
-        XCTAssertTrue(window.parent != nil)
-        workspace.rootTilingContainer.unbindFromParent()
-        XCTAssertTrue(window.parent == nil)
+        XCTAssertTrue(window.location != nil)
+        window.unbindFromParent()
+        XCTAssertTrue(window.location == nil)
     }
 
     func testIsEffectivelyEmpty() {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
 
         XCTAssertTrue(workspace.isEffectivelyEmpty)
-        weak let window: TestWindowHandle? = .new(id: 1, parent: workspace.rootTilingContainer)
-        XCTAssertNotEqual(window, nil)
+        let window = TestWindowHandle.new(id: 1, parent: workspace.rootTilingContainer)
         XCTAssertTrue(!workspace.isEffectivelyEmpty)
-        window!.unbindFromParent()
+        window.unbindFromParent()
         XCTAssertTrue(workspace.isEffectivelyEmpty)
 
-        // Don't save to local variable
         TestWindowHandle.new(id: 2, parent: workspace.rootTilingContainer)
         XCTAssertTrue(!workspace.isEffectivelyEmpty)
     }
 
     func testNormalizeContainers_dontRemoveRoot() {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
-        weak let root = workspace.rootTilingContainer
+        let root = workspace.rootTilingContainer
         func test() {
-            XCTAssertNotEqual(root, nil)
-            XCTAssertTrue(root!.isEffectivelyEmpty)
+            XCTAssertTrue(root.containerNode.isEffectivelyEmpty)
             workspace.normalizeContainers()
-            XCTAssertNotEqual(root, nil)
+            // The root tiling container survives normalization
+            assertEquals(workspace.rootTilingContainer, root)
         }
         test()
 
@@ -67,23 +65,23 @@ final class TreeNodeTest: XCTestCase {
                 _ = TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1)
             }
         }
-        assertEquals(workspace.rootTilingContainer.children.count, 1)
+        assertEquals(workspace.rootTilingContainer.childrenCount, 1)
         workspace.normalizeContainers()
-        assertEquals(workspace.rootTilingContainer.children.count, 0)
+        assertEquals(workspace.rootTilingContainer.childrenCount, 0)
     }
 
     func testNormalizeContainers_flattenContainers() {
-        let workspace = WorkspaceHandle.getOrCreate(byName: name) // Don't cache root node
+        let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 1)
             }
         }
         workspace.normalizeContainers()
-        XCTAssertTrue(workspace.rootTilingContainer.children.singleOrNil() is TilingContainer)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.v_tiles([.window(1)])]))
 
         config.enableNormalizationFlattenContainers = true
         workspace.normalizeContainers()
-        XCTAssertTrue(workspace.rootTilingContainer.children.singleOrNil() is TestWindowHandle)
+        assertEquals(workspace.rootTilingContainer.layoutDescription, .h_tiles([.window(1)]))
     }
 }

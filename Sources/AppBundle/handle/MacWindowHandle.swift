@@ -5,21 +5,20 @@ final class MacWindowHandle: WindowHandle {
     let macApp: MacApp
     private var prevUnhiddenProportionalPositionInsideWorkspaceRect: CGPoint?
 
-    @MainActor
-    private init(_ id: UInt32, _ actor: MacApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
+    private init(_ id: UInt32, _ actor: MacApp, lastFloatingSize: CGSize?) {
         self.macApp = actor
-        super.init(id: id, actor, lastFloatingSize: lastFloatingSize, parent: parent, adaptiveWeight: adaptiveWeight, index: index)
+        super.init(id: id, actor, lastFloatingSize: lastFloatingSize)
     }
 
     @MainActor static var allWindowsMap: [UInt32: MacWindowHandle] = [:]
-    @MainActor static var allWindows: [MacWindowHandle] { Array(allWindowsMap.values) }
+    @MainActor static var allWindows: [MacWindowHandle] { Array(allWindowsMap.values) } // todo: get rid of
 
     @MainActor
     @discardableResult
     static func getOrRegister(windowId: UInt32, macApp: MacApp) async throws -> MacWindowHandle {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
-        let data = try await unbindAndGetBindingDataForNewWindow(
+        let target = try await unbindAndGetBindingDataForNewWindow(
             windowId,
             macApp,
             isStartup
@@ -31,7 +30,8 @@ final class MacWindowHandle: WindowHandle {
 
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
-        let window = MacWindowHandle(windowId, macApp, lastFloatingSize: rect?.size, parent: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        let window = MacWindowHandle(windowId, macApp, lastFloatingSize: rect?.size)
+        world.bindWindow(windowId, to: target)
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)
@@ -81,14 +81,14 @@ final class MacWindowHandle: WindowHandle {
             return
         }
         if !skipClosedWindowsCache { cacheClosedWindowIfNeeded() }
-        let parent = unbindFromParent().parent
-        let deadWindowWorkspace = parent.nodeWorkspace
+        guard let deadWindowLocation = world.unbindWindow(windowId) else { return }
+        let deadWindowWorkspace = deadWindowLocation.workspaceName.map { WorkspaceHandle.getUnregistered($0) }
         let focus = focus
         if let deadWindowWorkspace, deadWindowWorkspace == focus.workspace ||
             deadWindowWorkspace == prevFocusedWorkspace && prevFocusedWorkspaceDate.distance(to: .now) < 1
         {
-            switch parent.cases {
-                case .tilingContainer, .floatingWindowsContainer, .macosHiddenAppsWindowsContainer, .macosFullscreenWindowsContainer:
+            switch deadWindowLocation {
+                case .tiling, .floating, .macosHiddenApp, .macosFullscreen:
                     let deadWindowFocus = deadWindowWorkspace.toLiveFocus()
                     _ = setFocus(to: deadWindowFocus)
                     // Guard against "Apple Reminders popup" bug: https://github.com/nikitabobko/AeroSpace/issues/201
@@ -97,11 +97,8 @@ final class MacWindowHandle: WindowHandle {
                         //   https://github.com/nikitabobko/AeroSpace/issues/65
                         deadWindowFocus.windowOrNil?.nativeFocus()
                     }
-                case .macosPopupWindowsContainer, // Don't switch back on popup destruction
-                     .workspace, // Workspace is invalid parent for windows
-                     .monitor, // Monitor is invalid parent for windows
-                     .workspacesContainer, // WorkspacesContainer is invalid parent for windows
-                     .macosMinimizedWindowsContainer: // Don't switch back on minimized windows destruction
+                case .popup, // Don't switch back on popup destruction
+                     .minimized: // Don't switch back on minimized windows destruction
                     break
             }
         }
@@ -115,6 +112,7 @@ final class MacWindowHandle: WindowHandle {
         macApp.nativeFocus(windowId)
     }
 
+    @MainActor
     override func closeAxWindow() {
         garbageCollect(skipClosedWindowsCache: true)
         macApp.closeAndUnregisterAxWindow(windowId)
@@ -156,16 +154,15 @@ final class MacWindowHandle: WindowHandle {
         setAxFrame(p, nil)
     }
 
-    @MainActor
-    func unhideFromCorner() {
+    @MainActor func unhideFromCorner() {
         guard let prevUnhiddenProportionalPositionInsideWorkspaceRect else { return }
         guard let nodeWorkspace else { return } // hiding only makes sense for workspace windows
-        guard let parent else { return }
+        guard let location else { return }
 
-        switch getChildParentRelation(child: self, parent: parent) {
-            // Just a small optimization to avoid unnecessary AX calls for non floating windows
-            // Tiling windows should be unhidden with layoutRecursive anyway
-            case .floatingWindow:
+        // Just a small optimization to avoid unnecessary AX calls for non floating windows
+        // Tiling windows should be unhidden with layoutRecursive anyway
+        switch location {
+            case .floating:
                 let workspaceRect = nodeWorkspace.workspaceMonitorInfo.rect
                 var newX = workspaceRect.topLeftX + workspaceRect.width * prevUnhiddenProportionalPositionInsideWorkspaceRect.x
                 var newY = workspaceRect.topLeftY + workspaceRect.height * prevUnhiddenProportionalPositionInsideWorkspaceRect.y
@@ -177,8 +174,7 @@ final class MacWindowHandle: WindowHandle {
                 newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
 
                 setAxFrame(CGPoint(x: newX, y: newY), nil)
-            case .macosNativeFullscreenWindow, .macosNativeHiddenAppWindow, .macosNativeMinimizedWindow,
-                 .macosPopupWindow, .tiling, .rootTilingContainer, .shimContainerRelation: break
+            case .macosFullscreen, .macosHiddenApp, .minimized, .popup, .tiling: break
         }
 
         self.prevUnhiddenProportionalPositionInsideWorkspaceRect = nil
@@ -202,53 +198,56 @@ final class MacWindowHandle: WindowHandle {
 }
 
 extension WindowHandle {
-    @MainActor
-    func relayoutWindow(on workspace: WorkspaceHandle, _ cm: CancellationMode, forceTile: Bool = false) async throws {
-        let data = forceTile
+    @MainActor func relayoutWindow(on workspace: WorkspaceHandle, _ cm: CancellationMode, forceTile: Bool = false) async throws {
+        let target = forceTile
             ? unbindAndGetBindingDataForNewTilingWindow(workspace, window: self)
             : try await unbindAndGetBindingDataForNewWindow(self.asMacWindowHandle().windowId, self.asMacWindowHandle().macApp, workspace, window: self, cm)
-        bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+        world.bindWindow(windowId, to: target)
     }
 }
 
 // The function is private because it's unsafe. It leaves the window in unbound state
-@MainActor
-private func unbindAndGetBindingDataForNewWindow(_ windowId: UInt32, _ macApp: MacApp, _ workspace: WorkspaceHandle, window: WindowHandle?, _ cm: CancellationMode) async throws -> BindingData {
+@MainActor private func unbindAndGetBindingDataForNewWindow(
+    _ windowId: UInt32,
+    _ macApp: MacApp,
+    _ workspace: WorkspaceHandle,
+    window: WindowHandle?,
+    _ cm: CancellationMode,
+) async throws -> BindTarget {
     let windowLevel = getWindowLevel(for: windowId)
     return switch try await macApp.getAxUiElementWindowType(windowId, windowLevel, cm) {
-        case .popup: BindingData(parent: macosPopupWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-        case .dialog: BindingData(parent: workspace.floatingWindowsContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        case .popup: .popup
+        case .dialog: .floating(workspace: workspace.name)
         case .window: unbindAndGetBindingDataForNewTilingWindow(workspace, window: window)
     }
 }
 
 // The function is private because it's unsafe. It leaves the window in unbound state
-@MainActor
-private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: WorkspaceHandle, window: WindowHandle?) -> BindingData {
-    window?.unbindFromParent() // It's important to unbind to get correct data from below
-    let mruWindow = workspace.mostRecentWindowRecursive
-    if let mruWindow, let tilingParent = mruWindow.parent as? TilingContainer {
-        return BindingData(
-            parent: tilingParent,
+@MainActor private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: WorkspaceHandle, window: WindowHandle?) -> BindTarget {
+    // It's important to unbind the window first to get correct mru data from below
+    if let window {
+        world.unbindWindow(window.windowId)
+    }
+    if let mruWindowId = workspace.asNode?.mostRecentWindowIdRecursive,
+       let mruZipper = world.tilingZipper(ofWindow: mruWindowId)
+    {
+        return .tiling(
+            workspace: workspace.name,
+            containerId: mruZipper.parentContainer.id,
+            index: mruZipper.ownIndex + 1,
             adaptiveWeight: WEIGHT_AUTO,
-            index: mruWindow.ownIndex.orDie() + 1,
         )
     } else {
-        return BindingData(
-            parent: workspace.rootTilingContainer,
-            adaptiveWeight: WEIGHT_AUTO,
-            index: INDEX_BIND_LAST,
-        )
+        return .rootTilingContainer(workspace: workspace.name, index: INDEX_BIND_LAST, adaptiveWeight: WEIGHT_AUTO)
     }
 }
 
 @MainActor
 func tryOnWindowDetected(_ window: WindowHandle) async {
-    switch window.windowParentCases {
-        case .tilingContainer, .floatingWindowsContainer, .macosMinimizedWindowsContainer,
-             .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
+    switch window.location {
+        case .tiling, .floating, .minimized, .macosFullscreen, .macosHiddenApp:
             _ = await onWindowDetected(.defaultEnv, CmdIoImpl.emptyStdinIgnoringOut, window)
-        case .macosPopupWindowsContainer, nil:
+        case .popup, nil:
             break
     }
 }

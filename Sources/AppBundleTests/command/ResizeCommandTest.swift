@@ -125,7 +125,7 @@ final class ResizeCommandTest: XCTestCase {
         // .smart-opposite resolves to the opposite axis (.h here) and climbs to the
         // ancestor tile container with that orientation. That ancestor's child — the
         // intermediate vertical container — is the node that gets resized.
-        var verticalContainer: TilingContainer!
+        var verticalContainer: TestWindowBindTarget!
         var sibling: WindowHandle!
         var inner: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {

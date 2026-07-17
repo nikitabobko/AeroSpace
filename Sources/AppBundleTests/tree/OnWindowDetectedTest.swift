@@ -38,7 +38,7 @@ final class OnWindowDetectedTest: XCTestCase {
 
         await tryOnWindowDetected(detected) // todo: tryOnWindowDetected must not be called manually in tests
 
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 2)
-        assertEquals((workspaceA.rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.singleWindowOrNil?.windowId, 2)
+        assertEquals(workspaceA.rootTilingContainer.singleWindowOrNil?.windowId, 1)
     }
 }

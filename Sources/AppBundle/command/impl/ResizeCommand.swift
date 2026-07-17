@@ -8,48 +8,49 @@ struct ResizeCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
-        let candidates = target.windowOrNil?.parentsWithSelf
-            .filter { ($0.parent as? TilingContainer)?.layout == .tiles }
-            ?? []
+        var candidates: [TreeNodeZipper] = []
+        if var cursor = target.windowOrNil?.tilingZipper?.asTreeNodeZipper {
+            while true {
+                if cursor.parentContainerOrNil?.layout == .tiles {
+                    candidates.append(cursor)
+                }
+                if !cursor.tryGoUp() { break }
+            }
+        }
 
         let orientation: Orientation?
-        let parent: TilingContainer?
-        let node: TreeNode?
+        let chosen: TreeNodeZipper?
         switch args.dimension.val {
             case .width:
                 orientation = .h
-                node = candidates.first(where: { ($0.parent as? TilingContainer)?.orientation == orientation })
-                parent = node?.parent as? TilingContainer
+                chosen = candidates.first(where: { $0.parentContainerOrNil?.orientation == orientation })
             case .height:
                 orientation = .v
-                node = candidates.first(where: { ($0.parent as? TilingContainer)?.orientation == orientation })
-                parent = node?.parent as? TilingContainer
+                chosen = candidates.first(where: { $0.parentContainerOrNil?.orientation == orientation })
             case .smart:
-                node = candidates.first
-                parent = node?.parent as? TilingContainer
-                orientation = parent?.orientation
+                chosen = candidates.first
+                orientation = chosen?.parentContainerOrNil?.orientation
             case .smartOpposite:
-                orientation = (candidates.first?.parent as? TilingContainer)?.orientation.opposite
-                node = candidates.first(where: { ($0.parent as? TilingContainer)?.orientation == orientation })
-                parent = node?.parent as? TilingContainer
+                orientation = candidates.first?.parentContainerOrNil?.orientation.opposite
+                chosen = candidates.first(where: { $0.parentContainerOrNil?.orientation == orientation })
         }
-        guard let parent else {
+        guard let chosen, var parentZipper = chosen.parentZipperOrNil else {
             return .fail(io.err("resize command doesn't support floating windows yet https://github.com/nikitabobko/AeroSpace/issues/9"))
         }
         guard let orientation else { return .fail }
-        guard let node else { return .fail }
         let diff: CGFloat = switch args.units.val {
-            case .set(let unit): CGFloat(unit) - node.getWeight(orientation)
+            case .set(let unit): CGFloat(unit) - chosen.getWeight(orientation)
             case .add(let unit): CGFloat(unit)
             case .subtract(let unit): -CGFloat(unit)
         }
 
-        guard let childDiff = diff.div(parent.children.count - 1) else { return .fail }
-        parent.children.lazy
-            .filter { $0 != node }
-            .forEach { $0.setWeight(parent.orientation, $0.getWeight(parent.orientation) - childDiff) }
-
-        node.setWeight(orientation, node.getWeight(orientation) + diff)
+        guard let childDiff = diff.div(chosen.siblingsCount - 1) else { return .fail }
+        let ownIndex = chosen.ownIndex
+        for index in parentZipper.focus.children.indices where index != ownIndex {
+            parentZipper.focus.children[index].adaptiveWeight -= childDiff
+        }
+        parentZipper.focus.children[ownIndex].adaptiveWeight = chosen.getWeight(orientation) + diff
+        world.commit(parentZipper)
         return .succ
     }
 }

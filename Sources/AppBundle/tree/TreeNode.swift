@@ -1,162 +1,130 @@
 import AppKit
 import Common
 
-open class TreeNode: Equatable, AeroAny {
-    private var _children: [TreeNode] = []
-    var children: [TreeNode] { _children }
-    fileprivate final weak var _parent: NonLeafTreeNodeObject? = nil
-    final var parent: NonLeafTreeNodeObject? { _parent }
-    private var adaptiveWeight: CGFloat
-    private let _mruChildren: MruStack<TreeNode> = MruStack()
-    // Usages:
-    // - resize with mouse
-    // - makeFloatingWindowsSeenAsTiling in focus command
-    var lastAppliedLayoutVirtualRect: Rect? = nil  // as if inner gaps were always zero
-    // Usages:
-    // - resize with mouse
-    // - drag window with mouse
-    // - move-mouse command
-    // - focus-follows-mouse
-    var lastAppliedLayoutPhysicalRect: Rect? = nil // with real inner gaps
-    final var unboundStacktrace: String? = nil
-    var isBound: Bool { parent != nil } // todo drop, once https://github.com/nikitabobko/AeroSpace/issues/1215 is fixed
+enum TreeNodeId: Hashable, Sendable {
+    case window(UInt32)
+    case container(ContainerId)
+}
 
-    @MainActor
-    init(parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
-        self.adaptiveWeight = adaptiveWeight
-        bind(to: parent, adaptiveWeight: adaptiveWeight, index: index)
+struct WindowNode: Sendable {
+    let windowId: UInt32
+    /// Weight relative to the siblings along the parent's orientation. See ``TreeNodeZipper/getWeight(_:)``
+    var adaptiveWeight: CGFloat
+}
+
+enum TreeNode: Sendable {
+    case window(WindowNode)
+    case container(ContainerNode)
+
+    mutating func detach() {
+        self = .window(.init(windowId: kCGNullWindowID, adaptiveWeight: adaptiveWeight))
     }
 
-    fileprivate init() {
-        adaptiveWeight = 0
-    }
-
-    /// See: ``getWeight(_:)``
-    func setWeight(_ targetOrientation: Orientation, _ newValue: CGFloat) {
-        guard let parent else { die("Can't change weight if TreeNode doesn't have parent") }
-        switch getChildParentRelation(child: self, parent: parent) {
-            case .tiling(let parent):
-                if parent.orientation != targetOrientation {
-                    die("You can't change \(targetOrientation) weight of nodes located in \(parent.orientation) container")
-                }
-                if parent.layout != .tiles {
-                    die("Weight can be changed only for nodes whose parent has 'tiles' layout")
-                }
-                adaptiveWeight = newValue
-            default:
-                die("Can't change weight")
+    mutating func modifyIfContainer(_ body: (inout ContainerNode) -> ()) {
+        if var container = containerOrNil {
+            detach()
+            body(&container)
+            self = .container(container)
         }
     }
 
-    /// Weight itself doesn't make sense. The parent container controls semantics of weight
-    @MainActor
-    func getWeight(_ targetOrientation: Orientation) -> CGFloat {
-        guard let parent else { die("Weight doesn't make sense for containers without parent") }
-        return switch getChildParentRelation(child: self, parent: parent) {
-            case .tiling(let parent):
-                parent.orientation == targetOrientation ? adaptiveWeight : parent.getWeight(targetOrientation)
-            case .rootTilingContainer: parent.getWeight(targetOrientation)
-            case .floatingWindow, .macosNativeFullscreenWindow: dieT("Weight doesn't make sense for floating windows")
-            case .macosNativeMinimizedWindow: dieT("Weight doesn't make sense for minimized windows")
-            case .macosPopupWindow: dieT("Weight doesn't make sense for popup windows")
-            case .macosNativeHiddenAppWindow: dieT("Weight doesn't make sense for windows of hidden apps")
-            case .shimContainerRelation: dieT("Weight doesn't make sense for stub containers")
+    var id: TreeNodeId {
+        switch self {
+            case .window(let w): .window(w.windowId)
+            case .container(let c): .container(c.id)
         }
     }
 
-    @MainActor
-    @discardableResult
-    func bind(to newParent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) -> BindingData? {
-        let result = unbindIfBound()
-
-        if newParent === NilTreeNode.instance {
-            return result
+    var windowOrNil: WindowNode? {
+        switch self {
+            case .window(let w): w
+            case .container: nil
         }
-        let relation = getChildParentRelation(child: self, parent: newParent) // Side effect: verify relation
-        if adaptiveWeight == WEIGHT_AUTO {
-            self.adaptiveWeight = switch relation {
-                case .tiling(let newParent):
-                    CGFloat(newParent.children.sumOfDouble { $0.getWeight(newParent.orientation) }).div(newParent.children.count) ?? 1
-                case .floatingWindow, .macosNativeFullscreenWindow,
-                     .rootTilingContainer, .macosNativeMinimizedWindow,
-                     .shimContainerRelation, .macosPopupWindow, .macosNativeHiddenAppWindow:
-                    WEIGHT_DOESNT_MATTER
+    }
+
+    var containerOrNil: ContainerNode? {
+        switch self {
+            case .window: nil
+            case .container(let c): c
+        }
+    }
+
+    var adaptiveWeight: CGFloat {
+        get {
+            switch self {
+                case .window(let w): w.adaptiveWeight
+                case .container(let c): c.adaptiveWeight
             }
-        } else {
-            self.adaptiveWeight = adaptiveWeight
         }
-        newParent._children.insert(self, at: index != INDEX_BIND_LAST ? index : newParent._children.count)
-        _parent = newParent
-        unboundStacktrace = nil
-        // todo consider disabling automatic mru propogation
-        // 1. "floating windows" in FocusCommand break the MRU because of that :(
-        // 2. Misbehaved apps that abuse real window as popups https://github.com/nikitabobko/AeroSpace/issues/106 (the
-        //    last appeared window, is not necessarily the one that has the focus)
-        markAsMostRecentChild()
-        return result
+        set {
+            switch self {
+                case .window(var w):
+                    w.adaptiveWeight = newValue
+                    self = .window(w)
+                case .container(var c):
+                    c.adaptiveWeight = newValue
+                    self = .container(c)
+            }
+        }
     }
-
-    private func unbindIfBound() -> BindingData? {
-        guard let _parent else { return nil }
-
-        let index = _parent._children.remove(element: self) ?? dieT("Can't find child in its parent")
-        check(_parent._mruChildren.remove(self))
-        self._parent = nil
-        unboundStacktrace = getStringStacktrace()
-
-        return BindingData(parent: _parent, adaptiveWeight: adaptiveWeight, index: index)
-    }
-
-    func markAsMostRecentChild() {
-        guard let _parent else { return }
-        _parent._mruChildren.pushOrRaise(self)
-        _parent.markAsMostRecentChild()
-    }
-
-    var mostRecentChild: TreeNode? { _mruChildren.mostRecent ?? children.last }
-
-    var mruChildren: MruStack<TreeNode> { _mruChildren }
-
-    @discardableResult
-    func unbindFromParent() -> BindingData {
-        unbindIfBound() ?? dieT("\(self) is already unbound. The stacktrace where it was unbound:\n\(unboundStacktrace.prettyDescription)")
-    }
-
-    nonisolated public static func == (lhs: TreeNode, rhs: TreeNode) -> Bool {
-        lhs === rhs
-    }
-
-    private var userData: [String: Any] = [:]
-    func getUserData<T>(key: TreeNodeUserDataKey<T>) -> T? { userData[key.key] as! T? }
-    func putUserData<T>(key: TreeNodeUserDataKey<T>, data: T) {
-        userData[key.key] = data
-    }
-    @discardableResult
-    func cleanUserData<T>(key: TreeNodeUserDataKey<T>) -> T? { userData.removeValue(forKey: key.key) as! T? }
 }
 
-// periphery:ignore - Generic T is used
-struct TreeNodeUserDataKey<T> {
-    let key: String
+extension TreeNode {
+    var allWindowIdsRecursive: [UInt32] {
+        switch self {
+            case .window(let w): [w.windowId]
+            case .container(let c): c.allWindowIdsRecursive
+        }
+    }
+
+    var anyLeafWindowIdRecursive: UInt32? {
+        switch self {
+            case .window(let w): w.windowId
+            case .container(let c): c.anyLeafWindowIdRecursive
+        }
+    }
+
+    var mostRecentWindowIdRecursive: UInt32? {
+        switch self {
+            case .window(let w): w.windowId
+            case .container(let c): c.mostRecentChild?.mostRecentWindowIdRecursive
+        }
+    }
 }
 
-let WEIGHT_DOESNT_MATTER = CGFloat(-2)
-/// Splits containers evenly if tiling.
-///
-/// Reset weight is bind to workspace (aka "floating windows")
-let WEIGHT_AUTO = CGFloat(-1)
+extension TreeNode {
+    @MainActor var lastAppliedLayoutPhysicalRect: Rect? {
+        switch self {
+            case .window(let w): WindowHandle.get(byId: w.windowId)?.lastAppliedLayoutPhysicalRect
+            case .container(let c): c.lastAppliedLayoutPhysicalRect
+        }
+    }
+
+    @MainActor var lastAppliedLayoutVirtualRect: Rect? {
+        switch self {
+            case .window(let w): WindowHandle.get(byId: w.windowId)?.lastAppliedLayoutVirtualRect
+            case .container(let c): c.lastAppliedLayoutVirtualRect
+        }
+    }
+}
 
 let INDEX_BIND_LAST = -1
 
-struct BindingData {
-    let parent: NonLeafTreeNodeObject
-    let adaptiveWeight: CGFloat
-    let index: Int
+/// Splits containers evenly if tiling
+let WEIGHT_AUTO = CGFloat(-1)
+let WEIGHT_DOESNT_MATTER = CGFloat(-2)
+
+enum Layout: String, Sendable {
+    case tiles
+    case accordion
 }
 
-final class NilTreeNode: TreeNode, NonLeafTreeNodeObject {
-    override private init() {
-        super.init()
+extension String {
+    func parseLayout() -> Layout? {
+        switch Layout(rawValue: self) {
+            case let parsed?: parsed
+            case nil where self == "list": .tiles // backwards compatibility
+            case nil: nil
+        }
     }
-    @MainActor static let instance = NilTreeNode()
 }

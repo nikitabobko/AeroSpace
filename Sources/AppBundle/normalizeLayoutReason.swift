@@ -3,13 +3,13 @@
         let windows: [WindowHandle] = workspace.allLeafWindowsRecursive
         try await _normalizeLayoutReason(workspace: workspace, windows: windows)
     }
-    try await _normalizeLayoutReason(workspace: focus.workspace, windows: macosMinimizedWindowsContainer.children.filterIsInstance(of: WindowHandle.self))
+    try await _normalizeLayoutReason(workspace: focus.workspace, windows: world.minimizedWindows.windowIds.compactMap { WindowHandle.get(byId: $0) })
     try await validateStillPopups()
 }
 
 @MainActor private func validateStillPopups() async throws {
-    for node in macosPopupWindowsContainer.children {
-        let popup = (node as! MacWindowHandle)
+    for windowId in world.popupWindows.windowIds {
+        guard let popup = WindowHandle.get(byId: windowId)?.asMacWindowHandle() else { continue }
         let windowLevel = getWindowLevel(for: popup.windowId)
         if try await popup.isWindowHeuristic(windowLevel, .cancellable) {
             try await popup.relayoutWindow(on: focus.workspace, .cancellable)
@@ -26,17 +26,17 @@
             !config.automaticallyUnhideMacosHiddenApps && window.macAppUnsafe.nsApp.isHidden
         switch window.layoutReason {
             case .standard:
-                guard let parent = window.windowParentCases else { continue }
+                guard let locationKind = window.location?.kind else { continue }
                 switch true {
                     case isMacosFullscreen:
-                        window.layoutReason = .macos(prevParentKind: parent.kind)
-                        window.bind(to: workspace.macOsNativeFullscreenWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+                        window.layoutReason = .macos(prevParentKind: locationKind)
+                        world.bindWindow(window.windowId, to: .macosFullscreen(workspace: workspace.name))
                     case isMacosMinimized:
-                        window.layoutReason = .macos(prevParentKind: parent.kind)
-                        window.bind(to: macosMinimizedWindowsContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+                        window.layoutReason = .macos(prevParentKind: locationKind)
+                        world.bindWindow(window.windowId, to: .minimized)
                     case isMacosWindowOfHiddenApp:
-                        window.layoutReason = .macos(prevParentKind: parent.kind)
-                        window.bind(to: workspace.macOsNativeHiddenAppsWindowsContainer, adaptiveWeight: WEIGHT_DOESNT_MATTER, index: INDEX_BIND_LAST)
+                        window.layoutReason = .macos(prevParentKind: locationKind)
+                        world.bindWindow(window.windowId, to: .macosHiddenApp(workspace: workspace.name))
                     default: break
                 }
             case .macos(let prevParentKind):
@@ -49,19 +49,19 @@
 
 @MainActor func exitMacOsNativeUnconventionalState(
     window: WindowHandle,
-    prevParentKind: WindowParentCases.Kind,
+    prevParentKind: WindowLocation.Kind,
     workspace: WorkspaceHandle,
     _ cm: CancellationMode,
 ) async throws {
     window.layoutReason = .standard
     switch prevParentKind {
-        case .floatingWindowsContainer:
+        case .floating:
             window.bindAsFloatingWindow(to: workspace)
-        case .tilingContainer:
+        case .tiling:
             try await window.relayoutWindow(on: workspace, cm, forceTile: true)
-        case .macosPopupWindowsContainer: // Since the window was minimized/fullscreened it was mistakenly detected as popup. Relayout the window
+        case .popup: // Since the window was minimized/fullscreened it was mistakenly detected as popup. Relayout the window
             try await window.relayoutWindow(on: workspace, cm)
-        case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer: // wtf case, should never be possible. But If encounter it, let's just re-layout window
+        case .minimized, .macosFullscreen, .macosHiddenApp: // wtf case, should never be possible. But If encounter it, let's just re-layout window
             try await window.relayoutWindow(on: workspace, cm)
     }
 }

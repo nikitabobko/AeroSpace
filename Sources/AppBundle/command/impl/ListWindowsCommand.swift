@@ -48,7 +48,7 @@ struct ListWindowsCommand: Command {
                 guard let window = try? await WindowWithPrefetchedTitle.resolveWindow(window, for: args.format, .nonCancellable) else { return .fail(io.err(bugPrompt())) }
                 _list.append(window)
             }
-            _list = _list.filter { $0.window.isBound }
+            _list = _list.filter { $0.window.location != nil }
             _list = _list.sortedBy([{ $0.window.app.name ?? "" }, { $0.title ?? "" }])
 
             let list = _list.map { AeroObj.window($0) }

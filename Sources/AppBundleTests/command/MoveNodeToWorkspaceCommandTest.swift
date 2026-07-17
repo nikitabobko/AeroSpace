@@ -32,7 +32,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
         await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         XCTAssertTrue(workspaceA.isEffectivelyEmpty)
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.singleWindowOrNil?.windowId, 1)
     }
 
     func testEmptyWorkspaceSubject() async {
@@ -62,7 +62,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
         await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         XCTAssertTrue(workspaceA.isEffectivelyEmpty)
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "b").floatingWindowsContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").floatingWindowsContainer.singleWindowOrNil?.windowId, 1)
     }
 
     func testSummonWindow() async {
@@ -82,8 +82,8 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
         assertEquals(focus.workspace, workspaceA)
         assertEquals(focus.windowOrNil?.windowId, 1)
-        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.children.count, 0)
-        assertEquals(workspaceA.rootTilingContainer.children.count, 2)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.childrenCount, 0)
+        assertEquals(workspaceA.rootTilingContainer.childrenCount, 2)
     }
 
     func testNoWindowIsFocused() async {
@@ -103,7 +103,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr.count, 1)
         assertTrue(result.stderr.first?.contains("already belongs to workspace 'a'") == true)
-        assertEquals(WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.children.count, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.childrenCount, 1)
     }
 
     func testFailIfNoop_fails() async {
@@ -115,7 +115,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
             .run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stderr, [])
-        assertEquals(WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.children.count, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.childrenCount, 1)
     }
 
     func testFocusFollowsWindow() async {
@@ -143,7 +143,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
             .run(.defaultEnv, .emptyStdin)
 
         assertTrue(WorkspaceHandle.getOrCreate(byName: "a").isEffectivelyEmpty)
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.singleWindowOrNil?.windowId, 1)
     }
 
     func testRelativeNoNextWorkspace_failsToResolve() async {
@@ -158,7 +158,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stderr, ["Rached the beginning of the supplied workspaces list"])
         // Window untouched
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.singleWindowOrNil?.windowId, 1)
     }
 
     func testRelativeWrapAround() async {
@@ -171,7 +171,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
             .run(.defaultEnv, CmdStdin("a\nb\n"))
 
         assertTrue(WorkspaceHandle.getOrCreate(byName: "a").isEffectivelyEmpty)
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.singleWindowOrNil?.windowId, 1)
     }
 
     func testRelativeStdin() async {
@@ -184,6 +184,6 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
             .run(.defaultEnv, CmdStdin("a\nx\ny\n"))
 
         assertTrue(WorkspaceHandle.getOrCreate(byName: "a").isEffectivelyEmpty)
-        assertEquals((WorkspaceHandle.getOrCreate(byName: "x").rootTilingContainer.children.singleOrNil() as? WindowHandle)?.windowId, 1)
+        assertEquals(WorkspaceHandle.getOrCreate(byName: "x").rootTilingContainer.singleWindowOrNil?.windowId, 1)
     }
 }

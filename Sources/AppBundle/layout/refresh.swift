@@ -40,7 +40,7 @@ func runHeavyCompleteRefreshSession(
 
             await refreshModel_nonCancellable()
             try await refresh()
-            gcMonitors()
+            world.gcMonitorsIfNeeded()
 
             updateTrayText()
             SecureInputPanel.shared.refresh()
@@ -114,7 +114,7 @@ func refreshModel_nonCancellable() async {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
         WorkspaceHandle.garbageCollectUnusedWorkspaces()
-        WorkspaceHandle.forceAssignWorkspaces()
+        world.forceAssignWorkspaces()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
     }

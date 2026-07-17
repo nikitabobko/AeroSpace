@@ -8,30 +8,29 @@ struct LayoutCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
-        let node: ConventionalWindowParentCases
+        let containerZipper: ContainerZipper?
         switch args.root ? nil : target.windowOrNil {
             case let window?:
-                switch window.windowParentCases {
-                    case .floatingWindowsContainer(let it):
-                        node = .floatingWindowsContainer(it)
-                    case .tilingContainer(let it):
-                        node = .tilingContainer(it)
-                    case .macosFullscreenWindowsContainer,
-                         .macosHiddenAppsWindowsContainer,
-                         .macosMinimizedWindowsContainer:
+                switch window.location {
+                    case .floating:
+                        containerZipper = nil
+                    case .tiling(let zipper):
+                        containerZipper = zipper.parentZipper
+                    case .macosFullscreen, .macosHiddenApp, .minimized:
                         let msg = "Can't change layout for macOS minimized, fullscreen windows or windows or hidden apps. " +
                             "This behavior is subject to change"
                         return .fail(io.err(msg))
-                    case nil, .macosPopupWindowsContainer:
+                    case nil, .popup:
                         return .fail(io.err(bugPrompt()))
                 }
             case nil:
-                node = .tilingContainer(target.workspace.rootTilingContainer)
+                containerZipper = target.workspace.rootTreeNodeZipper
         }
+        let container: ContainerNode? = containerZipper?.focus
 
-        let targetDescription = args.toggleBetween.val.first(where: { !node.matchesDescription($0) })
+        let targetDescription = args.toggleBetween.val.first(where: { !container.matchesDescription($0) })
             ?? args.toggleBetween.val.first.orDie()
-        if node.matchesDescription(targetDescription) {
+        if container.matchesDescription(targetDescription) {
             switch args.failIfNoop {
                 case true: return .fail
                 case false:
@@ -42,36 +41,34 @@ struct LayoutCommand: Command {
         }
         switch targetDescription {
             case .h_accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .h, node: node)
+                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .h, containerZipper)
             case .v_accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .v, node: node)
+                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: .v, containerZipper)
             case .h_tiles:
-                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .h, node: node)
+                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .h, containerZipper)
             case .v_tiles:
-                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .v, node: node)
+                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: .v, containerZipper)
             case .accordion:
-                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: nil, node: node)
+                return changeTilingLayout(io, targetLayout: .accordion, targetOrientation: nil, containerZipper)
             case .tiles:
-                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: nil, node: node)
+                return changeTilingLayout(io, targetLayout: .tiles, targetOrientation: nil, containerZipper)
             case .horizontal:
-                return changeTilingLayout(io, targetLayout: nil, targetOrientation: .h, node: node)
+                return changeTilingLayout(io, targetLayout: nil, targetOrientation: .h, containerZipper)
             case .vertical:
-                return changeTilingLayout(io, targetLayout: nil, targetOrientation: .v, node: node)
+                return changeTilingLayout(io, targetLayout: nil, targetOrientation: .v, containerZipper)
             case .tiling:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
-                switch node {
-                    case .tilingContainer:
-                        return .succ // Nothing to do
-                    case .floatingWindowsContainer(let container):
-                        window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
-                        guard let workspace = container.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
-                        do {
-                            try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
-                        } catch {
-                            return .fail(io.err(bugPrompt()))
-                        }
-                        return .succ
+                if containerZipper != nil {
+                    return .succ // Nothing to do
                 }
+                window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
+                guard let workspace = window.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
+                do {
+                    try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
+                } catch {
+                    return .fail(io.err(bugPrompt()))
+                }
+                return .succ
             case .floating:
                 guard let window = target.windowOrNil else { return .fail(io.err(noWindowIsFocused)) }
                 let workspace = target.workspace
@@ -86,33 +83,31 @@ struct LayoutCommand: Command {
     _ io: CmdIo,
     targetLayout: Layout?,
     targetOrientation: Orientation?,
-    node: ConventionalWindowParentCases,
+    _ containerZipper: ContainerZipper?,
 ) -> BinaryExitCode {
-    switch node {
-        case .floatingWindowsContainer:
-            return .fail(io.err("The window is non-tiling"))
-        case .tilingContainer(let parent):
-            let targetOrientation = targetOrientation ?? parent.orientation
-            let targetLayout = targetLayout ?? parent.layout
-            parent.layout = targetLayout
-            parent.changeOrientation(targetOrientation)
-            return .succ
+    guard var zipper = containerZipper else {
+        return .fail(io.err("The window is non-tiling"))
     }
+    let targetOrientation = targetOrientation ?? zipper.focus.orientation
+    zipper.focus.layout = targetLayout ?? zipper.focus.layout
+    zipper.changeOrientation(targetOrientation)
+    world.commit(zipper)
+    return .succ
 }
 
-extension ConventionalWindowParentCases {
+extension ContainerNode? { // todo: fix the nillable type. Not cool
     fileprivate func matchesDescription(_ layout: LayoutCmdArgs.LayoutDescription) -> Bool {
         return switch layout {
-            case .accordion:   tilingContainerOrNil?.layout == .accordion
-            case .tiles:       tilingContainerOrNil?.layout == .tiles
-            case .horizontal:  tilingContainerOrNil?.orientation == .h
-            case .vertical:    tilingContainerOrNil?.orientation == .v
-            case .h_accordion: tilingContainerOrNil.map { $0.layout == .accordion && $0.orientation == .h } == true
-            case .v_accordion: tilingContainerOrNil.map { $0.layout == .accordion && $0.orientation == .v } == true
-            case .h_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .h } == true
-            case .v_tiles:     tilingContainerOrNil.map { $0.layout == .tiles && $0.orientation == .v } == true
-            case .tiling:      tilingContainerOrNil != nil
-            case .floating:    floatingWindowsContainerOrNil != nil
+            case .accordion:   self?.layout == .accordion
+            case .tiles:       self?.layout == .tiles
+            case .horizontal:  self?.orientation == .h
+            case .vertical:    self?.orientation == .v
+            case .h_accordion: self.map { $0.layout == .accordion && $0.orientation == .h } == true
+            case .v_accordion: self.map { $0.layout == .accordion && $0.orientation == .v } == true
+            case .h_tiles:     self.map { $0.layout == .tiles && $0.orientation == .h } == true
+            case .v_tiles:     self.map { $0.layout == .tiles && $0.orientation == .v } == true
+            case .tiling:      self != nil
+            case .floating:    self == nil
         }
     }
 }

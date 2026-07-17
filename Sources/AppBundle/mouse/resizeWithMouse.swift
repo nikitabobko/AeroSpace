@@ -27,70 +27,71 @@ func resizedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutabl
 func resetManipulatedWithMouseIfPossible() async throws {
     if currentlyManipulatedWithMouseWindowId != nil {
         currentlyManipulatedWithMouseWindowId = nil
-        for workspace in WorkspaceHandle.all {
-            workspace.resetResizeWeightBeforeResizeRecursive()
-        }
+        adaptiveWeightBeforeResizeWithMouse = [:]
         scheduleCancellableCompleteRefreshSession(.resetManipulatedWithMouse, optimisticallyPreLayoutWorkspaces: true)
     }
 }
 
-private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeUserDataKey<CGFloat>(key: "adaptiveWeightBeforeResizeWithMouseKey")
+@MainActor private var adaptiveWeightBeforeResizeWithMouse: [TreeNodeId: CGFloat] = [:]
 
 @MainActor
 private func resizeWithMouse(_ window: WindowHandle) async throws { // todo cover with tests
     resetClosedWindowsCache()
-    switch window.windowParentCases {
+    switch window.location {
         case nil: return
-        case .floatingWindowsContainer, .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer,
-             .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
+        case .floating, .minimized, .macosFullscreen, .popup, .macosHiddenApp:
             return // Nothing to do for floating, or unconventional windows
-        case .tilingContainer:
+        case .tiling:
             guard let rect = try await window.getAxRect(.cancellable) else { return }
             guard let lastAppliedLayoutRect = window.lastAppliedLayoutPhysicalRect else { return }
-            let (lParent, lOwnIndex) = window.closestParent(hasChildrenInDirection: .left, withLayout: .tiles) ?? (nil, nil)
-            let (dParent, dOwnIndex) = window.closestParent(hasChildrenInDirection: .down, withLayout: .tiles) ?? (nil, nil)
-            let (uParent, uOwnIndex) = window.closestParent(hasChildrenInDirection: .up, withLayout: .tiles) ?? (nil, nil)
-            let (rParent, rOwnIndex) = window.closestParent(hasChildrenInDirection: .right, withLayout: .tiles) ?? (nil, nil)
-            let table: [(CGFloat, TilingContainer?, Int?, Int?)] = [
-                (lastAppliedLayoutRect.minX - rect.minX, lParent, 0,                        lOwnIndex),               // Horizontal, to the left of the window
-                (rect.maxY - lastAppliedLayoutRect.maxY, dParent, dOwnIndex.map { $0 + 1 }, dParent?.children.count), // Vertical, to the down of the window
-                (lastAppliedLayoutRect.minY - rect.minY, uParent, 0,                        uOwnIndex),               // Vertical, to the up of the window
-                (rect.maxX - lastAppliedLayoutRect.maxX, rParent, rOwnIndex.map { $0 + 1 }, rParent?.children.count), // Horizontal, to the right of the window
+            let table: [(CGFloat, CardinalDirection, Bool)] = [ // (diff, direction, expandTowardsHigherIndices)
+                (lastAppliedLayoutRect.minX - rect.minX, .left, false),  // Horizontal, to the left of the window
+                (rect.maxY - lastAppliedLayoutRect.maxY, .down, true),   // Vertical, to the down of the window
+                (lastAppliedLayoutRect.minY - rect.minY, .up, false),    // Vertical, to the up of the window
+                (rect.maxX - lastAppliedLayoutRect.maxX, .right, true),  // Horizontal, to the right of the window
             ]
-            for (diff, parent, startIndex, pastTheEndIndex) in table {
-                if let parent, let startIndex, let pastTheEndIndex, pastTheEndIndex - startIndex > 0 && abs(diff) > 5 { // 5 pixels should be enough to fight with accumulated floating precision error
-                    let siblingDiff = diff.div(pastTheEndIndex - startIndex).orDie()
-                    let orientation = parent.orientation
+            for (diff, direction, towardsHigherIndices) in table {
+                if abs(diff) <= 5 { continue } // 5 pixels should be enough to fight with accumulated floating precision error
+                // Re-locate the window on every iteration: the previous iteration invalidated the zipper
+                guard var windowZipper = world.tilingZipper(ofWindow: window.windowId) else { return }
+                guard let (parentZipper, childIndex) = windowZipper.closestParent(hasChildrenInDirection: direction, withLayout: .tiles) else { continue }
+                let parentContainer = parentZipper.focus
+                let (startIndex, pastTheEndIndex) = towardsHigherIndices
+                    ? (childIndex + 1, parentContainer.children.count)
+                    : (0, childIndex)
+                if pastTheEndIndex - startIndex <= 0 { continue }
+                let siblingDiff = diff.div(pastTheEndIndex - startIndex).orDie()
+                let orientation = parentContainer.orientation
+                let parentDepth = parentZipper.crumbs.count
 
-                    window.parentsWithSelf.lazy
-                        .prefix(while: { $0 != parent })
-                        .filter {
-                            let parent = $0.parent as? TilingContainer
-                            return parent?.orientation == orientation && parent?.layout == .tiles
-                        }
-                        .forEach { $0.setWeight(orientation, $0.getWeightBeforeResize(orientation) + diff) }
-                    for sibling in parent.children[startIndex ..< pastTheEndIndex] {
-                        sibling.setWeight(orientation, sibling.getWeightBeforeResize(orientation) - siblingDiff)
-                    }
+                // Grow the window and all its ancestors up to the parent container
+                if windowZipper.parentContainer.orientation == orientation && windowZipper.parentContainer.layout == .tiles {
+                    windowZipper.focus.adaptiveWeight = weightBeforeResize(.window(windowZipper.focus), orientation) + diff
                 }
+                var cursor = windowZipper.parentZipper
+                while cursor.crumbs.count > parentDepth, var parent = cursor.parentZipperOrNil {
+                    if parent.focus.orientation == orientation && parent.focus.layout == .tiles {
+                        let index = cursor.ownIndex
+                        parent.focus.children[index].adaptiveWeight = weightBeforeResize(parent.focus.children[index], orientation) + diff
+                    }
+                    cursor = parent
+                }
+                // And shrink the siblings in the direction of the resize
+                for index in startIndex ..< pastTheEndIndex {
+                    cursor.focus.children[index].adaptiveWeight = weightBeforeResize(cursor.focus.children[index], orientation) - siblingDiff
+                }
+                world.commit(cursor)
             }
             currentlyManipulatedWithMouseWindowId = window.windowId
     }
 }
 
-extension TreeNode {
-    @MainActor
-    fileprivate func getWeightBeforeResize(_ orientation: Orientation) -> CGFloat {
-        let currentWeight = getWeight(orientation) // Check assertions
-        return getUserData(key: adaptiveWeightBeforeResizeWithMouseKey)
-            ?? (lastAppliedLayoutVirtualRect?.getDimension(orientation) ?? currentWeight)
-            .also { putUserData(key: adaptiveWeightBeforeResizeWithMouseKey, data: $0) }
+@MainActor
+private func weightBeforeResize(_ node: TreeNode, _ orientation: Orientation) -> CGFloat {
+    if let stashed = adaptiveWeightBeforeResizeWithMouse[node.id] {
+        return stashed
     }
-
-    fileprivate func resetResizeWeightBeforeResizeRecursive() {
-        cleanUserData(key: adaptiveWeightBeforeResizeWithMouseKey)
-        for child in children {
-            child.resetResizeWeightBeforeResizeRecursive()
-        }
-    }
+    let weight = node.lastAppliedLayoutVirtualRect?.getDimension(orientation) ?? node.adaptiveWeight
+    adaptiveWeightBeforeResizeWithMouse[node.id] = weight
+    return weight
 }

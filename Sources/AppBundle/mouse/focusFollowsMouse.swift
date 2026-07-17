@@ -31,9 +31,9 @@ import AppKit
             try checkCancellation()
             let workspace = location.monitorApproximation.visibleWorkspace
             var window: WindowHandle? = nil
-            for child in workspace.floatingWindowsContainer.mruChildren {
+            for windowId in workspace.asNode?.floatingWindows.mruWindowIds ?? [] {
                 try checkCancellation()
-                guard let child = child as? WindowHandle else { continue }
+                guard let child = WindowHandle.get(byId: windowId) else { continue }
                 guard let rect = try await child.getAxRect(.cancellable) else { continue }
                 if rect.contains(location) {
                     window = child
@@ -41,7 +41,7 @@ import AppKit
                 }
             }
             if window == nil {
-                window = location.findWindowRecursively(in: workspace.rootTilingContainer, virtual: false, fullscreenCoversAll: true)
+                window = location.findWindowRecursively(in: .container(workspace.rootContainerNode), virtual: false, fullscreenCoversAll: true)
             }
             if let window {
                 try await runLightSession(.focusFollowsMouse, token) {

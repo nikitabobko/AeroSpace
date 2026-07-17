@@ -18,7 +18,7 @@ final class BalanceSizesCommandTest: XCTestCase {
         await parseCommand("balance-sizes").cmdOrDie
             .run(.defaultEnv.withWorkspaceName(name), .emptyStdin)
 
-        for window in workspace.rootTilingContainer.children {
+        for window in workspace.rootTilingContainer.childWindows {
             assertEquals(window.getWeight(workspace.rootTilingContainer.orientation), 1)
         }
     }

@@ -14,10 +14,11 @@ struct FrozenMonitor: Sendable {
     let topLeftCorner: CGPoint
     let workspaces: [FrozenWorkspace]
 
-    @MainActor init(_ monitor: Monitor) {
-        self.topLeftCorner = monitor.info.rect.topLeftCorner
-        self.workspaces = monitor.getWorkspacesContainerOrCreate().children.map { FrozenWorkspace($0 as! WorkspaceHandle) }
-        self.visibleWorkspace = monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor).name
+    @MainActor init(monitorIndex: Int) {
+        let monitor = world.monitors[monitorIndex]
+        topLeftCorner = monitor.info.rect.topLeftCorner
+        workspaces = monitor.workspaces.map(FrozenWorkspace.init)
+        visibleWorkspace = world.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name
     }
 }
 
@@ -27,24 +28,23 @@ struct FrozenWorkspace: Sendable {
     let floatingWindows: [FrozenWindow]
     let macosUnconventionalWindows: [FrozenWindow]
 
-    @MainActor init(_ workspace: WorkspaceHandle) {
+    init(_ workspace: WorkspaceNode) {
         name = workspace.name
-        rootTilingNode = FrozenContainer(workspace.rootTilingContainer)
-        floatingWindows = workspace.floatingWindows.map(FrozenWindow.init)
+        rootTilingNode = FrozenContainer(workspace.rootTilingContainer, isRoot: true)
+        floatingWindows = workspace.floatingWindows.windows.map(FrozenWindow.init(untiled:))
         macosUnconventionalWindows =
-            workspace.macOsNativeHiddenAppsWindowsContainer.children.map { FrozenWindow($0 as! WindowHandle) } +
-            workspace.macOsNativeFullscreenWindowsContainer.children.map { FrozenWindow($0 as! WindowHandle) }
+            workspace.macosHiddenAppsWindows.windows.map(FrozenWindow.init(untiled:)) +
+            workspace.macosFullscreenWindows.windows.map(FrozenWindow.init(untiled:))
     }
 }
 
 @MainActor func cacheClosedWindowIfNeeded() {
-    let allWs = WorkspaceHandle.all
-    let allWindowIds = allWs.flatMap { collectAllWindowIdsRecursive($0) }.toSet()
+    let allWindowIds = world.monitors.flatMap { $0.workspaces.flatMap(\.allWindowIds) }.toSet()
     if allWindowIds.isSubset(of: closedWindowsCache.windowIds) {
         return // already cached
     }
     closedWindowsCache = FrozenWorld(
-        monitors: Monitor.all.map(FrozenMonitor.init),
+        monitors: world.monitors.indices.map { FrozenMonitor(monitorIndex: $0) },
         windowIds: allWindowIds,
     )
 }
@@ -68,12 +68,14 @@ struct FrozenWorkspace: Sendable {
             for frozenWindow in frozenWorkspace.macosUnconventionalWindows { // Will get fixed by normalizations
                 MacWindowHandle.get(byId: frozenWindow.id)?.bindAsFloatingWindow(to: workspace)
             }
-            let prevRoot = workspace.rootTilingContainer // Save prevRoot into a variable to avoid it being garbage collected earlier than needed
-            let potentialOrphans = prevRoot.allLeafWindowsRecursive
-            prevRoot.unbindFromParent()
-            restoreTreeRecursive(frozenContainer: frozenWorkspace.rootTilingNode, parent: workspace, index: INDEX_BIND_LAST)
-            for window in (potentialOrphans - workspace.rootTilingContainer.allLeafWindowsRecursive) {
-                try await window.relayoutWindow(on: workspace, .cancellable, forceTile: true)
+            let potentialOrphans = workspace.asNode?.rootTilingContainer.allWindowIdsRecursive ?? []
+            let restoredRoot = restoreTreeRecursive(frozenContainer: frozenWorkspace.rootTilingNode)
+            world.modifyWorkspaceIfExists(workspace.name) { $0.rootTilingContainer = restoredRoot }
+            let restoredWindowIds = restoredRoot.allWindowIdsRecursive
+            for orphanId in potentialOrphans where !restoredWindowIds.contains(orphanId) {
+                if let window = MacWindowHandle.get(byId: orphanId) {
+                    try await window.relayoutWindow(on: workspace, .cancellable, forceTile: true)
+                }
             }
         }
 
@@ -84,29 +86,25 @@ struct FrozenWorkspace: Sendable {
     return true
 }
 
-@discardableResult
-@MainActor
-private func restoreTreeRecursive(frozenContainer: FrozenContainer, parent: NonLeafTreeNodeObject, index: Int) -> Bool {
-    let container = TilingContainer(
-        parent: parent,
+@MainActor private func restoreTreeRecursive(frozenContainer: FrozenContainer) -> ContainerNode {
+    var container = ContainerNode(
+        orientation: frozenContainer.orientation,
+        layout: frozenContainer.layout,
         adaptiveWeight: frozenContainer.weight,
-        frozenContainer.orientation,
-        frozenContainer.layout,
-        index: index,
     )
 
-    for (index, child) in frozenContainer.children.enumerated() {
+    loop: for child in frozenContainer.children {
         switch child {
             case .window(let w):
                 // Stop the loop if can't find the window, because otherwise all the subsequent windows will have incorrect index
-                guard let window = MacWindowHandle.get(byId: w.id) else { return false }
-                window.bind(to: container, adaptiveWeight: w.weight, index: index)
+                guard MacWindowHandle.get(byId: w.id) != nil else { break loop }
+                world.unbindWindow(w.id) // Detach from wherever the window is now
+                container.insertChild(.window(WindowNode(windowId: w.id, adaptiveWeight: w.weight)), at: INDEX_BIND_LAST)
             case .container(let c):
-                // There is no reason to continue
-                if !restoreTreeRecursive(frozenContainer: c, parent: container, index: index) { return false }
+                container.insertChild(.container(restoreTreeRecursive(frozenContainer: c)), at: INDEX_BIND_LAST)
         }
     }
-    return true
+    return container
 }
 
 // Consider the following case:

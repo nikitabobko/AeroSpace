@@ -13,12 +13,12 @@ final class CloseCommandTest: XCTestCase {
         }
 
         assertEquals(focus.windowOrNil?.windowId, 1)
-        assertEquals(focus.workspace.rootTilingContainer.children.count, 2)
+        assertEquals(focus.workspace.rootTilingContainer.childrenCount, 2)
 
         await parseCommand("close").cmdOrDie.run(.defaultEnv, .emptyStdin)
 
         assertEquals(focus.windowOrNil?.windowId, 2)
-        assertEquals(focus.workspace.rootTilingContainer.children.count, 1)
+        assertEquals(focus.workspace.rootTilingContainer.childrenCount, 1)
     }
 
     func testCloseViaWindowIdFlag() async {
@@ -28,11 +28,11 @@ final class CloseCommandTest: XCTestCase {
         }
 
         assertEquals(focus.windowOrNil?.windowId, 1)
-        assertEquals(focus.workspace.rootTilingContainer.children.count, 2)
+        assertEquals(focus.workspace.rootTilingContainer.childrenCount, 2)
 
         await parseCommand("close --window-id 2").cmdOrDie.run(.defaultEnv, .emptyStdin)
 
         assertEquals(focus.windowOrNil?.windowId, 1)
-        assertEquals(focus.workspace.rootTilingContainer.children.count, 1)
+        assertEquals(focus.workspace.rootTilingContainer.childrenCount, 1)
     }
 }

@@ -75,7 +75,7 @@ extension NSScreen {
 
     /// The property is a replacement for Apple's crazy ``frame``
     ///
-    /// - For ``MacWindowHandle.topLeftCorner``, (0, 0) is main screen top left corner, and positive y-axis goes down.
+    /// - For ``MacWindow.topLeftCorner``, (0, 0) is main screen top left corner, and positive y-axis goes down.
     /// - For ``frame``, (0, 0) is main screen bottom left corner, and positive y-axis goes up (which is crazy).
     ///
     /// The property "normalizes" ``frame``
@@ -112,4 +112,27 @@ var monitorInfos: [MonitorInfo] {
 
 var sortedMonitorInfos: [MonitorInfo] {
     monitorInfos.sortedBy([\.rect.minX, \.rect.minY])
+}
+
+extension MonitorInfo {
+    @MainActor var visibleWorkspace: WorkspaceHandle { // todo revisit this API
+        let monitorIndex = world.monitorIndexOrRearrange(for: self).orDie()
+        return WorkspaceHandle.getUnregistered(world.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name)
+    }
+
+    @MainActor func setVisibleWorkspace(_ workspace: WorkspaceHandle) -> Bool {
+        guard let monitorIndex = world.monitorIndexOrRearrange(for: self) else { return false }
+        return world.setVisibleWorkspace(workspace.name, monitorIndex: monitorIndex)
+    }
+
+    @MainActor func bindWorkspace(_ workspace: WorkspaceHandle) -> Bool {
+        guard let monitorIndex = world.monitorIndexOrRearrange(for: self) else { return false }
+        return world.bindWorkspace(workspace.name, toMonitorAt: monitorIndex)
+    }
+}
+
+// The returned workspace must be invisible and it must belong to the requested monitor
+@MainActor func getStubWorkspace(for monitor: MonitorInfo) -> WorkspaceHandle { // todo revisit this API
+    let monitorIndex = world.monitorIndexOrRearrange(for: monitor).orDie()
+    return WorkspaceHandle.getUnregistered(world.getStubWorkspaceOrCreate(monitorIndex: monitorIndex).name)
 }

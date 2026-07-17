@@ -17,16 +17,18 @@ struct SwapCommand: Command {
         let targetWindow: WindowHandle?
         switch args.target.val {
             case .direction(let direction):
-                switch currentWindow.closestParent(hasChildrenInDirection: direction, withLayout: nil) {
-                    case let (parent, ownIndex)?:
-                        targetWindow = parent.children[ownIndex + direction.focusOffset].findLeafWindowRecursive(snappedTo: direction.opposite)
+                switch currentWindow.tilingZipper?.closestParent(hasChildrenInDirection: direction, withLayout: nil) {
+                    case let (parentZipper, childIndex)?:
+                        targetWindow = parentZipper.focus.children[childIndex + direction.focusOffset]
+                            .findLeafWindowIdRecursive(snappedTo: direction.opposite)
+                            .flatMap { WindowHandle.get(byId: $0) }
                     case nil where args.wrapAround:
                         targetWindow = target.workspace.findLeafWindowRecursive(snappedTo: direction.opposite)
                     case nil:
                         return .fail
                 }
             case .dfsRelative(let nextPrev):
-                let windows = target.workspace.rootTilingContainer.allLeafWindowsRecursive
+                let windows = target.workspace.rootContainerNode.allWindowIdsRecursive.compactMap { WindowHandle.get(byId: $0) }
                 guard let currentIndex = windows.firstIndex(where: { $0 == target.windowOrNil }) else {
                     return .fail
                 }

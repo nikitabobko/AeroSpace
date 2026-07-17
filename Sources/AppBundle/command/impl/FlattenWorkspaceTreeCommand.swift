@@ -8,9 +8,9 @@ struct FlattenWorkspaceTreeCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         let workspace = target.workspace
-        let windows = workspace.rootTilingContainer.allLeafWindowsRecursive
-        for window in windows {
-            window.bind(to: workspace.rootTilingContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        let windowIds = workspace.rootContainerNode.allWindowIdsRecursive
+        for windowId in windowIds {
+            world.bindWindow(windowId, to: .rootTilingContainer(workspace: workspace.name, index: INDEX_BIND_LAST, adaptiveWeight: 1))
         }
         return .succ
     }

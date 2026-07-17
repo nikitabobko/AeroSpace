@@ -26,12 +26,12 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
 @MainActor
 private func moveWithMouse(_ window: WindowHandle) async throws { // todo cover with tests
     resetClosedWindowsCache()
-    switch window.windowParentCases {
-        case .floatingWindowsContainer:
+    switch window.location {
+        case .floating:
             try await moveFloatingWindow(window)
-        case .macosFullscreenWindowsContainer, .macosMinimizedWindowsContainer, .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
+        case .macosFullscreen, .minimized, .popup, .macosHiddenApp:
             return // Unconventional windows can't be moved with mouse
-        case .tilingContainer:
+        case .tiling:
             moveTilingWindow(window)
         case nil: return
     }
@@ -40,9 +40,11 @@ private func moveWithMouse(_ window: WindowHandle) async throws { // todo cover 
 @MainActor
 private func moveFloatingWindow(_ window: WindowHandle) async throws {
     guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.visibleWorkspace else { return }
-    guard let parent = window.parent else { return }
-    if targetWorkspace != parent {
-        window.bindAsFloatingWindow(to: targetWorkspace)
+    guard let location = window.location else { return }
+    switch location {
+        case .floating(let workspaceName) where workspaceName != targetWorkspace.name:
+            window.bindAsFloatingWindow(to: targetWorkspace)
+        case .floating, .macosFullscreen, .macosHiddenApp, .minimized, .popup, .tiling: break
     }
 }
 
@@ -53,21 +55,22 @@ private func moveTilingWindow(_ window: WindowHandle) {
     let mouseLocation = mouseLocation
     let targetWorkspace = mouseLocation.monitorApproximation.visibleWorkspace
     let swapTarget = mouseLocation
-        .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?
+        .findWindowRecursively(in: .container(targetWorkspace.rootContainerNode), virtual: false, fullscreenCoversAll: false)?
         .takeIf { $0 != window }
     if targetWorkspace != window.nodeWorkspace { // Move window to a different monitor
-        let index: Int = if let swapTarget, let parent = swapTarget.parent as? TilingContainer, let targetRect = swapTarget.lastAppliedLayoutPhysicalRect {
-            mouseLocation.getProjection(parent.orientation) >= targetRect.center.getProjection(parent.orientation)
-                ? swapTarget.ownIndex.orDie() + 1
-                : swapTarget.ownIndex.orDie()
+        if let swapTarget, let zipper = swapTarget.tilingZipper {
+            let parentData = zipper.parentContainer
+            let index: Int = if let targetRect = swapTarget.lastAppliedLayoutPhysicalRect {
+                mouseLocation.getProjection(parentData.orientation) >= targetRect.center.getProjection(parentData.orientation)
+                    ? zipper.ownIndex + 1
+                    : zipper.ownIndex
+            } else {
+                0
+            }
+            world.bindWindow(window.windowId, to: .tiling(workspace: targetWorkspace.name, containerId: parentData.id, index: index, adaptiveWeight: WEIGHT_AUTO))
         } else {
-            0
+            world.bindWindow(window.windowId, to: .rootTilingContainer(workspace: targetWorkspace.name, index: 0, adaptiveWeight: WEIGHT_AUTO))
         }
-        window.bind(
-            to: swapTarget?.parent ?? targetWorkspace.rootTilingContainer,
-            adaptiveWeight: WEIGHT_AUTO,
-            index: index,
-        )
     } else if let swapTarget {
         swapWindows(mruDominant: window, swapTarget)
     }
@@ -77,22 +80,25 @@ private func moveTilingWindow(_ window: WindowHandle) {
 func swapWindows(mruDominant window1: WindowHandle, _ window2: WindowHandle) {
     if window1 == window2 { return }
 
-    let binding2 = window2.unbindFromParent()
-    let binding1 = window1.unbindFromParent()
+    guard let target1 = window1.location?.asBindTarget else { return }
+    guard let target2 = window2.location?.asBindTarget else { return }
 
-    window2.bind(to: binding1.parent, adaptiveWeight: binding1.adaptiveWeight, index: binding1.index)
-    window1.bind(to: binding2.parent, adaptiveWeight: binding2.adaptiveWeight, index: binding2.index)
+    world.bindWindow(window2.windowId, to: target1)
+    world.bindWindow(window1.windowId, to: target2)
 }
 
 extension CGPoint {
     @MainActor
     func findWindowRecursively(
-        in tree: TilingContainer,
+        in tree: TreeNode,
         virtual: Bool,
         fullscreenCoversAll: Bool,
     ) -> WindowHandle? {
         if fullscreenCoversAll {
-            if let window = tree.mostRecentWindowRecursive, window.isFullscreen {
+            if let windowId = tree.mostRecentWindowIdRecursive,
+               let window = WindowHandle.get(byId: windowId),
+               window.isFullscreen
+            {
                 return window
             }
         }
@@ -100,20 +106,22 @@ extension CGPoint {
     }
 
     @MainActor
-    private func _findWindowRecursively(in tree: TilingContainer, virtual: Bool) -> WindowHandle? {
-        let point = self
-        let target: TreeNode? = switch tree.layout {
-            case .tiles:
-                tree.children.first(where: {
-                    (virtual ? $0.lastAppliedLayoutVirtualRect : $0.lastAppliedLayoutPhysicalRect)?.contains(point) == true
-                })
-            case .accordion:
-                tree.mostRecentChild
-        }
-        guard let target else { return nil }
-        return switch target.tilingTreeNodeCasesOrDie() {
-            case .window(let window): window
-            case .tilingContainer(let container): _findWindowRecursively(in: container, virtual: virtual)
+    private func _findWindowRecursively(in node: TreeNode, virtual: Bool) -> WindowHandle? {
+        switch node {
+            case .window(let windowNode):
+                return WindowHandle.get(byId: windowNode.windowId)
+            case .container(let container):
+                let point = self
+                let target: TreeNode? = switch container.layout {
+                    case .tiles:
+                        container.children.first(where: {
+                            (virtual ? $0.lastAppliedLayoutVirtualRect : $0.lastAppliedLayoutPhysicalRect)?.contains(point) == true
+                        })
+                    case .accordion:
+                        container.mostRecentChild
+                }
+                guard let target else { return nil }
+                return _findWindowRecursively(in: target, virtual: virtual)
         }
     }
 }

@@ -18,28 +18,29 @@ struct MoveCommand: Command {
         ) {
             return .fail
         }
-        switch currentWindow.windowParentCases {
+        switch currentWindow.location {
             case nil: return .fail
-            case .tilingContainer(let parent):
-                guard let indexOfCurrent = currentWindow.ownIndex else { return .fail(io.err(bugPrompt())) }
-                let indexOfSiblingTarget = indexOfCurrent + direction.focusOffset
-                if parent.orientation == direction.orientation && parent.children.indices.contains(indexOfSiblingTarget) {
-                    switch parent.children[indexOfSiblingTarget].tilingTreeNodeCasesOrDie() {
-                        case .tilingContainer(let topLevelSiblingTargetContainer):
-                            return deepMoveIn(window: currentWindow, into: topLevelSiblingTargetContainer, moveDirection: direction, io)
+            case .tiling(let zipper):
+                let indexOfSiblingTarget = zipper.ownIndex + direction.focusOffset
+                if zipper.parentContainer.orientation == direction.orientation && zipper.siblingsIndicies.contains(indexOfSiblingTarget) {
+                    switch zipper.parentContainer.children[indexOfSiblingTarget] {
+                        case .container(let topLevelSiblingTargetContainer):
+                            return deepMoveIn(window: currentWindow, into: topLevelSiblingTargetContainer, in: zipper.workspaceName, moveDirection: direction, io)
                         case .window: // "swap windows"
-                            let prevBinding = currentWindow.unbindFromParent()
-                            currentWindow.bind(to: parent, adaptiveWeight: prevBinding.adaptiveWeight, index: indexOfSiblingTarget)
+                            var (parentZipper, removed, _) = zipper.removeFocused()
+                            parentZipper.insertChild(removed, at: indexOfSiblingTarget)
+                            world.commit(parentZipper)
+                            world.markAsMostRecent(windowId: currentWindow.windowId)
                             return .succ
                     }
                 } else {
-                    return moveOut(tilingWindow: currentWindow, direction: direction, io, args, env)
+                    return moveOut(tilingWindow: currentWindow, zipper: zipper, direction: direction, io, args, env)
                 }
-            case .floatingWindowsContainer: // floating window
+            case .floating: // floating window
                 return .fail(io.err("moving floating windows isn't yet supported")) // todo
-            case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
+            case .minimized, .macosFullscreen, .macosHiddenApp:
                 return .fail(io.err(moveOutMacosUnconventionalWindow))
-            case .macosPopupWindowsContainer:
+            case .popup:
                 return .fail(io.err(bugPrompt())) // Impossible
         }
     }
@@ -98,36 +99,27 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
 
 @MainActor private func moveOut(
     tilingWindow window: WindowHandle,
+    zipper: WindowZipper,
     direction: CardinalDirection,
     _ io: CmdIo,
     _ args: MoveCmdArgs,
     _ env: CmdEnv,
 ) -> BinaryExitCode {
-    let innerMostTilingContainer = window.parents.first(where: {
-        return switch $0.parent?.cases {
-            case .tilingContainer(let parent): parent.orientation == direction.orientation
-            // Stop searching: we have hit the workspace
-            case nil, .workspace: true
-            // Impossible: tilingContainer's parent can only be a workspace or tilingContainer
-            case .floatingWindowsContainer,
-                 .macosMinimizedWindowsContainer,
-                 .monitor,
-                 .workspacesContainer,
-                 .macosFullscreenWindowsContainer,
-                 .macosHiddenAppsWindowsContainer,
-                 .macosPopupWindowsContainer: true
-        }
-    }) as? TilingContainer
-    guard let innerMostTilingContainer else { return .fail(io.err(bugPrompt())) } // Impossible
-    switch innerMostTilingContainer.tilingContainerParentCases {
-        case .unbound: return .fail
-        case .tilingContainer(let parent):
-            check(parent.orientation == direction.orientation)
-            guard let ownIndex = innerMostTilingContainer.ownIndex else { return .fail(io.err(bugPrompt())) }
-            window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: ownIndex + direction.insertionOffset)
-            return .succ
-        case .workspace(let parent):
-            return hitWorkspaceBoundaries(window, parent, io, args, direction, env)
+    // Find the innermost ancestor container whose parent container has the orientation of the move
+    var innerMost = zipper.parentZipper
+    while let parent = innerMost.parentZipperOrNil, parent.focus.orientation != direction.orientation {
+        innerMost = parent
+    }
+    if let parent = innerMost.parentContainerOrNil {
+        check(parent.orientation == direction.orientation)
+        let ownIndex = innerMost.ownIndex
+        world.bindWindow(
+            window.windowId,
+            to: .tiling(workspace: innerMost.workspaceName, containerId: parent.id, index: ownIndex + direction.insertionOffset, adaptiveWeight: WEIGHT_AUTO),
+        )
+        return .succ
+    } else {
+        return hitWorkspaceBoundaries(window, innerMost.workspace, io, args, direction, env)
     }
 }
 
@@ -136,38 +128,53 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
     _ workspace: WorkspaceHandle,
     _ direction: CardinalDirection,
 ) {
-    let prevRoot = workspace.rootTilingContainer
-    prevRoot.unbindFromParent()
-    // Force tiles layout
-    _ = TilingContainer(parent: workspace, adaptiveWeight: WEIGHT_AUTO, direction.orientation, .tiles, index: 0)
-    check(prevRoot != workspace.rootTilingContainer)
-    prevRoot.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: 0)
-    window.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: direction.insertionOffset)
+    var newRoot = ContainerNode(orientation: direction.orientation, layout: .tiles, adaptiveWeight: 1)
+    world.modifyWorkspaceIfExists(workspace.name) { workspaceNode in
+        var prevRoot = workspaceNode.rootTilingContainer
+        prevRoot.adaptiveWeight = 1
+        newRoot.insertChild(.container(prevRoot), at: 0)
+        workspaceNode.rootTilingContainer = newRoot
+    }
+    world.bindWindow(
+        window.windowId,
+        to: .rootTilingContainer(workspace: workspace.name, index: direction.insertionOffset, adaptiveWeight: WEIGHT_AUTO),
+    )
 }
 
-@MainActor private func deepMoveIn(window: WindowHandle, into container: TilingContainer, moveDirection: CardinalDirection, _ io: CmdIo) -> BinaryExitCode {
-    let deepTarget = container.tilingTreeNodeCasesOrDie().findDeepMoveInTargetRecursive(moveDirection.orientation)
-    switch deepTarget {
-        case .tilingContainer(let deepTarget):
-            window.bind(to: deepTarget, adaptiveWeight: WEIGHT_AUTO, index: 0)
+@MainActor private func deepMoveIn(
+    window: WindowHandle,
+    into container: ContainerNode,
+    in workspaceName: String,
+    moveDirection: CardinalDirection,
+    _ io: CmdIo,
+) -> BinaryExitCode {
+    switch TreeNode.container(container).findDeepMoveInTargetRecursive(moveDirection.orientation) {
+        case .container(let deepTarget):
+            world.bindWindow(
+                window.windowId,
+                to: .tiling(workspace: workspaceName, containerId: deepTarget.id, index: 0, adaptiveWeight: WEIGHT_AUTO),
+            )
         case .window(let deepTarget):
-            guard let parent = deepTarget.parent as? TilingContainer else { return .fail(io.err(bugPrompt())) }
-            guard let deepTargetIndex = deepTarget.ownIndex else { return .fail(io.err(bugPrompt())) }
-            window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: deepTargetIndex + 1)
+            guard let deepTargetZipper = world.tilingZipper(ofWindow: deepTarget.windowId) else { return .fail(io.err(bugPrompt())) }
+            let parent = deepTargetZipper.parentContainer
+            let deepTargetIndex = deepTargetZipper.ownIndex
+            world.bindWindow(
+                window.windowId,
+                to: .tiling(workspace: workspaceName, containerId: parent.id, index: deepTargetIndex + 1, adaptiveWeight: WEIGHT_AUTO),
+            )
     }
     return .succ
 }
 
-extension TilingTreeNodeCases {
-    @MainActor fileprivate func findDeepMoveInTargetRecursive(_ orientation: Orientation) -> TilingTreeNodeCases {
+extension TreeNode {
+    fileprivate func findDeepMoveInTargetRecursive(_ orientation: Orientation) -> TreeNode { // todo return zipper
         switch self {
             case .window:
                 self
-            case .tilingContainer(let container) where container.orientation == orientation:
-                .tilingContainer(container)
-            case .tilingContainer(let container):
+            case .container(let container) where container.orientation == orientation:
+                .container(container)
+            case .container(let container):
                 container.mostRecentChild.orDie("Empty containers must be detached during normalization")
-                    .tilingTreeNodeCasesOrDie()
                     .findDeepMoveInTargetRecursive(orientation)
         }
     }

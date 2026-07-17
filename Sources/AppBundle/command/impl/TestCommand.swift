@@ -20,8 +20,7 @@ struct TestCommand: Command {
         guard let lhs = lhs.getOrNil(onFailure: { err in
             switch err {
                 case .unknownInterpolationVariable: io.err(noWindowIsFocused)
-                case .notPossible, .nullParent,
-                     .rightPaddingCannotBeExpanded, .windowParentIllegalRelation: io.err(err.description)
+                case .nullParent, .rightPaddingCannotBeExpanded: io.err(err.description)
             }
         }) else { return .fail }
 

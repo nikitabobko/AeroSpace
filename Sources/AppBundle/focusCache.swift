@@ -4,7 +4,7 @@
 ///                      (from nativeFocused to lastKnownNativeFocusedWindowId)
 /// Alternative names: takeFocusFromMacOs, syncFocusFromMacOs
 @MainActor func updateFocusCache(_ nativeFocused: WindowHandle?) {
-    if nativeFocused?.parent is MacosPopupWindowsContainer {
+    if nativeFocused?.location?.kind == .popup {
         return
     }
     if nativeFocused?.windowId != lastKnownNativeFocusedWindowId {

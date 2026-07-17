@@ -25,15 +25,12 @@ func setUpWorkspacesForTests() {
     config.modes = [mainModeId: Mode(bindings: [:])]
     config.persistentWorkspaces = []
 
-    for workspace in WorkspaceHandle.all {
-        for child in workspace.children {
-            child.unbindFromParent()
-        }
-    }
+    world = WorldNode()
+    WindowHandle.testRegistry = [:]
     check(WorkspaceHandle.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
     WorkspaceHandle.garbageCollectUnusedWorkspaces()
     check(focus.workspace.isEffectivelyEmpty)
-    check(focus.workspace === WorkspaceHandle.all.singleOrNil(), WorkspaceHandle.all.map(\.description).joined(separator: ", "))
+    check(focus.workspace == WorkspaceHandle.all.singleOrNil(), WorkspaceHandle.all.map(\.description).joined(separator: ", "))
     check(mainMonitorInfo.setVisibleWorkspace(focus.workspace))
 
     TestApp.shared.focusedWindow = nil

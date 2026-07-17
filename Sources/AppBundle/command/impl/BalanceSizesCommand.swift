@@ -8,20 +8,21 @@ struct BalanceSizesCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
-        balance(target.workspace.rootTilingContainer)
+        world.modifyWorkspaceIfExists(target.workspace.name) {
+            balance(&$0.rootTilingContainer)
+        }
         return .succ
     }
 }
 
-@MainActor
-private func balance(_ parent: TilingContainer) {
-    for child in parent.children {
+private func balance(_ parent: inout ContainerNode) {
+    for index in parent.children.indices {
         switch parent.layout {
-            case .tiles: child.setWeight(parent.orientation, 1)
+            case .tiles: parent.children[index].adaptiveWeight = 1
             case .accordion: break // Do nothing
         }
-        if let child = child as? TilingContainer {
-            balance(child)
+        parent.children[index].modifyIfContainer { child in
+            balance(&child)
         }
     }
 }

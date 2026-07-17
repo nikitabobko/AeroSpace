@@ -98,6 +98,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testEmptyWorkspace_changeOrientation() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
+        // Focus the workspace so that it survives the garbage collection at the end of the command
+        check(workspace.focusWorkspace())
         assertTrue(workspace.isEffectivelyEmpty)
 
         let result = await parseCommand("layout v_tiles").cmdOrDie
@@ -109,6 +111,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testEmptyWorkspace_changeLayout() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
+        // Focus the workspace so that it survives the garbage collection at the end of the command
+        check(workspace.focusWorkspace())
         assertTrue(workspace.isEffectivelyEmpty)
 
         let result = await parseCommand("layout accordion").cmdOrDie
@@ -252,6 +256,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testRoot_emptyWorkspace_changeLayout() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
+        // Focus the workspace so that it survives the garbage collection at the end of the command
+        check(workspace.focusWorkspace())
         assertTrue(workspace.isEffectivelyEmpty)
 
         let result = await parseCommand("layout --root accordion").cmdOrDie

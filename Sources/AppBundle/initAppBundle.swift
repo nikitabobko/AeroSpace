@@ -20,8 +20,8 @@ import Foundation
         startUnixSocketServer()
         GlobalObserver.initObserver()
         WorkspaceHandle.garbageCollectUnusedWorkspaces() // init workspaces
-        for monitor in Monitor.all {
-            _ = monitor.getWorkspacesContainerOrCreate().children.filterIsInstance(of: WorkspaceHandle.self)
+        for monitor in world.monitors {
+            _ = monitor.workspaces.map { WorkspaceHandle.getUnregistered($0.name) }
                 .sorted()
                 .first?
                 .focusWorkspace()
@@ -54,10 +54,8 @@ import Foundation
 @MainActor
 private func smartLayoutAtStartup() {
     let workspace = focus.workspace
-    let root = workspace.rootTilingContainer
-    switch root.children.count <= 3 {
-        case true: root.layout = .tiles
-        case false: root.layout = .accordion
+    world.modifyWorkspaceIfExists(workspace.name) {
+        $0.rootTilingContainer.layout = $0.rootTilingContainer.children.count <= 3 ? .tiles : .accordion
     }
 }
 

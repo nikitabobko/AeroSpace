@@ -11,22 +11,22 @@ struct JoinWithCommand: Command {
         guard let currentWindow = target.windowOrNil else {
             return .fail(io.err(noWindowIsFocused))
         }
-        guard let (parent, ownIndex) = currentWindow.closestParent(hasChildrenInDirection: direction, withLayout: nil) else {
+        guard let (parentZipper, ownIndex) = currentWindow.tilingZipper?.closestParent(hasChildrenInDirection: direction, withLayout: nil) else {
             return .fail(io.err("No windows in the specified direction"))
         }
-        let joinWithTarget = parent.children[ownIndex + direction.focusOffset]
-        let prevBinding = joinWithTarget.unbindFromParent()
-        let newParent = TilingContainer(
-            parent: parent,
-            adaptiveWeight: prevBinding.adaptiveWeight,
-            parent.orientation.opposite,
-            .tiles,
-            index: prevBinding.index,
-        )
-        currentWindow.unbindFromParent()
+        let targetZipper = parentZipper.down(to: ownIndex + direction.focusOffset)
+            .wrappedInFreshContainer(orientation: parentZipper.focus.orientation.opposite, layout: .tiles)
+        world.commit(targetZipper)
 
-        joinWithTarget.bind(to: newParent, adaptiveWeight: WEIGHT_AUTO, index: 0)
-        currentWindow.bind(to: newParent, adaptiveWeight: WEIGHT_AUTO, index: direction.isPositive ? 0 : INDEX_BIND_LAST)
+        world.bindWindow(
+            currentWindow.windowId,
+            to: .tiling(
+                workspace: targetZipper.workspaceName,
+                containerId: targetZipper.focus.id,
+                index: direction.isPositive ? 0 : INDEX_BIND_LAST,
+                adaptiveWeight: WEIGHT_AUTO,
+            ),
+        )
         return .succ
     }
 }

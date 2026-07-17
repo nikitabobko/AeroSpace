@@ -1,32 +1,48 @@
+import Common
+
 extension WorkspaceHandle {
     @MainActor func normalizeContainers() {
-        rootTilingContainer.unbindEmptyAndAutoFlatten() // Beware! rootTilingContainer may change after this line of code
-        if config.enableNormalizationOppositeOrientationForNestedContainers {
-            rootTilingContainer.normalizeOppositeOrientationForNestedContainers()
+        world.modifyWorkspaceIfExists(name) { workspace in
+            switch normalizeRecursive(.container(workspace.rootTilingContainer), isRoot: true) {
+                case .container(let root): workspace.rootTilingContainer = root
+                case .window, nil: die("The root tiling container is never dropped or flattened into a window")
+            }
+            if config.enableNormalizationOppositeOrientationForNestedContainers {
+                normalizeOppositeOrientationRecursive(&workspace.rootTilingContainer, parentOrientation: nil)
+            }
         }
     }
 }
 
-extension TilingContainer {
-    @MainActor fileprivate func unbindEmptyAndAutoFlatten() {
-        if let child = children.singleOrNil(), config.enableNormalizationFlattenContainers && (child is TilingContainer || !isRootContainer) {
-            child.unbindFromParent()
-            let mru = parent?.mostRecentChild
-            let previousBinding = unbindFromParent()
-            child.bind(to: previousBinding.parent, adaptiveWeight: previousBinding.adaptiveWeight, index: previousBinding.index)
-            (child as? TilingContainer)?.unbindEmptyAndAutoFlatten()
-            if mru != self {
-                mru?.markAsMostRecentChild()
-            } else {
-                child.markAsMostRecentChild()
+@MainActor private func normalizeRecursive(_ node: TreeNode, isRoot: Bool) -> TreeNode? {
+    guard var container = node.containerOrNil else { return node }
+
+    var idRemapping: [TreeNodeId: TreeNodeId] = [:]
+    var newChildren: [TreeNode] = []
+    for child in container.children {
+        if let normalized = normalizeRecursive(child, isRoot: false) {
+            if normalized.id != child.id {
+                idRemapping[child.id] = normalized.id
             }
-        } else {
-            for child in children {
-                (child as? TilingContainer)?.unbindEmptyAndAutoFlatten()
-            }
-            if children.isEmpty && !isRootContainer {
-                unbindFromParent()
-            }
+            newChildren.append(normalized)
         }
     }
+    container.children = newChildren
+    container.mru = container.mru.compactMap { id in
+        let newId = idRemapping[id] ?? id
+        return newChildren.contains(where: { $0.id == newId }) ? newId : nil
+    }
+
+    if config.enableNormalizationFlattenContainers,
+       let single = container.children.singleOrNil(),
+       single.containerOrNil != nil || !isRoot
+    {
+        var promoted = single
+        promoted.adaptiveWeight = container.adaptiveWeight
+        return promoted
+    }
+    if container.children.isEmpty && !isRoot {
+        return nil
+    }
+    return .container(container)
 }

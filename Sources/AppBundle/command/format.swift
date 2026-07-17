@@ -166,7 +166,7 @@ extension FormatVar {
                     case .workspaceName: .success(.string(w.name))
                     case .workspaceVisible: .success(.bool(w.isVisible))
                     case .workspaceFocused: .success(.bool(focus.workspace == w))
-                    case .workspaceRootContainerLayout: .success(.string(toLayoutString(tc: w.rootTilingContainer)))
+                    case .workspaceRootContainerLayout: .success(.string(toLayoutString(w.rootContainerNode)))
                 }
             case (.monitor(let m), .monitor(let f)):
                 return switch f {
@@ -192,16 +192,12 @@ extension FormatVar {
 enum InterVarExpansionError: LocalizedError, CustomStringConvertible {
     case unknownInterpolationVariable(String)
     case nullParent(String)
-    case notPossible(String)
-    case windowParentIllegalRelation(String)
     case rightPaddingCannotBeExpanded(String)
 
     public var description: String {
         switch self {
             case .unknownInterpolationVariable(let msg): msg
             case .nullParent(let msg): msg
-            case .notPossible(let msg): msg
-            case .windowParentIllegalRelation(let msg): msg
             case .rightPaddingCannotBeExpanded(let msg): msg
         }
     }
@@ -234,8 +230,8 @@ func unknownInterpolationVariable(variable: String, _ obj: AeroObj) -> String {
         "Possible values:\n\(getAvailableInterVars(for: obj.kind).joined(separator: "\n").prependLines("  "))"
 }
 
-private func toLayoutString(tc: TilingContainer) -> String {
-    switch (tc.layout, tc.orientation) {
+private func toLayoutString(_ container: ContainerNode) -> String {
+    switch (container.layout, container.orientation) {
         case (.tiles, .h): return LayoutCmdArgs.LayoutDescription.h_tiles.rawValue
         case (.tiles, .v): return LayoutCmdArgs.LayoutDescription.v_tiles.rawValue
         case (.accordion, .h): return LayoutCmdArgs.LayoutDescription.h_accordion.rawValue
@@ -243,17 +239,14 @@ private func toLayoutString(tc: TilingContainer) -> String {
     }
 }
 
-private func toLayoutResult(w: WindowHandle) -> Result<Primitive, InterVarExpansionError> {
-    guard let parent = w.parent else { return .failure(.nullParent("NULL-PARENT")) }
-    return switch getChildParentRelation(child: w, parent: parent) {
-        case .tiling(let tc): .success(.string(toLayoutString(tc: tc)))
-        case .floatingWindow: .success(.string(LayoutCmdArgs.LayoutDescription.floating.rawValue))
-        case .macosNativeFullscreenWindow: .success(.string("macos_native_fullscreen"))
-        case .macosNativeHiddenAppWindow: .success(.string("macos_native_window_of_hidden_app"))
-        case .macosNativeMinimizedWindow: .success(.string("macos_native_minimized"))
-        case .macosPopupWindow: .success(.string("NULL-WINDOW-LAYOUT"))
-
-        case .rootTilingContainer: .failure(.notPossible("Not possible"))
-        case .shimContainerRelation: .failure(.windowParentIllegalRelation("Window cannot have a shim container relation"))
+@MainActor private func toLayoutResult(w: WindowHandle) -> Result<Primitive, InterVarExpansionError> {
+    return switch w.location {
+        case nil: .failure(.nullParent("NULL-PARENT"))
+        case .tiling(let zipper): .success(.string(toLayoutString(zipper.parentContainer)))
+        case .floating: .success(.string(LayoutCmdArgs.LayoutDescription.floating.rawValue))
+        case .macosFullscreen: .success(.string("macos_native_fullscreen"))
+        case .macosHiddenApp: .success(.string("macos_native_window_of_hidden_app"))
+        case .minimized: .success(.string("macos_native_minimized"))
+        case .popup: .success(.string("NULL-WINDOW-LAYOUT"))
     }
 }

@@ -18,8 +18,7 @@ struct EchoCommand: Command {
                 for err in errs {
                     switch err {
                         case .unknownInterpolationVariable: io.err(noWindowIsFocused)
-                        case .notPossible, .nullParent,
-                             .rightPaddingCannotBeExpanded, .windowParentIllegalRelation: io.err(err.description)
+                        case .nullParent, .rightPaddingCannotBeExpanded: io.err(err.description)
                     }
                 }
             }) else { return .fail }

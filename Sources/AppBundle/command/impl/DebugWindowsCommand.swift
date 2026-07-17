@@ -87,7 +87,7 @@ private func dumpWindowDebugInfo(_ window: WindowHandle, _ cm: CancellationMode)
     result["Aero.windowLevel"] = windowLevelJson
     result["Aero.axWindowId"] = .int(window.windowId)
     result["Aero.workspace"] = .stringOrNull(window.nodeWorkspace?.name)
-    result["Aero.treeNodeParent"] = .string(String(describing: window.parent))
+    result["Aero.treeNodeParent"] = .string((window.location?.kind).prettyDescription)
     result["Aero.macOS.version"] = .string(ProcessInfo().operatingSystemVersionString) // because built-in apps might behave differently depending on the OS version
     result["Aero.App.appBundleId"] = .stringOrNull(window.app.rawAppBundleId)
     result["Aero.App.pid"] = .int(Int(window.app.pid))

@@ -13,34 +13,28 @@ struct SplitCommand: Command {
         guard let window = target.windowOrNil else {
             return .fail(io.err(noWindowIsFocused))
         }
-        switch window.windowParentCases {
+        switch window.location {
             case nil: return .fail(io.err(bugPrompt()))
-            case .floatingWindowsContainer:
+            case .floating:
                 // Nothing to do for floating and macOS native fullscreen windows
                 return .fail(io.err("Can't split floating windows"))
-            case .tilingContainer(let parent):
+            case .tiling(let zipper):
                 let orientation: Orientation = switch args.arg.val {
                     case .vertical: .v
                     case .horizontal: .h
-                    case .opposite: parent.orientation.opposite
+                    case .opposite: zipper.parentContainer.orientation.opposite
                 }
-                if parent.children.count == 1 {
-                    parent.changeOrientation(orientation)
+                if zipper.siblingsCount == 1 {
+                    var parentZipper = zipper.parentZipper
+                    parentZipper.changeOrientation(orientation)
+                    world.commit(parentZipper)
                 } else {
-                    let data = window.unbindFromParent()
-                    let newParent = TilingContainer(
-                        parent: parent,
-                        adaptiveWeight: data.adaptiveWeight,
-                        orientation,
-                        .tiles,
-                        index: data.index,
-                    )
-                    window.bind(to: newParent, adaptiveWeight: WEIGHT_AUTO, index: 0)
+                    world.commit(zipper.asTreeNodeZipper.wrappedInFreshContainer(orientation: orientation, layout: .tiles))
                 }
                 return .succ
-            case .macosMinimizedWindowsContainer, .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer:
+            case .minimized, .macosFullscreen, .macosHiddenApp:
                 return .fail(io.err("Can't split macos fullscreen, minimized windows and windows of hidden apps. This behavior may change in the future"))
-            case .macosPopupWindowsContainer:
+            case .popup:
                 return .fail(io.err(bugPrompt())) // Impossible
         }
     }

@@ -37,9 +37,10 @@ func moveWindowToWorkspace(_ window: WindowHandle, _ targetWorkspace: WorkspaceH
                 .succ(io.err("Window '\(window.windowId)' already belongs to workspace '\(targetWorkspace.name)'. Tip: use --fail-if-noop to exit with non-zero code"))
         }
     }
-    let targetContainer: NonLeafTreeNodeObject = window.isFloating
-        ? targetWorkspace.floatingWindowsContainer
-        : targetWorkspace.rootTilingContainer
-    window.bind(to: targetContainer, adaptiveWeight: WEIGHT_AUTO, index: index)
+    if window.isFloating {
+        world.bindWindow(window.windowId, to: .floating(workspace: targetWorkspace.name))
+    } else {
+        world.bindWindow(window.windowId, to: .rootTilingContainer(workspace: targetWorkspace.name, index: index, adaptiveWeight: WEIGHT_AUTO))
+    }
     return .from(bool: focusFollowsWindow ? window.focusWindow() : true)
 }

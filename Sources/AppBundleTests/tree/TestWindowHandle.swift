@@ -6,16 +6,18 @@ final class TestWindowHandle: WindowHandle, CustomStringConvertible {
     var isMacosFullscreenForTest = false
 
     @MainActor
-    private init(_ id: UInt32, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?) {
+    private init(_ id: UInt32, _ rect: Rect?) {
         _rect = rect
-        super.init(id: id, TestApp.shared, lastFloatingSize: nil, parent: parent, adaptiveWeight: adaptiveWeight, index: INDEX_BIND_LAST)
+        super.init(id: id, TestApp.shared, lastFloatingSize: nil)
     }
 
     @discardableResult
     @MainActor
-    static func new(id: UInt32, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat = 1, rect: Rect? = nil) -> TestWindowHandle {
-        let wi = TestWindowHandle(id, parent, adaptiveWeight, rect)
+    static func new(id: UInt32, parent: TestWindowBindTarget, adaptiveWeight: CGFloat = 1, rect: Rect? = nil) -> TestWindowHandle {
+        let wi = TestWindowHandle(id, rect)
+        WindowHandle.testRegistry[id] = wi
         TestApp.shared._windows.append(wi)
+        world.bindWindow(id, to: parent.bindTarget(adaptiveWeight: adaptiveWeight))
         return wi
     }
 
@@ -27,6 +29,7 @@ final class TestWindowHandle: WindowHandle, CustomStringConvertible {
         TestApp.shared.focusedWindow = self
     }
 
+    @MainActor
     override func closeAxWindow() {
         unbindFromParent()
     }
