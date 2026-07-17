@@ -27,7 +27,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
     func testSimple() async {
         let workspaceA = WorkspaceHandle.getOrCreate(byName: "a")
         workspaceA.rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -38,7 +38,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
     func testEmptyWorkspaceSubject() async {
         let workspaceA = WorkspaceHandle.getOrCreate(byName: "a")
         workspaceA.rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -47,8 +47,8 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testAnotherWindowSubject() async {
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            _ = TestWindow.new(id: 2, parent: $0).focusWindow()
+            TestWindowHandle.new(id: 1, parent: $0)
+            _ = TestWindowHandle.new(id: 2, parent: $0).focusWindow()
         }
 
         await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -57,7 +57,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testPreserveFloatingLayout() async {
         let workspaceA = WorkspaceHandle.getOrCreate(byName: "a").apply {
-            assertTrue(TestWindow.new(id: 1, parent: $0.floatingWindowsContainer).focusWindow())
+            assertTrue(TestWindowHandle.new(id: 1, parent: $0.floatingWindowsContainer).focusWindow())
         }
 
         await parseCommand("move-node-to-workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -68,11 +68,11 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
     func testSummonWindow() async {
         let workspaceA = WorkspaceHandle.getOrCreate(byName: "a").apply {
             $0.rootTilingContainer.apply {
-                _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+                _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
             }
         }
         WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.apply {
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         assertEquals(focus.workspace, workspaceA)
@@ -95,7 +95,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testFailIfNoop_succWithMessage() async {
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         let result = await parseCommand("move-node-to-workspace a").cmdOrDie
@@ -108,7 +108,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testFailIfNoop_fails() async {
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         let result = await parseCommand("move-node-to-workspace --fail-if-noop a").cmdOrDie
@@ -121,7 +121,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
     func testFocusFollowsWindow() async {
         let workspaceA = WorkspaceHandle.getOrCreate(byName: "a")
         workspaceA.rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
         assertEquals(focus.workspace.name, "a")
 
@@ -134,7 +134,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testRelativeNext() async {
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
         // Make "b" alive so the relative target has somewhere to go
         _ = WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer
@@ -150,7 +150,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
         // "a" is the only alive workspace besides the focused one. Calling `prev` from the first workspace without
         // wrap-around has nowhere to go.
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         let result = await parseCommand("move-node-to-workspace prev").cmdOrDie
@@ -163,7 +163,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testRelativeWrapAround() async {
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         // Stdin-controlled list keeps the wrap behavior independent of which workspaces happen to be alive.
@@ -176,7 +176,7 @@ final class MoveNodeToWorkspaceCommandTest: XCTestCase {
 
     func testRelativeStdin() async {
         WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
         }
 
         // Workspaces listed via stdin: focus is "a", next should be the workspace listed after it.

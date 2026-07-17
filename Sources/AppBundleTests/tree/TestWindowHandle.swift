@@ -1,7 +1,7 @@
 @testable import AppBundle
 import AppKit
 
-final class TestWindow: WindowHandle, CustomStringConvertible {
+final class TestWindowHandle: WindowHandle, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
 
@@ -13,13 +13,13 @@ final class TestWindow: WindowHandle, CustomStringConvertible {
 
     @discardableResult
     @MainActor
-    static func new(id: UInt32, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat = 1, rect: Rect? = nil) -> TestWindow {
-        let wi = TestWindow(id, parent, adaptiveWeight, rect)
+    static func new(id: UInt32, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat = 1, rect: Rect? = nil) -> TestWindowHandle {
+        let wi = TestWindowHandle(id, parent, adaptiveWeight, rect)
         TestApp.shared._windows.append(wi)
         return wi
     }
 
-    nonisolated var description: String { "TestWindow(\(windowId))" }
+    nonisolated var description: String { "TestWindowHandle(\(windowId))" }
 
     @MainActor
     override func nativeFocus() {

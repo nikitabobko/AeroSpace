@@ -9,10 +9,10 @@ final class SwapCommandTest: XCTestCase {
     func testSwap_swapWindows_Directional() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-                TestWindow.new(id: 2, parent: $0)
+                assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+                TestWindowHandle.new(id: 2, parent: $0)
             }
-            TestWindow.new(id: 3, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         await parseCommand("swap right").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -47,10 +47,10 @@ final class SwapCommandTest: XCTestCase {
     func testSwap_swapWindows_DfsRelative() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-                TestWindow.new(id: 2, parent: $0)
+                assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+                TestWindowHandle.new(id: 2, parent: $0)
             }
-            TestWindow.new(id: 3, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         await parseCommand("swap dfs-next").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -84,9 +84,9 @@ final class SwapCommandTest: XCTestCase {
 
     func testSwap_DirectionalWrapping() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         await parseCommand("swap --wrap-around left").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -102,9 +102,9 @@ final class SwapCommandTest: XCTestCase {
 
     func testSwap_DfsRelativeWrapping() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         await parseCommand("swap --wrap-around dfs-prev").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -120,9 +120,9 @@ final class SwapCommandTest: XCTestCase {
 
     func testSwap_SwapFocus() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 3, parent: $0)
+            TestWindowHandle.new(id: 1, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 2, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         await parseCommand("swap --swap-focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)

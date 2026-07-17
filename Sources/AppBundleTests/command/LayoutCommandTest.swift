@@ -40,8 +40,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testChangeOrientation() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(root.orientation, .h)
 
@@ -52,8 +52,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testChangeLayoutToAccordion() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(root.layout, .tiles)
 
@@ -64,8 +64,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testChangeBothLayoutAndOrientation() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("layout v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -76,8 +76,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testToggleBetween_skipsMatching() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("layout h_tiles h_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -87,8 +87,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testToggleBetween_allMatch_fails() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         let result = await parseCommand("layout h_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -159,8 +159,8 @@ final class LayoutCommandTest: XCTestCase {
     func testTilingToFloating() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("layout floating").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -172,7 +172,7 @@ final class LayoutCommandTest: XCTestCase {
     func testFloatingToTiling() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.floatingWindowsContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
         assertEquals(workspace.floatingWindows.map(\.windowId), [1])
 
@@ -184,8 +184,8 @@ final class LayoutCommandTest: XCTestCase {
     func testLayoutTilingOnTiledWindow_isNoop() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         let result = await parseCommand("layout tiling").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -196,7 +196,7 @@ final class LayoutCommandTest: XCTestCase {
     func testLayoutFloatingOnFloatingWindow_isNoop() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.floatingWindowsContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         let result = await parseCommand("layout floating").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -207,7 +207,7 @@ final class LayoutCommandTest: XCTestCase {
     func testChangeTilingLayoutOnFloatingWindow_fails() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.floatingWindowsContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         let result = await parseCommand("layout v_tiles").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -219,7 +219,7 @@ final class LayoutCommandTest: XCTestCase {
     func testTogglesAcrossFloatingAndTiling() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.floatingWindowsContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         // The window is floating, so [.floating, .tiling] picks .tiling
@@ -234,9 +234,9 @@ final class LayoutCommandTest: XCTestCase {
     func testRoot_changesRootInsteadOfNestedParent() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+                assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
             }
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(root.orientation, .h)
         assertEquals(root.layout, .tiles)
@@ -264,7 +264,7 @@ final class LayoutCommandTest: XCTestCase {
     func testRoot_floatingFocusedWindow_changesRootTilingContainer() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.floatingWindowsContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         await parseCommand("layout --root v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -275,7 +275,7 @@ final class LayoutCommandTest: XCTestCase {
 
     func testRoot_macosFullscreenFocusedWindow_changesRootTilingContainer() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
-        assertEquals(TestWindow.new(id: 1, parent: workspace.macOsNativeFullscreenWindowsContainer).focusWindow(), true)
+        assertEquals(TestWindowHandle.new(id: 1, parent: workspace.macOsNativeFullscreenWindowsContainer).focusWindow(), true)
 
         // Without --root this would fail with "Can't change layout for macOS minimized, fullscreen…".
         await parseCommand("layout --root v_accordion").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -285,10 +285,10 @@ final class LayoutCommandTest: XCTestCase {
 
     func testRoot_withWindowIdFlag_targetsThatWindowsWorkspaceRoot() async {
         let focusedRoot = WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
         let otherRoot = WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.apply {
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(focusedRoot.layout, .tiles)
         assertEquals(otherRoot.layout, .tiles)
@@ -301,10 +301,10 @@ final class LayoutCommandTest: XCTestCase {
 
     func testRoot_withWorkspaceFlag_targetsThatWorkspace() async {
         let focusedRoot = WorkspaceHandle.getOrCreate(byName: "a").rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
         let otherRoot = WorkspaceHandle.getOrCreate(byName: "b").rootTilingContainer.apply {
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(focusedRoot.layout, .tiles)
         assertEquals(otherRoot.layout, .tiles)
@@ -318,9 +318,9 @@ final class LayoutCommandTest: XCTestCase {
     func testRoot_toggleBetween_skipsMatching() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+                assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
             }
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(root.layoutDescription, .h_tiles([
             .v_tiles([.window(1)]),
@@ -338,8 +338,8 @@ final class LayoutCommandTest: XCTestCase {
 
     func testRoot_alreadyMatches_fails() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
         assertEquals(root.layoutDescription, .h_tiles([.window(1), .window(2)]))
 

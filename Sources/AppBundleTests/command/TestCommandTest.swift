@@ -34,7 +34,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExec() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         assertEquals(
@@ -80,7 +80,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExecBoolEquals() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         assertEquals(
@@ -96,7 +96,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExecIntEqualsRhsNotInt() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         assertEquals(
@@ -107,7 +107,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExecIntMatchesRegexIncompatible() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         assertEquals(
@@ -118,7 +118,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExecStringEquals() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         assertEquals(
@@ -134,7 +134,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExecStringMatchesRegex() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         assertEquals(
@@ -150,7 +150,7 @@ final class TestCommandTest: XCTestCase {
 
     func testExecStringMatchesRegexInvalidPattern() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         let result = await parseCommand("test %{app-bundle-id} ~= [").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -171,7 +171,7 @@ final class TestCommandTest: XCTestCase {
 
     func testNotExec() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
         }
 
         // test inner=true → test-not=false

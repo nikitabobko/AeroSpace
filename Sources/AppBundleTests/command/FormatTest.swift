@@ -18,7 +18,7 @@ final class FormatTest: XCTestCase {
     override func setUp() async throws { setUpWorkspacesForTests() }
 
     func testAeroObjKind() {
-        let window = TestWindow.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         assertEquals(AeroObj.window(.forTest(window: window, title: nil)).kind, .window)
         assertEquals(AeroObj.workspace(workspace).kind, .workspace)
@@ -27,22 +27,22 @@ final class FormatTest: XCTestCase {
     }
 
     func testResolveWindowForFormatVarPrefetchesTitleOnlyWhenNeeded() async throws {
-        let window = TestWindow.new(id: 7, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 7, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let withTitle = try await WindowWithPrefetchedTitle.resolveWindow(window, for: .window(.windowTitle), .nonCancellable)
-        assertEquals(withTitle.title, "TestWindow(7)")
+        assertEquals(withTitle.title, "TestWindowHandle(7)")
 
         let withoutTitle = try await WindowWithPrefetchedTitle.resolveWindow(window, for: .window(.windowId), .nonCancellable)
         assertNil(withoutTitle.title)
     }
 
     func testResolveWindowForFormatTokensPrefetchesTitleOnlyWhenNeeded() async throws {
-        let window = TestWindow.new(id: 3, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 3, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
 
         let withTitle = try await WindowWithPrefetchedTitle.resolveWindow(window, for: [
             .literal("foo"),
             .interVar(.formatVar(.window(.windowTitle))),
         ], .nonCancellable)
-        assertEquals(withTitle.title, "TestWindow(3)")
+        assertEquals(withTitle.title, "TestWindowHandle(3)")
 
         let withoutTitle = try await WindowWithPrefetchedTitle.resolveWindow(window, for: [
             .interVar(.formatVar(.window(.windowId))),
@@ -57,7 +57,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatWithNewlineAndTab() {
-        let window = TestWindow.new(id: 42, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 42, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let objs: [AeroObj] = [.window(.forTest(window: window, title: nil))]
         let result = objs.format([
             .interVar(.formatVar(.window(.windowId))),
@@ -72,8 +72,8 @@ final class FormatTest: XCTestCase {
     func testFormatMultipleRightPaddingColumns() {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             let windows: [AeroObj] = [
-                .window(.forTest(window: TestWindow.new(id: 2, parent: $0), title: "a")),
-                .window(.forTest(window: TestWindow.new(id: 100, parent: $0), title: "bb")),
+                .window(.forTest(window: TestWindowHandle.new(id: 2, parent: $0), title: "a")),
+                .window(.forTest(window: TestWindowHandle.new(id: 100, parent: $0), title: "bb")),
             ]
             let result = windows.format([
                 .interVar(.formatVar(.window(.windowId))),
@@ -146,7 +146,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testExpandWindowIdAndIsFullscreen() {
-        let window = TestWindow.new(id: 9, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 9, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         window.isFullscreen = true
         let obj = AeroObj.window(.forTest(window: window, title: "title-x"))
 
@@ -157,7 +157,7 @@ final class FormatTest: XCTestCase {
 
     func testExpandWindowLayoutTiling() {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer
-        let window = TestWindow.new(id: 1, parent: root)
+        let window = TestWindowHandle.new(id: 1, parent: root)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
 
         root.layout = .tiles
@@ -177,65 +177,65 @@ final class FormatTest: XCTestCase {
 
     func testExpandWindowLayoutFloating() {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
-        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        let window = TestWindowHandle.new(id: 1, parent: workspace.floatingWindowsContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.window(.windowLayout).expandFormatVar(obj: obj), .string("floating"))
     }
 
     func testExpandWindowLayoutMacosNativeFullscreen() {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
-        let window = TestWindow.new(id: 1, parent: workspace.macOsNativeFullscreenWindowsContainer)
+        let window = TestWindowHandle.new(id: 1, parent: workspace.macOsNativeFullscreenWindowsContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.window(.windowLayout).expandFormatVar(obj: obj), .string("macos_native_fullscreen"))
     }
 
     func testExpandWindowLayoutMacosNativeHiddenApp() {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
-        let window = TestWindow.new(id: 1, parent: workspace.macOsNativeHiddenAppsWindowsContainer)
+        let window = TestWindowHandle.new(id: 1, parent: workspace.macOsNativeHiddenAppsWindowsContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.window(.windowLayout).expandFormatVar(obj: obj), .string("macos_native_window_of_hidden_app"))
     }
 
     func testExpandWindowLayoutMacosNativeMinimized() {
-        let window = TestWindow.new(id: 1, parent: macosMinimizedWindowsContainer)
+        let window = TestWindowHandle.new(id: 1, parent: macosMinimizedWindowsContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.window(.windowLayout).expandFormatVar(obj: obj), .string("macos_native_minimized"))
     }
 
     func testExpandWindowLayoutMacosPopup() {
-        let window = TestWindow.new(id: 1, parent: macosPopupWindowsContainer)
+        let window = TestWindowHandle.new(id: 1, parent: macosPopupWindowsContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.window(.windowLayout).expandFormatVar(obj: obj), .string("NULL-WINDOW-LAYOUT"))
     }
 
     func testExpandWindowToWorkspaceWhenWindowHasWorkspace() {
-        let window = TestWindow.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.workspace(.workspaceName).expandFormatVar(obj: obj), .string(name))
     }
 
     func testExpandWindowToWorkspaceWhenWindowDetached() {
-        let window = TestWindow.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         window.unbindFromParent()
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.workspace(.workspaceName).expandFormatVar(obj: obj), .string("NULL-WORKSPACE"))
     }
 
     func testExpandWindowToMonitorWhenWindowHasMonitor() {
-        let window = TestWindow.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.monitor(.monitorName).expandFormatVar(obj: obj), .string(mainMonitorInfo.name))
     }
 
     func testExpandWindowToMonitorWhenWindowDetached() {
-        let window = TestWindow.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         window.unbindFromParent()
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.monitor(.monitorName).expandFormatVar(obj: obj), .string("NULL-MONITOR"))
     }
 
     func testExpandWindowToApp() {
-        let window = TestWindow.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
         assertPrimitive(FormatVar.app(.appPid).expandFormatVar(obj: obj), .int(Int64(0)))
         assertPrimitive(FormatVar.app(.appBundleId).expandFormatVar(obj: obj), .string("bobko.AeroSpace.test-app"))
@@ -289,7 +289,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testInterVarExpandDelegates() {
-        let window = TestWindow.new(id: 5, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 5, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let obj = AeroObj.window(.forTest(window: window, title: nil))
 
         assertPrimitive(InterVar.formatVar(.window(.windowId)).expandFormatVar(obj: obj), .int(Int64(5)))
@@ -316,7 +316,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatToJsonSingleObject() {
-        let window = TestWindow.new(id: 42, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 42, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         window.isFullscreen = true
         let objs: [AeroObj] = [.window(.forTest(window: window, title: "hello"))]
         let result = objs.formatToJson(
@@ -338,8 +338,8 @@ final class FormatTest: XCTestCase {
     func testFormatToJsonMultipleObjects() {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             let objs: [AeroObj] = [
-                .window(.forTest(window: TestWindow.new(id: 1, parent: $0), title: nil)),
-                .window(.forTest(window: TestWindow.new(id: 2, parent: $0), title: nil)),
+                .window(.forTest(window: TestWindowHandle.new(id: 1, parent: $0), title: nil)),
+                .window(.forTest(window: TestWindowHandle.new(id: 2, parent: $0), title: nil)),
             ]
             let result = objs.formatToJson(
                 [.interVar(.formatVar(.window(.windowId)))],
@@ -354,7 +354,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatToJsonIgnoresLiterals() {
-        let window = TestWindow.new(id: 7, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 7, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let objs: [AeroObj] = [.window(.forTest(window: window, title: nil))]
         let result = objs.formatToJson(
             [
@@ -369,7 +369,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatToJsonIgnoresRightPaddingWhenFlagTrue() {
-        let window = TestWindow.new(id: 8, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 8, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let objs: [AeroObj] = [.window(.forTest(window: window, title: nil))]
         let result = objs.formatToJson(
             [
@@ -383,7 +383,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatToJsonRightPaddingFailsWhenFlagFalse() {
-        let window = TestWindow.new(id: 8, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 8, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let objs: [AeroObj] = [.window(.forTest(window: window, title: nil))]
         let result = objs.formatToJson(
             [
@@ -396,7 +396,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatToJsonExpandsPlainInterVars() {
-        let window = TestWindow.new(id: 11, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 11, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         let objs: [AeroObj] = [.window(.forTest(window: window, title: nil))]
         let result = objs.formatToJson(
             [
@@ -429,7 +429,7 @@ final class FormatTest: XCTestCase {
 
     func testFormatToJsonReturnsFirstFailureForMultipleObjects() {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
+            TestWindowHandle.new(id: 1, parent: $0)
         }
         let objs: [AeroObj] = [
             .workspace(WorkspaceHandle.getOrCreate(byName: name)),
@@ -443,7 +443,7 @@ final class FormatTest: XCTestCase {
     }
 
     func testFormatToJsonOverlappingKeysKeepLastValue() {
-        let window = TestWindow.new(id: 5, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
+        let window = TestWindowHandle.new(id: 5, parent: WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer)
         window.isFullscreen = false
         let objs: [AeroObj] = [.window(.forTest(window: window, title: nil))]
         let result = objs.formatToJson(

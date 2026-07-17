@@ -13,10 +13,10 @@ final class MoveCommandTest: XCTestCase {
 
     func testFailIfFullscreen() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            let window = TestWindow.new(id: 1, parent: $0)
+            let window = TestWindowHandle.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isFullscreen = true
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         let result = await parseCommand("move --fail-if-fullscreen right").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -26,10 +26,10 @@ final class MoveCommandTest: XCTestCase {
 
     func testFailIfMacosNativeFullscreen() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            let window = TestWindow.new(id: 1, parent: $0)
+            let window = TestWindowHandle.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isMacosFullscreenForTest = true
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         let result = await parseCommand("move --fail-if-macos-native-fullscreen right").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -39,8 +39,8 @@ final class MoveCommandTest: XCTestCase {
 
     func testFailIfFullscreenAllowsRegularWindows() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         let result = await parseCommand("move --fail-if-fullscreen --fail-if-macos-native-fullscreen right").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -50,8 +50,8 @@ final class MoveCommandTest: XCTestCase {
 
     func testMove_swapWindows() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -60,11 +60,11 @@ final class MoveCommandTest: XCTestCase {
 
     func testMoveInto_findTopMostContainerWithRightOrientation() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 0, parent: $0)
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 0, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
-                    TestWindow.new(id: 2, parent: $0)
+                    TestWindowHandle.new(id: 2, parent: $0)
                 }
             }
         }
@@ -87,14 +87,14 @@ final class MoveCommandTest: XCTestCase {
     func testMove_mru() async {
         var window3: WindowHandle!
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 0, parent: $0)
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 0, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
-                    TestWindow.new(id: 2, parent: $0)
-                    window3 = TestWindow.new(id: 3, parent: $0)
+                    TestWindowHandle.new(id: 2, parent: $0)
+                    window3 = TestWindowHandle.new(id: 3, parent: $0)
                 }
-                TestWindow.new(id: 4, parent: $0)
+                TestWindowHandle.new(id: 4, parent: $0)
             }
         }
         window3.markAsMostRecentChild()
@@ -118,8 +118,8 @@ final class MoveCommandTest: XCTestCase {
 
     func testSwap_preserveWeight() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer
-        let window1 = TestWindow.new(id: 1, parent: root, adaptiveWeight: 1)
-        let window2 = TestWindow.new(id: 2, parent: root, adaptiveWeight: 2)
+        let window1 = TestWindowHandle.new(id: 1, parent: root, adaptiveWeight: 1)
+        let window2 = TestWindowHandle.new(id: 2, parent: root, adaptiveWeight: 2)
         _ = window2.focusWindow()
 
         await parseCommand("move left").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -131,10 +131,10 @@ final class MoveCommandTest: XCTestCase {
         var window1: WindowHandle!
         var window2: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 0, parent: $0, adaptiveWeight: 1)
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2)
+            TestWindowHandle.new(id: 0, parent: $0, adaptiveWeight: 1)
+            window1 = TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 2)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 1)
+                window2 = TestWindowHandle.new(id: 2, parent: $0, adaptiveWeight: 1)
             }
         }
         _ = window1.focusWindow()
@@ -149,9 +149,9 @@ final class MoveCommandTest: XCTestCase {
     func testCreateImplicitContainer() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 3, parent: $0)
+            TestWindowHandle.new(id: 1, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 2, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         let result = await parseCommand("move up").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -170,9 +170,9 @@ final class MoveCommandTest: XCTestCase {
     func testStop_onRootNode() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         let result = await parseCommand("move --boundaries-action stop left").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -188,9 +188,9 @@ final class MoveCommandTest: XCTestCase {
     func testStop_onRootNode_withOppositeOrientation() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         let result = await parseCommand("move --boundaries-action stop up").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -206,9 +206,9 @@ final class MoveCommandTest: XCTestCase {
     func testStop_onRootNode_whenNoBoundary() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
-            assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 3, parent: $0)
+            TestWindowHandle.new(id: 1, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 2, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         let result = await parseCommand("move --boundaries-action stop left").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -224,10 +224,10 @@ final class MoveCommandTest: XCTestCase {
     func testStop_onInnerNode() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
+            TestWindowHandle.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-                TestWindow.new(id: 3, parent: $0)
+                assertEquals(TestWindowHandle.new(id: 2, parent: $0).focusWindow(), true)
+                TestWindowHandle.new(id: 3, parent: $0)
             }
         }
 
@@ -244,9 +244,9 @@ final class MoveCommandTest: XCTestCase {
     func testFail() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
-            TestWindow.new(id: 3, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 3, parent: $0)
         }
 
         let result = await parseCommand("move --boundaries-action fail left").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -261,11 +261,11 @@ final class MoveCommandTest: XCTestCase {
 
     func testMoveOut() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 1, parent: $0)
+            TestWindowHandle.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
-                TestWindow.new(id: 3, parent: $0)
-                TestWindow.new(id: 4, parent: $0)
+                assertEquals(TestWindowHandle.new(id: 2, parent: $0).focusWindow(), true)
+                TestWindowHandle.new(id: 3, parent: $0)
+                TestWindowHandle.new(id: 4, parent: $0)
             }
         }
 
@@ -287,8 +287,8 @@ final class MoveCommandTest: XCTestCase {
         config.enableNormalizationFlattenContainers = true
 
         let workspace = WorkspaceHandle.getOrCreate(byName: name).apply {
-            TestWindow.new(id: 1, parent: $0.rootTilingContainer)
-            assertEquals(TestWindow.new(id: 2, parent: $0.rootTilingContainer).focusWindow(), true)
+            TestWindowHandle.new(id: 1, parent: $0.rootTilingContainer)
+            assertEquals(TestWindowHandle.new(id: 2, parent: $0.rootTilingContainer).focusWindow(), true)
         }
 
         await parseCommand("move right").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -306,8 +306,8 @@ final class MoveCommandTest: XCTestCase {
         config.enableNormalizationFlattenContainers = true
 
         let workspace = WorkspaceHandle.getOrCreate(byName: name).apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0.rootTilingContainer).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0.rootTilingContainer)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0.rootTilingContainer).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0.rootTilingContainer)
         }
 
         await parseCommand("move left").cmdOrDie.run(.defaultEnv, .emptyStdin)

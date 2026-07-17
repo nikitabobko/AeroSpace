@@ -30,9 +30,9 @@ final class ResizeCommandTest: XCTestCase {
         var window2: WindowHandle!
         var window3: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
-            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
+            window1 = TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 4)
+            window2 = TestWindowHandle.new(id: 2, parent: $0, adaptiveWeight: 4)
+            window3 = TestWindowHandle.new(id: 3, parent: $0, adaptiveWeight: 4)
         }
         _ = window1.focusWindow()
 
@@ -48,9 +48,9 @@ final class ResizeCommandTest: XCTestCase {
         var window2: WindowHandle!
         var window3: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
-            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
+            window1 = TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 4)
+            window2 = TestWindowHandle.new(id: 2, parent: $0, adaptiveWeight: 4)
+            window3 = TestWindowHandle.new(id: 3, parent: $0, adaptiveWeight: 4)
         }
         _ = window1.focusWindow()
 
@@ -66,9 +66,9 @@ final class ResizeCommandTest: XCTestCase {
         var window2: WindowHandle!
         var window3: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-            window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
-            window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
+            window1 = TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 4)
+            window2 = TestWindowHandle.new(id: 2, parent: $0, adaptiveWeight: 4)
+            window3 = TestWindowHandle.new(id: 3, parent: $0, adaptiveWeight: 4)
         }
         _ = window1.focusWindow()
 
@@ -84,10 +84,10 @@ final class ResizeCommandTest: XCTestCase {
         var window1: WindowHandle!
         var window2: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            TestWindow.new(id: 0, parent: $0)
+            TestWindowHandle.new(id: 0, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-                window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
+                window1 = TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 4)
+                window2 = TestWindowHandle.new(id: 2, parent: $0, adaptiveWeight: 4)
             }
         }
         _ = window1.focusWindow()
@@ -106,10 +106,10 @@ final class ResizeCommandTest: XCTestCase {
         var sibling: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
-                window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
-                window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
+                window1 = TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 4)
+                window2 = TestWindowHandle.new(id: 2, parent: $0, adaptiveWeight: 4)
             }
-            sibling = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
+            sibling = TestWindowHandle.new(id: 3, parent: $0, adaptiveWeight: 4)
         }
         _ = window1.focusWindow()
 
@@ -130,10 +130,10 @@ final class ResizeCommandTest: XCTestCase {
         var inner: WindowHandle!
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             verticalContainer = TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
-                inner = TestWindow.new(id: 1, parent: $0)
-                TestWindow.new(id: 2, parent: $0)
+                inner = TestWindowHandle.new(id: 1, parent: $0)
+                TestWindowHandle.new(id: 2, parent: $0)
             }
-            sibling = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
+            sibling = TestWindowHandle.new(id: 3, parent: $0, adaptiveWeight: 4)
         }
         _ = inner.focusWindow()
 
@@ -146,8 +146,8 @@ final class ResizeCommandTest: XCTestCase {
     func testHeight_noVerticalAncestor_returnsFail() async {
         // Root is horizontal; with no vertical container present, height has nothing to resize.
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         let result = await parseCommand("resize height +2").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -157,7 +157,7 @@ final class ResizeCommandTest: XCTestCase {
     func testSingleChildParent_failsCleanly() async {
         // The root has only one tiling child; dividing the diff across 0 siblings must fail.
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4).focusWindow(), true)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 4).focusWindow(), true)
         }
 
         let result = await parseCommand("resize width +2").cmdOrDie.run(.defaultEnv, .emptyStdin)

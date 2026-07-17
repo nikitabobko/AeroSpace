@@ -8,8 +8,8 @@ final class SplitCommandTest: XCTestCase {
 
     func testSplit() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("split vertical").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -23,8 +23,8 @@ final class SplitCommandTest: XCTestCase {
 
     func testSplitOppositeOrientation() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
-            TestWindow.new(id: 2, parent: $0)
+            assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("split opposite").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -39,9 +39,9 @@ final class SplitCommandTest: XCTestCase {
     func testChangeOrientation() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+                assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
             }
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("split horizontal").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -56,9 +56,9 @@ final class SplitCommandTest: XCTestCase {
     func testToggleOrientation() async {
         let root = WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
+                assertEquals(TestWindowHandle.new(id: 1, parent: $0).focusWindow(), true)
             }
-            TestWindow.new(id: 2, parent: $0)
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         await parseCommand("split opposite").cmdOrDie.run(.defaultEnv, .emptyStdin)

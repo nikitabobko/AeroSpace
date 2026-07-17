@@ -8,8 +8,8 @@ final class CloseCommandTest: XCTestCase {
 
     func testSimple() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
-            TestWindow.new(id: 2, parent: $0)
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         assertEquals(focus.windowOrNil?.windowId, 1)
@@ -23,8 +23,8 @@ final class CloseCommandTest: XCTestCase {
 
     func testCloseViaWindowIdFlag() async {
         WorkspaceHandle.getOrCreate(byName: name).rootTilingContainer.apply {
-            _ = TestWindow.new(id: 1, parent: $0).focusWindow()
-            TestWindow.new(id: 2, parent: $0)
+            _ = TestWindowHandle.new(id: 1, parent: $0).focusWindow()
+            TestWindowHandle.new(id: 2, parent: $0)
         }
 
         assertEquals(focus.windowOrNil?.windowId, 1)

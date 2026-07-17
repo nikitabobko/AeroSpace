@@ -7,7 +7,7 @@ final class TreeNodeTest: XCTestCase {
 
     func testChildParentCyclicReferenceMemoryLeak() {
         let workspace = WorkspaceHandle.getOrCreate(byName: name) // Don't cache root node
-        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let window = TestWindowHandle.new(id: 1, parent: workspace.rootTilingContainer)
 
         XCTAssertTrue(window.parent != nil)
         workspace.rootTilingContainer.unbindFromParent()
@@ -18,14 +18,14 @@ final class TreeNodeTest: XCTestCase {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
 
         XCTAssertTrue(workspace.isEffectivelyEmpty)
-        weak let window: TestWindow? = .new(id: 1, parent: workspace.rootTilingContainer)
+        weak let window: TestWindowHandle? = .new(id: 1, parent: workspace.rootTilingContainer)
         XCTAssertNotEqual(window, nil)
         XCTAssertTrue(!workspace.isEffectivelyEmpty)
         window!.unbindFromParent()
         XCTAssertTrue(workspace.isEffectivelyEmpty)
 
         // Don't save to local variable
-        TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        TestWindowHandle.new(id: 2, parent: workspace.rootTilingContainer)
         XCTAssertTrue(!workspace.isEffectivelyEmpty)
     }
 
@@ -48,9 +48,9 @@ final class TreeNodeTest: XCTestCase {
         config.enableNormalizationFlattenContainers = true
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
-            TestWindow.new(id: 0, parent: $0)
+            TestWindowHandle.new(id: 0, parent: $0)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
-                TestWindow.new(id: 1, parent: $0)
+                TestWindowHandle.new(id: 1, parent: $0)
             }
         }
         workspace.normalizeContainers()
@@ -76,7 +76,7 @@ final class TreeNodeTest: XCTestCase {
         let workspace = WorkspaceHandle.getOrCreate(byName: name) // Don't cache root node
         workspace.rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
-                TestWindow.new(id: 1, parent: $0, adaptiveWeight: 1)
+                TestWindowHandle.new(id: 1, parent: $0, adaptiveWeight: 1)
             }
         }
         workspace.normalizeContainers()
@@ -84,6 +84,6 @@ final class TreeNodeTest: XCTestCase {
 
         config.enableNormalizationFlattenContainers = true
         workspace.normalizeContainers()
-        XCTAssertTrue(workspace.rootTilingContainer.children.singleOrNil() is TestWindow)
+        XCTAssertTrue(workspace.rootTilingContainer.children.singleOrNil() is TestWindowHandle)
     }
 }

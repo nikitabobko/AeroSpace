@@ -8,8 +8,8 @@ final class OnWindowDetectedTest: XCTestCase {
 
     func testMatcherCommandReceivesDetectedWindowId() async {
         let workspace = WorkspaceHandle.getOrCreate(byName: name)
-        let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
-        let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        let focused = TestWindowHandle.new(id: 1, parent: workspace.rootTilingContainer)
+        let detected = TestWindowHandle.new(id: 2, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
         assertEquals(focus.windowOrNil?.windowId, 1)
 
@@ -24,8 +24,8 @@ final class OnWindowDetectedTest: XCTestCase {
 
     func testRunCommandReceivesDetectedWindowIdInEnv() async {
         let workspaceA = WorkspaceHandle.getOrCreate(byName: "a")
-        let focused = TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
-        let detected = TestWindow.new(id: 2, parent: workspaceA.rootTilingContainer)
+        let focused = TestWindowHandle.new(id: 1, parent: workspaceA.rootTilingContainer)
+        let detected = TestWindowHandle.new(id: 2, parent: workspaceA.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
         assertEquals(focus.windowOrNil?.windowId, 1)
 
