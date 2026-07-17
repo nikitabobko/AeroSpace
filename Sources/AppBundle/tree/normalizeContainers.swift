@@ -1,11 +1,30 @@
+import Common
+
+extension TreeNode {
+    /// Returns the node's workspace override if set, otherwise the global config flag.
+    /// A detached node belongs to no workspace, so it resolves to the global config.
+    @MainActor func isNormalizationEnabled(_ kind: NormalizationKind) -> Bool {
+        nodeWorkspace?.normalizationOverride[kind] ?? config.isNormalizationEnabledGlobally(kind)
+    }
+}
+
+extension Config {
+    fileprivate func isNormalizationEnabledGlobally(_ kind: NormalizationKind) -> Bool {
+        switch kind {
+            case .flattenContainers: enableNormalizationFlattenContainers
+            case .oppositeOrientationForNestedContainers: enableNormalizationOppositeOrientationForNestedContainers
+        }
+    }
+}
+
 extension Workspace {
     @MainActor func normalizeContainers() {
         let root = rootTilingContainer
         // Always called: the function also removes empty containers and sets
         // lifeStatus regardless of the flatten flag.
-        root.unbindEmptyAndFlattenContainersRecursive(allowFlatten: config.enableNormalizationFlattenContainers)
+        root.unbindEmptyAndFlattenContainersRecursive(allowFlatten: isNormalizationEnabled(.flattenContainers))
         // rootTilingContainer.deriveAxLifeStatusRecursive()
-        if config.enableNormalizationOppositeOrientationForNestedContainers {
+        if isNormalizationEnabled(.oppositeOrientationForNestedContainers) {
             root.normalizeOppositeOrientationForNestedContainersRecursive(parentOrientation: nil)
         }
     }
