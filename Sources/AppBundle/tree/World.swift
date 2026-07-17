@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-struct WorldNode { // todo make normalizations the invariant of the World
+struct WorldNode: Sendable { // todo make normalizations the invariant of the World
     var monitors: [MonitorNode] = []
     var minimizedWindows = WindowListNode()
     var popupWindows = WindowListNode()

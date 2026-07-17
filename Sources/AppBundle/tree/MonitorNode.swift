@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-struct MonitorNode {
+struct MonitorNode: Sendable {
     var info: MonitorInfo
     var workspaces: [WorkspaceNode] = []
     var visibleWorkspaceNameOrStale: String? = nil
