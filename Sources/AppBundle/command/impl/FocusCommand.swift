@@ -183,7 +183,7 @@ struct FocusCommand: Command {
 }
 
 private struct FloatingWindowData {
-    let windowId: UInt32
+    let windowId: WindowId
     let center: CGPoint
 
     let containerId: ContainerId

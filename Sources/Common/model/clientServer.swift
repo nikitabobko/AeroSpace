@@ -29,13 +29,13 @@ public struct ClientRequest: Codable, Sendable, ConvenienceMutable, Equatable {
     public let stdin: String
 
     // Double Optional to encode explicit null into JSON
-    public var windowId: UInt32??  // Please forward AEROSPACE_WINDOW_ID env variable here
+    public var windowId: WindowId??  // Please forward AEROSPACE_WINDOW_ID env variable here
     public var workspace: String?? // Please forward AEROSPACE_WORKSPACE env variable here
 
     public init(
         args: [String],
         stdin: String,
-        windowId: UInt32?,
+        windowId: WindowId?,
         workspace: String?,
     ) {
         self.args = args
@@ -73,6 +73,6 @@ public struct ClientRequest: Codable, Sendable, ConvenienceMutable, Equatable {
 private struct ClientRequestData: Codable, Sendable {
     var args: [String]
     var stdin: String
-    var windowId: UInt32??
+    var windowId: WindowId??
     var workspace: String??
 }

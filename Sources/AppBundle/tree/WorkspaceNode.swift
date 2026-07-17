@@ -76,7 +76,7 @@ extension WorkspaceNode {
         mruKinds.insert(kind, at: 0)
     }
 
-    func kindOfWindow(_ windowId: UInt32) -> WorkspaceChildKind? {
+    func kindOfWindow(_ windowId: WindowId) -> WorkspaceChildKind? {
         return WorkspaceChildKind.allCases.first { childKind in
             switch childKind {
                 case .tiling: rootTilingContainer.allWindowIdsRecursive.contains(windowId)

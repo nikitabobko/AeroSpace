@@ -15,7 +15,7 @@ final class MacWindowHandle: WindowHandle {
 
     @MainActor
     @discardableResult
-    static func getOrRegister(windowId: UInt32, macApp: MacApp) async throws -> MacWindowHandle {
+    static func getOrRegister(windowId: WindowId, macApp: MacApp) async throws -> MacWindowHandle {
         if let existing = allWindowsMap[windowId] { return existing }
         let rect = try await macApp.getAxRect(windowId, .cancellable)
         let target = try await unbindAndGetBindingDataForNewWindow(
@@ -208,7 +208,7 @@ extension WindowHandle {
 
 // The function is private because it's unsafe. It leaves the window in unbound state
 @MainActor private func unbindAndGetBindingDataForNewWindow(
-    _ windowId: UInt32,
+    _ windowId: WindowId,
     _ macApp: MacApp,
     _ workspace: WorkspaceHandle,
     window: WindowHandle?,

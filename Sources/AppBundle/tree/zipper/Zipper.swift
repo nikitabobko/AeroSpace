@@ -112,7 +112,7 @@ extension TreeNodeZipper {
 }
 
 extension Zipper {
-    func findWindow(_ windowId: UInt32) -> WindowZipper? {
+    func findWindow(_ windowId: WindowId) -> WindowZipper? {
         asTreeNodeZipper.findDescendant(.window(windowId))?.asWindowZipper
     }
 

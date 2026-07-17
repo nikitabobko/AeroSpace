@@ -7,7 +7,7 @@ enum TreeNodeId: Hashable, Sendable {
 }
 
 struct WindowNode: Sendable {
-    let windowId: UInt32
+    let windowId: WindowId
     /// Weight relative to the siblings along the parent's orientation. See ``TreeNodeZipper/getWeight(_:)``
     var adaptiveWeight: CGFloat
 }
@@ -17,7 +17,7 @@ enum TreeNode: Sendable {
     case container(ContainerNode)
 
     mutating func detach() {
-        self = .window(.init(windowId: kCGNullWindowID, adaptiveWeight: adaptiveWeight))
+        self = .window(.init(windowId: .nullWindowId, adaptiveWeight: adaptiveWeight))
     }
 
     mutating func modifyIfContainer(_ body: (inout ContainerNode) -> ()) {

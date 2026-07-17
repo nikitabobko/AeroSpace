@@ -5,7 +5,7 @@ import Foundation
 private var cache: [UInt32: MacOsWindowLevel] = [:]
 
 @MainActor
-func getWindowLevel(for windowId: UInt32) -> MacOsWindowLevel? {
+func getWindowLevel(for windowId: WindowId) -> MacOsWindowLevel? {
     if let existing = cache[windowId] { return existing }
 
     var result: [UInt32: MacOsWindowLevel] = [:]

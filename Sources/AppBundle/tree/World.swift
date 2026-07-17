@@ -20,7 +20,7 @@ enum BindTarget {
 }
 
 extension WorldNode {
-    func location(ofWindow windowId: UInt32) -> WindowLocation? {
+    func location(ofWindow windowId: WindowId) -> WindowLocation? {
         if minimizedWindows.contains(windowId) { return .minimized }
         if popupWindows.contains(windowId) { return .popup }
         for monitor in monitors {
@@ -39,7 +39,7 @@ extension WorldNode {
         return nil
     }
 
-    func tilingZipper(ofWindow windowId: UInt32) -> WindowZipper? { location(ofWindow: windowId)?.tilingZipperOrNil }
+    func tilingZipper(ofWindow windowId: WindowId) -> WindowZipper? { location(ofWindow: windowId)?.tilingZipperOrNil }
 
     func workspaceNode(_ name: String) -> WorkspaceNode? {
         for monitor in monitors {
@@ -204,7 +204,7 @@ extension WorldNode {
         die("Can't create empty workspace")
     }
 
-    @discardableResult mutating func unbindWindow(_ windowId: UInt32) -> WindowLocation? {
+    @discardableResult mutating func unbindWindow(_ windowId: WindowId) -> WindowLocation? {
         guard let location = location(ofWindow: windowId) else { return nil }
         switch location {
             case .minimized: minimizedWindows.removeWindow(windowId)
@@ -219,7 +219,7 @@ extension WorldNode {
         return location
     }
 
-    @MainActor mutating func bindWindow(_ windowId: UInt32, to target: BindTarget) {
+    @MainActor mutating func bindWindow(_ windowId: WindowId, to target: BindTarget) {
         unbindWindow(windowId)
         switch target {
             case .minimized:
@@ -253,7 +253,7 @@ extension WorldNode {
         markAsMostRecent(windowId: windowId)
     }
 
-    mutating func markAsMostRecent(windowId: UInt32) {
+    mutating func markAsMostRecent(windowId: WindowId) {
         guard let location = location(ofWindow: windowId) else { return }
         switch location {
             case .minimized: minimizedWindows.appendWindow(windowId)

@@ -2,7 +2,7 @@ import AppKit
 import Common
 
 open class WindowHandle: Hashable, AeroAny {
-    let windowId: UInt32
+    let windowId: WindowId
     let app: any AbstractApp
     var lastFloatingSize: CGSize?
     var isFullscreen: Bool = false
@@ -19,7 +19,7 @@ open class WindowHandle: Hashable, AeroAny {
     // - focus-follows-mouse
     var lastAppliedLayoutPhysicalRect: Rect? = nil // with real inner gaps
 
-    init(id: UInt32, _ app: any AbstractApp, lastFloatingSize: CGSize?) {
+    init(id: WindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?) {
         self.windowId = id
         self.app = app
         self.lastFloatingSize = lastFloatingSize
@@ -28,7 +28,7 @@ open class WindowHandle: Hashable, AeroAny {
     /// Registry for windows in unit tests. Production windows live in MacWindow.allWindowsMap
     @MainActor static var testRegistry: [UInt32: WindowHandle] = [:]
 
-    @MainActor static func get(byId windowId: UInt32) -> WindowHandle? { // todo make non optional
+    @MainActor static func get(byId windowId: WindowId) -> WindowHandle? { // todo make non optional
         isUnitTest
             ? testRegistry[windowId]
             : MacWindowHandle.allWindowsMap[windowId]
@@ -54,6 +54,17 @@ open class WindowHandle: Hashable, AeroAny {
     func getCenter(_ cm: CancellationMode) async throws -> CGPoint? { try await getAxRect(cm)?.center }
 
     func setAxFrame(_ topLeft: CGPoint?, _ size: CGSize?) { die("Not implemented") }
+}
+
+struct WindowId: Hashable, Sendable {
+    private let id: UInt32
+
+    public static let nullWindowId = WindowId(id: 0)
+    @MainActor static var counter: UInt32 = 0
+    @MainActor static func next() -> WindowId {
+        counter &+= 1
+        return .init(id: counter)
+    }
 }
 
 enum LayoutReason: Equatable {
