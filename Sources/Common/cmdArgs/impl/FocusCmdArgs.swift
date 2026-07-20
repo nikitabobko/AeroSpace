@@ -36,7 +36,7 @@ public struct FocusCmdArgs: CmdArgs {
         self.cardinalOrDfsDirection = cardinalOrDfsDirection
     }
 
-    public init(rawArgs: StrArrSlice, windowId: WindowId) {
+    public init(rawArgs: StrArrSlice, windowId: UInt32) {
         self.commonState = .init(rawArgs)
         self.windowId = windowId
     }

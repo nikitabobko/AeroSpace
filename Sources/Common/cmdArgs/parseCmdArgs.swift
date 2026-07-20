@@ -24,7 +24,7 @@ public protocol CmdArgs:
 
 public struct CmdArgsCommonState: ConvenienceMutable, Equatable, Sendable {
     let rawArgsForStrRepr: EquatableNoop<StrArrSlice>
-    var windowId: WindowId? = nil
+    var windowId: UInt32? = nil
     var workspaceName: WorkspaceName? = nil
     public var explicitStdinFlag: Bool? = nil
 
@@ -34,7 +34,7 @@ public struct CmdArgsCommonState: ConvenienceMutable, Equatable, Sendable {
 extension CmdArgs {
     public static var info: CmdStaticInfo { Self.parser.info }
 
-    public var windowId: WindowId? {
+    public var windowId: UInt32? {
         get { commonState.windowId }
         set(value) { commonState.windowId = value }
     }

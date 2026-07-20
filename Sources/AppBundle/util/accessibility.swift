@@ -328,8 +328,8 @@ private func castToAxUiElementMock(_ a: AnyObject) -> AxUiElementMock {
     return a as! AXUIElement
 }
 
-typealias WindowIdAndAxUiElement = (windowId: WindowId, ax: AXUIElement)
-typealias WindowIdAndAxUiElementMock = (windowId: WindowId, ax: AxUiElementMock)
+typealias WindowIdAndAxUiElement = (windowId: UInt32, ax: AXUIElement)
+typealias WindowIdAndAxUiElementMock = (windowId: UInt32, ax: AxUiElementMock)
 
 private func windowOrNil(_ any: Any?) -> WindowIdAndAxUiElementMock? {
     guard let any else { return nil }
