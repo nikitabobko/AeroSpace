@@ -20,4 +20,10 @@ struct WindowListNode: Sendable {
         _windows.removeValue(forKey: windowId)
         _mruWindowIds.removeFirst { $0 == windowId }
     }
+
+    func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
+        for window in windows {
+            out.insert(window.windowId)
+        }
+    }
 }

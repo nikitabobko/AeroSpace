@@ -38,6 +38,15 @@ extension ContainerNode {
         children.flatMap(\.allWindowIdsRecursive)
     }
 
+    func forEachWindowRecurisve(_ body: (WindowNode) -> ()) {
+        for child in children {
+            switch child {
+                case .container(let it): it.forEachWindowRecurisve(body)
+                case .window(let it): body(it)
+            }
+        }
+    }
+
     var anyLeafWindowIdRecursive: UInt32? {
         for child in children {
             if let windowId = child.anyLeafWindowIdRecursive {

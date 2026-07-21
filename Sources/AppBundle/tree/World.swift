@@ -39,6 +39,20 @@ extension WorldNode {
         return nil
     }
 
+    var allWindowsIdsRecursive: Set<UInt32> {
+        var result = Set<UInt32>()
+        collectWindowIdsRecursive(&result)
+        return result
+    }
+
+    func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
+        minimizedWindows.collectWindowIdsRecursive(&out)
+        popupWindows.collectWindowIdsRecursive(&out)
+        for monitor in monitors {
+            monitor.collectWindowIdsRecursive(&out)
+        }
+    }
+
     func tilingZipper(ofWindow windowId: UInt32) -> WindowZipper? { location(ofWindow: windowId)?.tilingZipperOrNil }
 
     func workspaceNode(_ name: String) -> WorkspaceNode? {

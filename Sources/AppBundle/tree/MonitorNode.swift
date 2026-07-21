@@ -14,6 +14,12 @@ extension MonitorNode {
         workspaces.firstIndex(where: { $0.name == name })
     }
 
+    func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
+        for workspace in workspaces {
+            workspace.collectWindowIdsRecursive(&out)
+        }
+    }
+
     var mostRecentWorkspaceName: String? {
         mruWorkspaceNames.first(where: { name in indexOfWorkspace(name) != nil }) ?? workspaces.last?.name
     }

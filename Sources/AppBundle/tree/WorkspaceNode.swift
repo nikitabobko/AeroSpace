@@ -35,6 +35,20 @@ extension WorkspaceNode {
         }
     }
 
+    func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
+        for childKind in WorkspaceChildKind.allCases {
+            switch childKind {
+                case .floating: floatingWindows.collectWindowIdsRecursive(&out)
+                case .macosFullscreen: macosFullscreenWindows.collectWindowIdsRecursive(&out)
+                case .macosHiddenApp: macosHiddenAppsWindows.collectWindowIdsRecursive(&out)
+                case .tiling:
+                    rootTilingContainer.forEachWindowRecurisve { window in
+                        out.insert(window.windowId)
+                    }
+            }
+        }
+    }
+
     var isEffectivelyEmpty: Bool {
         WorkspaceChildKind.allCases.allSatisfy { childKind in
             switch childKind {
