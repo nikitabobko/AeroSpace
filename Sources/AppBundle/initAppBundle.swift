@@ -53,7 +53,7 @@ import Foundation
 
 @MainActor
 private func smartLayoutAtStartup() {
-    let workspace = focus.workspace
+    let workspace = globalFocus.workspace
     globalWorld.modifyWorkspaceIfExists(workspace.name) {
         $0.rootTilingContainer.layout = $0.rootTilingContainer.children.count <= 3 ? .tiles : .accordion
     }

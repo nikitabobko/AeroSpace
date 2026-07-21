@@ -23,7 +23,7 @@ final class MacWindowHandle: WindowHandle {
             macApp,
             isStartup
                 ? (rect?.center.monitorApproximation ?? mainMonitorInfo).visibleWorkspace
-                : focus.workspace,
+                : globalFocus.workspace,
             window: nil,
             .cancellable,
         )
@@ -83,7 +83,7 @@ final class MacWindowHandle: WindowHandle {
         if !skipClosedWindowsCache { cacheClosedWindowIfNeeded() }
         guard let deadWindowLocation = globalWorld.unbindWindow(windowId) else { return }
         let deadWindowWorkspace = deadWindowLocation.workspaceName.map { WorkspaceHandle.getUnregistered($0) }
-        let focus = focus
+        let focus = globalFocus
         if let deadWindowWorkspace, deadWindowWorkspace == focus.workspace ||
             deadWindowWorkspace == prevFocusedWorkspace && prevFocusedWorkspaceDate.distance(to: .now) < 1
         {

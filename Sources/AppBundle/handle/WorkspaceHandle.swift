@@ -39,7 +39,7 @@ struct WorkspaceHandle: AeroAny, Hashable, Comparable, Sendable { // todo think 
     }
 
     @MainActor static func garbageCollectUnusedWorkspaces() {
-        let focusedWorkspaceName = focus.workspace.name // Resolve the focus before mutating the world
+        let focusedWorkspaceName = globalFocus.workspace.name // Resolve the focus before mutating the world
         globalWorld.garbageCollectUnusedWorkspaces(focusedWorkspaceName: focusedWorkspaceName)
     }
 }

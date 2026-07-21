@@ -33,7 +33,7 @@ extension CmdArgs {
             return WorkspaceHandle.getOrCreate(byName: wsName).toLiveFocus()
         }
         // Real Focus
-        return focus
+        return globalFocus
     }
 }
 

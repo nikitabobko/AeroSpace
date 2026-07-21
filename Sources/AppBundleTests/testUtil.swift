@@ -29,9 +29,9 @@ func setUpWorkspacesForTests() {
     WindowHandle.testRegistry = [:]
     check(WorkspaceHandle.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
     WorkspaceHandle.garbageCollectUnusedWorkspaces()
-    check(focus.workspace.isEffectivelyEmpty)
-    check(focus.workspace == WorkspaceHandle.all.singleOrNil(), WorkspaceHandle.all.map(\.description).joined(separator: ", "))
-    check(mainMonitorInfo.setVisibleWorkspace(focus.workspace))
+    check(globalFocus.workspace.isEffectivelyEmpty)
+    check(globalFocus.workspace == WorkspaceHandle.all.singleOrNil(), WorkspaceHandle.all.map(\.description).joined(separator: ", "))
+    check(mainMonitorInfo.setVisibleWorkspace(globalFocus.workspace))
 
     TestApp.shared.focusedWindow = nil
     TestApp.shared.windows = []
