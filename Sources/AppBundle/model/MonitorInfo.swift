@@ -65,7 +65,7 @@ var mainMonitorInfo: MonitorInfo {
     )
 }
 
-var monitorInfos: [MonitorInfo] {
+var globalUnsortedMonitorInfos: [MonitorInfo] {
     if isUnitTest {
         return [testMonitorInfo]
     } else {
@@ -76,8 +76,8 @@ var monitorInfos: [MonitorInfo] {
     }
 }
 
-var sortedMonitorInfos: [MonitorInfo] {
-    monitorInfos.sortedBy([\.rect.minX, \.rect.minY])
+var globalSortedMonitorInfos: [MonitorInfo] {
+    globalUnsortedMonitorInfos.sortedBy([\.rect.minX, \.rect.minY])
 }
 
 extension MonitorInfo {

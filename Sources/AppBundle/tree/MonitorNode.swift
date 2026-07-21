@@ -59,13 +59,13 @@ extension WorldNode {
     }
 
     @MainActor mutating func gcMonitorsIfNeeded() {
-        if monitors.count != monitorInfos.count {
+        if monitors.count != globalUnsortedMonitorInfos.count {
             rearrangeMonitors()
         }
     }
 
     @MainActor mutating func rearrangeMonitors() {
-        var newMonitorPoints = monitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+        var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
         var oldMonitors: [CGPoint: MonitorNode] = monitors.grouped(by: { $0.info.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
         var newMonitors: [MonitorNode] = []
