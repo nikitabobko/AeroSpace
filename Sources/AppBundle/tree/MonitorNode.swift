@@ -50,7 +50,7 @@ extension WorldNode {
         if let index = monitorIndex(byPoint: info.rect.topLeftCorner) {
             return index
         }
-        rearrangeMonitors() // If monitor configuration changed
+        rearrangeMonitors(accordingTo: globalUnsortedMonitorInfos) // If monitor configuration changed
         return monitorIndex(byPoint: info.rect.topLeftCorner)
     }
 
@@ -60,12 +60,12 @@ extension WorldNode {
 
     @MainActor mutating func gcMonitorsIfNeeded() {
         if monitors.count != globalUnsortedMonitorInfos.count {
-            rearrangeMonitors()
+            rearrangeMonitors(accordingTo: globalUnsortedMonitorInfos)
         }
     }
 
-    @MainActor mutating func rearrangeMonitors() {
-        var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+    mutating func rearrangeMonitors(accordingTo monitorInfos: [MonitorInfo]) {
+        var newMonitorPoints = monitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
         var oldMonitors: [CGPoint: MonitorNode] = monitors.grouped(by: { $0.info.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
         var newMonitors: [MonitorNode] = []
