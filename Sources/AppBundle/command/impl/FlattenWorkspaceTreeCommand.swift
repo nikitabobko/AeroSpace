@@ -10,7 +10,7 @@ struct FlattenWorkspaceTreeCommand: Command {
         let workspace = target.workspace
         let windowIds = workspace.rootContainerNode.allWindowIdsRecursive
         for windowId in windowIds {
-            world.bindWindow(windowId, to: .rootTilingContainer(workspace: workspace.name, index: INDEX_BIND_LAST, adaptiveWeight: 1))
+            globalWorld.bindWindow(windowId, to: .rootTilingContainer(workspace: workspace.name, index: INDEX_BIND_LAST, adaptiveWeight: 1))
         }
         return .succ
     }

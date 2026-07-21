@@ -50,7 +50,7 @@ struct ResizeCommand: Command {
             parentZipper.focus.children[index].adaptiveWeight -= childDiff
         }
         parentZipper.focus.children[ownIndex].adaptiveWeight = chosen.getWeight(orientation) + diff
-        world.commit(parentZipper)
+        globalWorld.commit(parentZipper)
         return .succ
     }
 }

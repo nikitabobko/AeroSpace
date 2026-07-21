@@ -3,12 +3,12 @@
         let windows: [WindowHandle] = workspace.allLeafWindowsRecursive
         try await _normalizeLayoutReason(workspace: workspace, windows: windows)
     }
-    try await _normalizeLayoutReason(workspace: focus.workspace, windows: world.minimizedWindows.windowIds.compactMap { WindowHandle.get(byId: $0) })
+    try await _normalizeLayoutReason(workspace: focus.workspace, windows: globalWorld.minimizedWindows.windowIds.compactMap { WindowHandle.get(byId: $0) })
     try await validateStillPopups()
 }
 
 @MainActor private func validateStillPopups() async throws {
-    for windowId in world.popupWindows.windowIds {
+    for windowId in globalWorld.popupWindows.windowIds {
         guard let popup = WindowHandle.get(byId: windowId)?.asMacWindowHandle() else { continue }
         let windowLevel = getWindowLevel(for: popup.windowId)
         if try await popup.isWindowHeuristic(windowLevel, .cancellable) {
@@ -30,13 +30,13 @@
                 switch true {
                     case isMacosFullscreen:
                         window.layoutReason = .macos(prevParentKind: locationKind)
-                        world.bindWindow(window.windowId, to: .macosFullscreen(workspace: workspace.name))
+                        globalWorld.bindWindow(window.windowId, to: .macosFullscreen(workspace: workspace.name))
                     case isMacosMinimized:
                         window.layoutReason = .macos(prevParentKind: locationKind)
-                        world.bindWindow(window.windowId, to: .minimized)
+                        globalWorld.bindWindow(window.windowId, to: .minimized)
                     case isMacosWindowOfHiddenApp:
                         window.layoutReason = .macos(prevParentKind: locationKind)
-                        world.bindWindow(window.windowId, to: .macosHiddenApp(workspace: workspace.name))
+                        globalWorld.bindWindow(window.windowId, to: .macosHiddenApp(workspace: workspace.name))
                     default: break
                 }
             case .macos(let prevParentKind):

@@ -82,23 +82,23 @@ var sortedMonitorInfos: [MonitorInfo] {
 
 extension MonitorInfo {
     @MainActor var visibleWorkspace: WorkspaceHandle { // todo revisit this API
-        let monitorIndex = world.monitorIndexOrRearrange(for: self).orDie()
-        return WorkspaceHandle.getUnregistered(world.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name)
+        let monitorIndex = globalWorld.monitorIndexOrRearrange(for: self).orDie()
+        return WorkspaceHandle.getUnregistered(globalWorld.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name)
     }
 
     @MainActor func setVisibleWorkspace(_ workspace: WorkspaceHandle) -> Bool {
-        guard let monitorIndex = world.monitorIndexOrRearrange(for: self) else { return false }
-        return world.setVisibleWorkspace(workspace.name, monitorIndex: monitorIndex)
+        guard let monitorIndex = globalWorld.monitorIndexOrRearrange(for: self) else { return false }
+        return globalWorld.setVisibleWorkspace(workspace.name, monitorIndex: monitorIndex)
     }
 
     @MainActor func bindWorkspace(_ workspace: WorkspaceHandle) -> Bool {
-        guard let monitorIndex = world.monitorIndexOrRearrange(for: self) else { return false }
-        return world.bindWorkspace(workspace.name, toMonitorAt: monitorIndex)
+        guard let monitorIndex = globalWorld.monitorIndexOrRearrange(for: self) else { return false }
+        return globalWorld.bindWorkspace(workspace.name, toMonitorAt: monitorIndex)
     }
 }
 
 // The returned workspace must be invisible and it must belong to the requested monitor
 @MainActor func getStubWorkspace(for monitor: MonitorInfo) -> WorkspaceHandle { // todo revisit this API
-    let monitorIndex = world.monitorIndexOrRearrange(for: monitor).orDie()
-    return WorkspaceHandle.getUnregistered(world.getStubWorkspaceOrCreate(monitorIndex: monitorIndex).name)
+    let monitorIndex = globalWorld.monitorIndexOrRearrange(for: monitor).orDie()
+    return WorkspaceHandle.getUnregistered(globalWorld.getStubWorkspaceOrCreate(monitorIndex: monitorIndex).name)
 }

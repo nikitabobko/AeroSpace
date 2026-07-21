@@ -16,9 +16,9 @@ struct JoinWithCommand: Command {
         }
         let targetZipper = parentZipper.down(to: ownIndex + direction.focusOffset)
             .wrappedInFreshContainer(orientation: parentZipper.focus.orientation.opposite, layout: .tiles)
-        world.commit(targetZipper)
+        globalWorld.commit(targetZipper)
 
-        world.bindWindow(
+        globalWorld.bindWindow(
             currentWindow.windowId,
             to: .tiling(
                 workspace: targetZipper.workspaceName,

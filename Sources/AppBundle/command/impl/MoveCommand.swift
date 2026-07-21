@@ -29,8 +29,8 @@ struct MoveCommand: Command {
                         case .window: // "swap windows"
                             var (parentZipper, removed, _) = zipper.removeFocused()
                             parentZipper.insertChild(removed, at: indexOfSiblingTarget)
-                            world.commit(parentZipper)
-                            world.markAsMostRecent(windowId: currentWindow.windowId)
+                            globalWorld.commit(parentZipper)
+                            globalWorld.markAsMostRecent(windowId: currentWindow.windowId)
                             return .succ
                     }
                 } else {
@@ -113,7 +113,7 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
     if let parent = innerMost.parentContainerOrNil {
         check(parent.orientation == direction.orientation)
         let ownIndex = innerMost.ownIndex
-        world.bindWindow(
+        globalWorld.bindWindow(
             window.windowId,
             to: .tiling(workspace: innerMost.workspaceName, containerId: parent.id, index: ownIndex + direction.insertionOffset, adaptiveWeight: WEIGHT_AUTO),
         )
@@ -129,13 +129,13 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
     _ direction: CardinalDirection,
 ) {
     var newRoot = ContainerNode(orientation: direction.orientation, layout: .tiles, adaptiveWeight: 1)
-    world.modifyWorkspaceIfExists(workspace.name) { workspaceNode in
+    globalWorld.modifyWorkspaceIfExists(workspace.name) { workspaceNode in
         var prevRoot = workspaceNode.rootTilingContainer
         prevRoot.adaptiveWeight = 1
         newRoot.insertChild(.container(prevRoot), at: 0)
         workspaceNode.rootTilingContainer = newRoot
     }
-    world.bindWindow(
+    globalWorld.bindWindow(
         window.windowId,
         to: .rootTilingContainer(workspace: workspace.name, index: direction.insertionOffset, adaptiveWeight: WEIGHT_AUTO),
     )
@@ -150,15 +150,15 @@ private let moveOutMacosUnconventionalWindow = "moving macOS fullscreen, minimiz
 ) -> BinaryExitCode {
     switch TreeNode.container(container).findDeepMoveInTargetRecursive(moveDirection.orientation) {
         case .container(let deepTarget):
-            world.bindWindow(
+            globalWorld.bindWindow(
                 window.windowId,
                 to: .tiling(workspace: workspaceName, containerId: deepTarget.id, index: 0, adaptiveWeight: WEIGHT_AUTO),
             )
         case .window(let deepTarget):
-            guard let deepTargetZipper = world.tilingZipper(ofWindow: deepTarget.windowId) else { return .fail(io.err(bugPrompt())) }
+            guard let deepTargetZipper = globalWorld.tilingZipper(ofWindow: deepTarget.windowId) else { return .fail(io.err(bugPrompt())) }
             let parent = deepTargetZipper.parentContainer
             let deepTargetIndex = deepTargetZipper.ownIndex
-            world.bindWindow(
+            globalWorld.bindWindow(
                 window.windowId,
                 to: .tiling(workspace: workspaceName, containerId: parent.id, index: deepTargetIndex + 1, adaptiveWeight: WEIGHT_AUTO),
             )

@@ -38,7 +38,7 @@ import Common
             await refreshModel_nonCancellable()
             try await refresh()
             try await normalizeLayoutReason()
-            world.gcMonitorsIfNeeded()
+            globalWorld.gcMonitorsIfNeeded()
 
             updateTrayText()
             SecureInputPanel.shared.refresh()
@@ -106,7 +106,7 @@ enum RunSessionGuard: Sendable {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
         WorkspaceHandle.garbageCollectUnusedWorkspaces()
-        world.forceAssignWorkspaces()
+        globalWorld.forceAssignWorkspaces()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
     }

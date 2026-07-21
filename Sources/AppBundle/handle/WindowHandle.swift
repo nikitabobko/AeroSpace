@@ -63,9 +63,9 @@ enum LayoutReason: Equatable {
 }
 
 extension WindowHandle {
-    @MainActor var location: WindowLocation? { world.location(ofWindow: windowId) }
+    @MainActor var location: WindowLocation? { globalWorld.location(ofWindow: windowId) }
 
-    @MainActor var tilingZipper: WindowZipper? { world.tilingZipper(ofWindow: windowId) }
+    @MainActor var tilingZipper: WindowZipper? { globalWorld.tilingZipper(ofWindow: windowId) }
 
     /// Also see visualWorkspace
     @MainActor var nodeWorkspace: WorkspaceHandle? {
@@ -84,11 +84,11 @@ extension WindowHandle {
     }
 
     @MainActor func markAsMostRecentChild() {
-        world.markAsMostRecent(windowId: windowId)
+        globalWorld.markAsMostRecent(windowId: windowId)
     }
 
     @MainActor func bindAsFloatingWindow(to workspace: WorkspaceHandle) {
-        world.bindWindow(windowId, to: .floating(workspace: workspace.name))
+        globalWorld.bindWindow(windowId, to: .floating(workspace: workspace.name))
     }
 
     func asMacWindowHandle() -> MacWindowHandle { self as! MacWindowHandle }

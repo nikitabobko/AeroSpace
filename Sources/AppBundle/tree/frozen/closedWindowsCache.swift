@@ -15,10 +15,10 @@ struct FrozenMonitor: Sendable {
     let workspaces: [FrozenWorkspace]
 
     @MainActor init(monitorIndex: Int) {
-        let monitor = world.monitors[monitorIndex]
+        let monitor = globalWorld.monitors[monitorIndex]
         topLeftCorner = monitor.info.rect.topLeftCorner
         workspaces = monitor.workspaces.map(FrozenWorkspace.init)
-        visibleWorkspace = world.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name
+        visibleWorkspace = globalWorld.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name
     }
 }
 
@@ -39,12 +39,12 @@ struct FrozenWorkspace: Sendable {
 }
 
 @MainActor func cacheClosedWindowIfNeeded() {
-    let allWindowIds = world.monitors.flatMap { $0.workspaces.flatMap(\.allWindowIds) }.toSet()
+    let allWindowIds = globalWorld.monitors.flatMap { $0.workspaces.flatMap(\.allWindowIds) }.toSet()
     if allWindowIds.isSubset(of: closedWindowsCache.windowIds) {
         return // already cached
     }
     closedWindowsCache = FrozenWorld(
-        monitors: world.monitors.indices.map { FrozenMonitor(monitorIndex: $0) },
+        monitors: globalWorld.monitors.indices.map { FrozenMonitor(monitorIndex: $0) },
         windowIds: allWindowIds,
     )
 }
@@ -70,7 +70,7 @@ struct FrozenWorkspace: Sendable {
             }
             let potentialOrphans = workspace.asNode?.rootTilingContainer.allWindowIdsRecursive ?? []
             let restoredRoot = restoreTreeRecursive(frozenContainer: frozenWorkspace.rootTilingNode)
-            world.modifyWorkspaceIfExists(workspace.name) { $0.rootTilingContainer = restoredRoot }
+            globalWorld.modifyWorkspaceIfExists(workspace.name) { $0.rootTilingContainer = restoredRoot }
             let restoredWindowIds = restoredRoot.allWindowIdsRecursive
             for orphanId in potentialOrphans where !restoredWindowIds.contains(orphanId) {
                 if let window = MacWindowHandle.get(byId: orphanId) {
@@ -98,7 +98,7 @@ struct FrozenWorkspace: Sendable {
             case .window(let w):
                 // Stop the loop if can't find the window, because otherwise all the subsequent windows will have incorrect index
                 guard MacWindowHandle.get(byId: w.id) != nil else { break loop }
-                world.unbindWindow(w.id) // Detach from wherever the window is now
+                globalWorld.unbindWindow(w.id) // Detach from wherever the window is now
                 container.insertChild(.window(WindowNode(windowId: w.id, adaptiveWeight: w.weight)), at: INDEX_BIND_LAST)
             case .container(let c):
                 container.insertChild(.container(restoreTreeRecursive(frozenContainer: c)), at: INDEX_BIND_LAST)

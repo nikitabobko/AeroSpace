@@ -17,7 +17,7 @@ final class TestWindowHandle: WindowHandle, CustomStringConvertible {
         let wi = TestWindowHandle(id, rect)
         WindowHandle.testRegistry[id] = wi
         TestApp.shared._windows.append(wi)
-        world.bindWindow(id, to: parent.bindTarget(adaptiveWeight: adaptiveWeight))
+        globalWorld.bindWindow(id, to: parent.bindTarget(adaptiveWeight: adaptiveWeight))
         return wi
     }
 

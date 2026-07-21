@@ -67,9 +67,9 @@ private func moveTilingWindow(_ window: WindowHandle) {
             } else {
                 0
             }
-            world.bindWindow(window.windowId, to: .tiling(workspace: targetWorkspace.name, containerId: parentData.id, index: index, adaptiveWeight: WEIGHT_AUTO))
+            globalWorld.bindWindow(window.windowId, to: .tiling(workspace: targetWorkspace.name, containerId: parentData.id, index: index, adaptiveWeight: WEIGHT_AUTO))
         } else {
-            world.bindWindow(window.windowId, to: .rootTilingContainer(workspace: targetWorkspace.name, index: 0, adaptiveWeight: WEIGHT_AUTO))
+            globalWorld.bindWindow(window.windowId, to: .rootTilingContainer(workspace: targetWorkspace.name, index: 0, adaptiveWeight: WEIGHT_AUTO))
         }
     } else if let swapTarget {
         swapWindows(mruDominant: window, swapTarget)
@@ -83,8 +83,8 @@ func swapWindows(mruDominant window1: WindowHandle, _ window2: WindowHandle) {
     guard let target1 = window1.location?.asBindTarget else { return }
     guard let target2 = window2.location?.asBindTarget else { return }
 
-    world.bindWindow(window2.windowId, to: target1)
-    world.bindWindow(window1.windowId, to: target2)
+    globalWorld.bindWindow(window2.windowId, to: target1)
+    globalWorld.bindWindow(window1.windowId, to: target2)
 }
 
 extension CGPoint {

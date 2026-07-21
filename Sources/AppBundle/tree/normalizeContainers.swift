@@ -2,7 +2,7 @@ import Common
 
 extension WorkspaceHandle {
     @MainActor func normalizeContainers() {
-        world.modifyWorkspaceIfExists(name) { workspace in
+        globalWorld.modifyWorkspaceIfExists(name) { workspace in
             switch normalizeRecursive(.container(workspace.rootTilingContainer), isRoot: true) {
                 case .container(let root): workspace.rootTilingContainer = root
                 case .window, nil: die("The root tiling container is never dropped or flattened into a window")

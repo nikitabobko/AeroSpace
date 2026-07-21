@@ -27,9 +27,9 @@ struct SplitCommand: Command {
                 if zipper.siblingsCount == 1 {
                     var parentZipper = zipper.parentZipper
                     parentZipper.changeOrientation(orientation)
-                    world.commit(parentZipper)
+                    globalWorld.commit(parentZipper)
                 } else {
-                    world.commit(zipper.asTreeNodeZipper.wrappedInFreshContainer(orientation: orientation, layout: .tiles))
+                    globalWorld.commit(zipper.asTreeNodeZipper.wrappedInFreshContainer(orientation: orientation, layout: .tiles))
                 }
                 return .succ
             case .minimized, .macosFullscreen, .macosHiddenApp:

@@ -53,7 +53,7 @@ private func resizeWithMouse(_ window: WindowHandle) async throws { // todo cove
             for (diff, direction, towardsHigherIndices) in table {
                 if abs(diff) <= 5 { continue } // 5 pixels should be enough to fight with accumulated floating precision error
                 // Re-locate the window on every iteration: the previous iteration invalidated the zipper
-                guard var windowZipper = world.tilingZipper(ofWindow: window.windowId) else { return }
+                guard var windowZipper = globalWorld.tilingZipper(ofWindow: window.windowId) else { return }
                 guard let (parentZipper, childIndex) = windowZipper.closestParent(hasChildrenInDirection: direction, withLayout: .tiles) else { continue }
                 let parentContainer = parentZipper.focus
                 let (startIndex, pastTheEndIndex) = towardsHigherIndices
@@ -80,7 +80,7 @@ private func resizeWithMouse(_ window: WindowHandle) async throws { // todo cove
                 for index in startIndex ..< pastTheEndIndex {
                     cursor.focus.children[index].adaptiveWeight = weightBeforeResize(cursor.focus.children[index], orientation) - siblingDiff
                 }
-                world.commit(cursor)
+                globalWorld.commit(cursor)
             }
             currentlyManipulatedWithMouseWindowId = window.windowId
     }

@@ -91,7 +91,7 @@ struct LayoutCommand: Command {
     let targetOrientation = targetOrientation ?? zipper.focus.orientation
     zipper.focus.layout = targetLayout ?? zipper.focus.layout
     zipper.changeOrientation(targetOrientation)
-    world.commit(zipper)
+    globalWorld.commit(zipper)
     return .succ
 }
 

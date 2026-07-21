@@ -34,7 +34,7 @@ struct MacosNativeFullscreenCommand: Command {
             return .fail(io.err(windowIsntPartOfTree(window)))
         }
         if newState { // Enter fullscreen
-            world.bindWindow(window.windowId, to: .macosFullscreen(workspace: workspace.name))
+            globalWorld.bindWindow(window.windowId, to: .macosFullscreen(workspace: workspace.name))
         } else { // Exit fullscreen
             switch window.layoutReason {
                 case .macos(let prevParentKind):

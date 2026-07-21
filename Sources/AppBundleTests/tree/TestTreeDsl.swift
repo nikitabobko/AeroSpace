@@ -42,14 +42,14 @@ struct TestWindowBindTarget: AeroAny, Equatable { // todo: reconsider existance 
     }
 
     @MainActor private var windowList: WindowListNode {
-        let workspaceNode = workspaceName.flatMap { world.workspaceNode($0) }
+        let workspaceNode = workspaceName.flatMap { globalWorld.workspaceNode($0) }
         return switch kind {
             case .tiling: die("Not a window list: \(self)")
             case .floating: workspaceNode.orDie().floatingWindows
             case .macosFullscreen: workspaceNode.orDie().macosFullscreenWindows
             case .macosHiddenApp: workspaceNode.orDie().macosHiddenAppsWindows
-            case .minimized: world.minimizedWindows
-            case .popup: world.popupWindows
+            case .minimized: globalWorld.minimizedWindows
+            case .popup: globalWorld.popupWindows
         }
     }
 
@@ -82,18 +82,18 @@ struct TestWindowBindTarget: AeroAny, Equatable { // todo: reconsider existance 
         nonmutating set {
             var zipper = zipper
             zipper.focus.layout = newValue
-            world.commit(zipper)
+            globalWorld.commit(zipper)
         }
     }
 
     @MainActor func changeOrientation(_ orientation: Orientation) {
         var zipper = zipper
         zipper.changeOrientation(orientation)
-        world.commit(zipper)
+        globalWorld.commit(zipper)
     }
 
     @MainActor var layoutDescription: LayoutDescription {
-        let workspaceNode = workspaceName.flatMap { world.workspaceNode($0) }
+        let workspaceNode = workspaceName.flatMap { globalWorld.workspaceNode($0) }
         switch kind {
             case .tiling: return TreeNode.container(containerNode).layoutDescription
             case .floating: return .floatingWindowsContainer(workspaceNode.orDie().floatingWindows.windowIds.map { .window($0) })
@@ -110,7 +110,7 @@ struct TestWindowBindTarget: AeroAny, Equatable { // todo: reconsider existance 
     @MainActor func setWeight(_ orientation: Orientation, _ newValue: CGFloat) {
         var zipper = zipper
         zipper.setWeight(orientation, newValue)
-        world.commit(zipper)
+        globalWorld.commit(zipper)
     }
 }
 
@@ -166,7 +166,7 @@ extension WorkspaceHandle {
         let node = ContainerNode(orientation: orientation, layout: layout, adaptiveWeight: adaptiveWeight)
         var zipper = parent.zipper
         zipper.insertChild(.container(node), at: INDEX_BIND_LAST)
-        world.commit(zipper)
+        globalWorld.commit(zipper)
         return TestWindowBindTarget(workspaceName: parent.workspaceName, kind: .tiling(node.id))
     }
 }
@@ -182,12 +182,12 @@ extension WindowHandle {
     @MainActor func setWeight(_ orientation: Orientation, _ newValue: CGFloat) {
         var zipper = tilingZipper.orDie("\(self) is not tiled")
         zipper.setWeight(orientation, newValue)
-        world.commit(zipper)
+        globalWorld.commit(zipper)
     }
 
     @discardableResult
     @MainActor func unbindFromParent() -> WindowLocation? {
-        world.unbindWindow(windowId)
+        globalWorld.unbindWindow(windowId)
     }
 }
 

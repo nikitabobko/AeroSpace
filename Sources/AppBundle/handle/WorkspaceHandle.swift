@@ -16,12 +16,12 @@ struct WorkspaceHandle: AeroAny, Hashable, Comparable, Sendable { // todo think 
 
     /// Get the handle and make sure the workspace exists in the world
     @MainActor static func getOrCreate(byName name: String) -> WorkspaceHandle {
-        _ = world.getOrCreateWorkspace(name)
+        _ = globalWorld.getOrCreateWorkspace(name)
         return .init(name: name)
     }
 
     @MainActor static var all: [WorkspaceHandle] {
-        world.allWorkspaceNames.map { WorkspaceHandle.getUnregistered($0) }.sorted()
+        globalWorld.allWorkspaceNames.map { WorkspaceHandle.getUnregistered($0) }.sorted()
     }
 
     static func < (lhs: WorkspaceHandle, rhs: WorkspaceHandle) -> Bool {
@@ -40,13 +40,13 @@ struct WorkspaceHandle: AeroAny, Hashable, Comparable, Sendable { // todo think 
 
     @MainActor static func garbageCollectUnusedWorkspaces() {
         let focusedWorkspaceName = focus.workspace.name // Resolve the focus before mutating the world
-        world.garbageCollectUnusedWorkspaces(focusedWorkspaceName: focusedWorkspaceName)
+        globalWorld.garbageCollectUnusedWorkspaces(focusedWorkspaceName: focusedWorkspaceName)
     }
 }
 
 extension WorkspaceHandle {
-    @MainActor var asNode: WorkspaceNode? { world.workspaceNode(name) }
-    @MainActor var nodeOrCreate: WorkspaceNode { world.getOrCreateWorkspace(name) }
+    @MainActor var asNode: WorkspaceNode? { globalWorld.workspaceNode(name) }
+    @MainActor var nodeOrCreate: WorkspaceNode { globalWorld.getOrCreateWorkspace(name) }
     @MainActor var rootTreeNodeZipper: ContainerZipper {
         ContainerZipper(workspaceName: name, root: nodeOrCreate.rootTilingContainer)
     }
@@ -57,14 +57,14 @@ extension WorkspaceHandle {
         (asNode?.floatingWindows.windowIds ?? []).compactMap { WindowHandle.get(byId: $0) }
     }
 
-    @MainActor var isVisible: Bool { world.isWorkspaceVisible(name) }
+    @MainActor var isVisible: Bool { globalWorld.isWorkspaceVisible(name) }
 
     @MainActor var workspaceMonitorInfo: MonitorInfo {
-        if let monitorIndex = world.monitorIndex(ofWorkspace: name) {
-            return world.monitors[monitorIndex].info
+        if let monitorIndex = globalWorld.monitorIndex(ofWorkspace: name) {
+            return globalWorld.monitors[monitorIndex].info
         }
-        _ = world.getOrCreateWorkspace(name)
-        return world.monitors[world.monitorIndex(ofWorkspace: name).orDie()].info
+        _ = globalWorld.getOrCreateWorkspace(name)
+        return globalWorld.monitors[globalWorld.monitorIndex(ofWorkspace: name).orDie()].info
     }
 
     @MainActor var forceAssignedMonitorInfo: MonitorInfo? {

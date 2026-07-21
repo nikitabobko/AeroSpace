@@ -38,9 +38,9 @@ func moveWindowToWorkspace(_ window: WindowHandle, _ targetWorkspace: WorkspaceH
         }
     }
     if window.isFloating {
-        world.bindWindow(window.windowId, to: .floating(workspace: targetWorkspace.name))
+        globalWorld.bindWindow(window.windowId, to: .floating(workspace: targetWorkspace.name))
     } else {
-        world.bindWindow(window.windowId, to: .rootTilingContainer(workspace: targetWorkspace.name, index: index, adaptiveWeight: WEIGHT_AUTO))
+        globalWorld.bindWindow(window.windowId, to: .rootTilingContainer(workspace: targetWorkspace.name, index: index, adaptiveWeight: WEIGHT_AUTO))
     }
     return .from(bool: focusFollowsWindow ? window.focusWindow() : true)
 }

@@ -8,7 +8,7 @@ struct BalanceSizesCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
-        world.modifyWorkspaceIfExists(target.workspace.name) {
+        globalWorld.modifyWorkspaceIfExists(target.workspace.name) {
             balance(&$0.rootTilingContainer)
         }
         return .succ

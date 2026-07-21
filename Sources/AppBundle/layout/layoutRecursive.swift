@@ -9,7 +9,7 @@ private struct LayoutContext {
 
 extension WorkspaceHandle {
     @MainActor func layoutWorkspace() async throws { // todo revisit API
-        guard var workspaceNode = world.workspaceNode(name), !workspaceNode.isEffectivelyEmpty else { return }
+        guard var workspaceNode = globalWorld.workspaceNode(name), !workspaceNode.isEffectivelyEmpty else { return }
         let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps
         let context = LayoutContext(
             workspace: self,
@@ -29,7 +29,7 @@ extension WorkspaceHandle {
             context,
         )
         let floatingWindowIds = workspaceNode.floatingWindows.windowIds
-        world.modifyWorkspaceIfExists(name) { $0 = workspaceNode }
+        globalWorld.modifyWorkspaceIfExists(name) { $0 = workspaceNode }
 
         for windowId in floatingWindowIds {
             guard let window = WindowHandle.get(byId: windowId) else { continue }

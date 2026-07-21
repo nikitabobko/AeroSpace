@@ -20,7 +20,7 @@ import Foundation
         startUnixSocketServer()
         GlobalObserver.initObserver()
         WorkspaceHandle.garbageCollectUnusedWorkspaces() // init workspaces
-        for monitor in world.monitors {
+        for monitor in globalWorld.monitors {
             _ = monitor.workspaces.map { WorkspaceHandle.getUnregistered($0.name) }
                 .sorted()
                 .first?
@@ -54,7 +54,7 @@ import Foundation
 @MainActor
 private func smartLayoutAtStartup() {
     let workspace = focus.workspace
-    world.modifyWorkspaceIfExists(workspace.name) {
+    globalWorld.modifyWorkspaceIfExists(workspace.name) {
         $0.rootTilingContainer.layout = $0.rootTilingContainer.children.count <= 3 ? .tiles : .accordion
     }
 }

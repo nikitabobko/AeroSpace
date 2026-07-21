@@ -16,7 +16,7 @@ struct MacosNativeMinimizeCommand: Command {
         guard let newState: Bool = try? await !window.isMacosMinimized(.nonCancellable) else { return .fail(io.err(bugPrompt())) }
         window.asMacWindowHandle().setNativeMinimized(newState)
         if newState { // minimize
-            world.bindWindow(window.windowId, to: .minimized)
+            globalWorld.bindWindow(window.windowId, to: .minimized)
             return .succ
         } else { // unminimize
             return .fail(io.err("The command is uncapable of unminimizing windows yet. Sorry")) // dead code. should never be possible, see the comment above

@@ -25,7 +25,7 @@ func setUpWorkspacesForTests() {
     config.modes = [mainModeId: Mode(bindings: [:])]
     config.persistentWorkspaces = []
 
-    world = WorldNode()
+    globalWorld = WorldNode()
     WindowHandle.testRegistry = [:]
     check(WorkspaceHandle.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
     WorkspaceHandle.garbageCollectUnusedWorkspaces()

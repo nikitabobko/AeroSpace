@@ -31,7 +31,7 @@ final class MacWindowHandle: WindowHandle {
         // atomic synchronous section
         if let existing = allWindowsMap[windowId] { return existing }
         let window = MacWindowHandle(windowId, macApp, lastFloatingSize: rect?.size)
-        world.bindWindow(windowId, to: target)
+        globalWorld.bindWindow(windowId, to: target)
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)
@@ -81,7 +81,7 @@ final class MacWindowHandle: WindowHandle {
             return
         }
         if !skipClosedWindowsCache { cacheClosedWindowIfNeeded() }
-        guard let deadWindowLocation = world.unbindWindow(windowId) else { return }
+        guard let deadWindowLocation = globalWorld.unbindWindow(windowId) else { return }
         let deadWindowWorkspace = deadWindowLocation.workspaceName.map { WorkspaceHandle.getUnregistered($0) }
         let focus = focus
         if let deadWindowWorkspace, deadWindowWorkspace == focus.workspace ||
@@ -202,7 +202,7 @@ extension WindowHandle {
         let target = forceTile
             ? unbindAndGetBindingDataForNewTilingWindow(workspace, window: self)
             : try await unbindAndGetBindingDataForNewWindow(self.asMacWindowHandle().windowId, self.asMacWindowHandle().macApp, workspace, window: self, cm)
-        world.bindWindow(windowId, to: target)
+        globalWorld.bindWindow(windowId, to: target)
     }
 }
 
@@ -226,10 +226,10 @@ extension WindowHandle {
 @MainActor private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: WorkspaceHandle, window: WindowHandle?) -> BindTarget {
     // It's important to unbind the window first to get correct mru data from below
     if let window {
-        world.unbindWindow(window.windowId)
+        globalWorld.unbindWindow(window.windowId)
     }
     if let mruWindowId = workspace.asNode?.mostRecentWindowIdRecursive,
-       let mruZipper = world.tilingZipper(ofWindow: mruWindowId)
+       let mruZipper = globalWorld.tilingZipper(ofWindow: mruWindowId)
     {
         return .tiling(
             workspace: workspace.name,

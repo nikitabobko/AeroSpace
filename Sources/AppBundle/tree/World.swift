@@ -7,7 +7,7 @@ struct WorldNode: Sendable { // todo make normalizations the invariant of the Wo
     var popupWindows = WindowListNode()
 }
 
-@MainActor var world = WorldNode()
+@MainActor var globalWorld = WorldNode()
 
 enum BindTarget {
     case tiling(workspace: String, containerId: ContainerId, index: Int, adaptiveWeight: CGFloat)
