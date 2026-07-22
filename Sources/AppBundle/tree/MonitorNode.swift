@@ -3,10 +3,9 @@ import Common
 
 struct MonitorNode: Sendable {
     var info: MonitorInfo
-    var workspaces: [String] = []
+    var workspaces: [String] = [] // Ordered from the most recently used to the least recently used
     var visibleWorkspaceNameOrStale: String? = nil
     var prevVisibleWorkspaceName: String? = nil
-    fileprivate var mruWorkspaceNames: [String] = []
 }
 
 extension MonitorNode {
@@ -15,26 +14,27 @@ extension MonitorNode {
     }
 
     var mostRecentWorkspaceName: String? {
-        mruWorkspaceNames.first(where: containsWorkspace) ?? workspaces.last
+        workspaces.first
     }
 
     mutating func raiseMru(workspaceName: String) {
-        mruWorkspaceNames.removeAll { $0 == workspaceName }
-        mruWorkspaceNames.insert(workspaceName, at: 0)
+        guard let index = workspaces.firstIndex(of: workspaceName) else { return }
+        workspaces.remove(at: index)
+        workspaces.insert(workspaceName, at: 0)
     }
 
     mutating func appendWorkspace(_ name: String, markAsMostRecent: Bool = true) { // todo I don't like it
         check(!containsWorkspace(name), "Workspace \(name) is already bound to the monitor")
-        workspaces.append(name)
         if markAsMostRecent {
-            raiseMru(workspaceName: name)
+            workspaces.insert(name, at: 0)
+        } else {
+            workspaces.append(name)
         }
     }
 
     @discardableResult mutating func removeWorkspace(_ name: String) -> Bool {
         guard let index = workspaces.firstIndex(of: name) else { return false }
         workspaces.remove(at: index)
-        mruWorkspaceNames.removeAll { $0 == name }
         return true
     }
 }
