@@ -44,7 +44,7 @@ extension WorldNode {
             rootTilingContainer: defaultRootTilingContainer(monitors[monitorIndex].info),
         )
         _workspaces[name] = workspace
-        _monitors[monitorIndex].appendWorkspace(name, markAsMostRecent: false)
+        _monitors[monitorIndex]._appendWorkspace(name, markAsMostRecent: false)
         return workspace
     }
 
@@ -59,8 +59,8 @@ extension WorldNode {
             _monitors[monitorIndex].raiseMru(workspaceName: name)
             return true
         }
-        check(_monitors[monitorIndex].removeWorkspace(name))
-        _monitors[targetMonitorIndex].appendWorkspace(name)
+        check(_monitors[monitorIndex]._removeWorkspace(name))
+        _monitors[targetMonitorIndex]._appendWorkspace(name)
         return true
     }
 
@@ -79,7 +79,7 @@ extension WorldNode {
                     name != focusedName
             }
             for name in unusedNames {
-                _monitors[monitorIndex].removeWorkspace(name)
+                _monitors[monitorIndex]._removeWorkspace(name)
                 _workspaces.removeValue(forKey: name)
             }
         }

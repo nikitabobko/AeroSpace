@@ -3,30 +3,32 @@ import Common
 
 struct MonitorNode: Sendable {
     fileprivate(set) var info: MonitorInfo
-    fileprivate(set) var workspaces: [String] = [] // Ordered from the most recently used to the least recently used
+    fileprivate var _workspaces: [String] = [] // Ordered from the most recently used to the least recently used
     var visibleWorkspaceNameOrStale: String? = nil
     var prevVisibleWorkspaceName: String? = nil
+
+    var workspaces: [String] { _workspaces } // Ordered from the most recently used to the least recently used
 }
 
 extension MonitorNode {
     mutating func raiseMru(workspaceName: String) {
         guard let index = workspaces.firstIndex(of: workspaceName) else { return }
-        workspaces.remove(at: index)
-        workspaces.insert(workspaceName, at: 0)
+        _workspaces.remove(at: index)
+        _workspaces.insert(workspaceName, at: 0)
     }
 
-    mutating func appendWorkspace(_ name: String, markAsMostRecent: Bool = true) { // todo I don't like it
+    mutating func _appendWorkspace(_ name: String, markAsMostRecent: Bool = true) { // todo I don't like it
         check(!containsWorkspace(name), "Workspace \(name) is already bound to the monitor")
         if markAsMostRecent {
-            workspaces.insert(name, at: 0)
+            _workspaces.insert(name, at: 0)
         } else {
-            workspaces.append(name)
+            _workspaces.append(name)
         }
     }
 
-    @discardableResult mutating func removeWorkspace(_ name: String) -> Bool {
+    @discardableResult mutating func _removeWorkspace(_ name: String) -> Bool {
         guard let index = workspaces.firstIndex(of: name) else { return false }
-        workspaces.remove(at: index)
+        _workspaces.remove(at: index)
         return true
     }
 }
@@ -94,7 +96,7 @@ extension WorldNode {
         for dead in deadMonitors {
             for workspaceName in dead.workspaces {
                 check(monitors.indices.contains(mainIndex), "Can't rearrange monitors: no monitors are left")
-                _monitors[mainIndex].appendWorkspace(workspaceName, markAsMostRecent: false)
+                _monitors[mainIndex]._appendWorkspace(workspaceName, markAsMostRecent: false)
             }
         }
     }
