@@ -21,7 +21,7 @@ struct WorkspaceHandle: AeroAny, Hashable, Comparable, Sendable { // todo think 
     }
 
     @MainActor static var all: [WorkspaceHandle] {
-        globalWorld.allWorkspaceNames.map { WorkspaceHandle.getUnregistered($0) }.sorted()
+        globalWorld.workspaces.keys.map { WorkspaceHandle.getUnregistered($0) }.sorted()
     }
 
     static func < (lhs: WorkspaceHandle, rhs: WorkspaceHandle) -> Bool {

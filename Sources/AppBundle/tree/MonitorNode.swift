@@ -3,25 +3,19 @@ import Common
 
 struct MonitorNode: Sendable {
     var info: MonitorInfo
-    var workspaces: [WorkspaceNode] = []
+    var workspaces: [String] = []
     var visibleWorkspaceNameOrStale: String? = nil
     var prevVisibleWorkspaceName: String? = nil
     fileprivate var mruWorkspaceNames: [String] = []
 }
 
 extension MonitorNode {
-    func indexOfWorkspace(_ name: String) -> Int? {
-        workspaces.firstIndex(where: { $0.name == name })
-    }
-
-    func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
-        for workspace in workspaces {
-            workspace.collectWindowIdsRecursive(&out)
-        }
+    func containsWorkspace(_ name: String) -> Bool {
+        workspaces.contains(name)
     }
 
     var mostRecentWorkspaceName: String? {
-        mruWorkspaceNames.first(where: { name in indexOfWorkspace(name) != nil }) ?? workspaces.last?.name
+        mruWorkspaceNames.first(where: containsWorkspace) ?? workspaces.last
     }
 
     mutating func raiseMru(workspaceName: String) {
@@ -29,19 +23,19 @@ extension MonitorNode {
         mruWorkspaceNames.insert(workspaceName, at: 0)
     }
 
-    mutating func appendWorkspace(_ workspace: WorkspaceNode, markAsMostRecent: Bool = true) { // todo I don't like it
-        check(indexOfWorkspace(workspace.name) == nil, "Workspace \(workspace.name) is already bound to the monitor")
-        workspaces.append(workspace)
+    mutating func appendWorkspace(_ name: String, markAsMostRecent: Bool = true) { // todo I don't like it
+        check(!containsWorkspace(name), "Workspace \(name) is already bound to the monitor")
+        workspaces.append(name)
         if markAsMostRecent {
-            raiseMru(workspaceName: workspace.name)
+            raiseMru(workspaceName: name)
         }
     }
 
-    @discardableResult mutating func removeWorkspace(_ name: String) -> WorkspaceNode? {
-        guard let index = indexOfWorkspace(name) else { return nil }
-        let removed = workspaces.remove(at: index)
+    @discardableResult mutating func removeWorkspace(_ name: String) -> Bool {
+        guard let index = workspaces.firstIndex(of: name) else { return false }
+        workspaces.remove(at: index)
         mruWorkspaceNames.removeAll { $0 == name }
-        return removed
+        return true
     }
 }
 
@@ -106,9 +100,9 @@ extension WorldNode {
         monitors = newMonitors
         let mainIndex = monitorIndex(byPoint: CGPoint(x: 0, y: 0)) ?? 0
         for dead in deadMonitors {
-            for workspace in dead.workspaces {
+            for workspaceName in dead.workspaces {
                 check(monitors.indices.contains(mainIndex), "Can't rearrange monitors: no monitors are left")
-                monitors[mainIndex].appendWorkspace(workspace, markAsMostRecent: false)
+                monitors[mainIndex].appendWorkspace(workspaceName, markAsMostRecent: false)
             }
         }
     }

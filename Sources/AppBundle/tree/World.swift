@@ -3,6 +3,7 @@ import Common
 
 struct WorldNode: Sendable { // todo make normalizations the invariant of the World
     var monitors: [MonitorNode] = []
+    var workspaces: [String: WorkspaceNode] = [:]
     var minimizedWindows = WindowListNode()
     var popupWindows = WindowListNode()
 }
@@ -62,17 +63,15 @@ extension WorldNode {
     func location(ofWindow windowId: UInt32) -> WindowLocation? {
         if minimizedWindows.contains(windowId) { return .minimized }
         if popupWindows.contains(windowId) { return .popup }
-        for monitor in monitors {
-            for workspace in monitor.workspaces {
-                switch workspace.kindOfWindow(windowId) {
-                    case .floating: return .floating(workspace: workspace.name)
-                    case .macosFullscreen: return .macosFullscreen(workspace: workspace.name)
-                    case .macosHiddenApp: return .macosHiddenApp(workspace: workspace.name)
-                    case .tiling:
-                        let zipper = ContainerZipper(workspaceName: workspace.name, root: workspace.rootTilingContainer)
-                        return zipper.findWindow(windowId).map(WindowLocation.tiling).orDie()
-                    case nil: break
-                }
+        for workspace in workspaces.values {
+            switch workspace.kindOfWindow(windowId) {
+                case .floating: return .floating(workspace: workspace.name)
+                case .macosFullscreen: return .macosFullscreen(workspace: workspace.name)
+                case .macosHiddenApp: return .macosHiddenApp(workspace: workspace.name)
+                case .tiling:
+                    let zipper = ContainerZipper(workspaceName: workspace.name, root: workspace.rootTilingContainer)
+                    return zipper.findWindow(windowId).map(WindowLocation.tiling).orDie()
+                case nil: break
             }
         }
         return nil
@@ -100,42 +99,24 @@ extension WorldNode {
     func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
         minimizedWindows.collectWindowIdsRecursive(&out)
         popupWindows.collectWindowIdsRecursive(&out)
-        for monitor in monitors {
-            monitor.collectWindowIdsRecursive(&out)
+        for workspace in workspaces.values {
+            workspace.collectWindowIdsRecursive(&out)
         }
     }
 
     func tilingZipper(ofWindow windowId: UInt32) -> WindowZipper? { location(ofWindow: windowId)?.tilingZipperOrNil }
 
     func workspaceNode(_ name: String) -> WorkspaceNode? {
-        for monitor in monitors {
-            if let index = monitor.indexOfWorkspace(name) {
-                return monitor.workspaces[index]
-            }
-        }
-        return nil
-    }
-
-    func workspacePath(_ name: String) -> (monitorIndex: Int, workspaceIndex: Int)? {
-        for (monitorIndex, monitor) in monitors.enumerated() {
-            if let workspaceIndex = monitor.indexOfWorkspace(name) {
-                return (monitorIndex, workspaceIndex)
-            }
-        }
-        return nil
-    }
-
-    var allWorkspaceNames: [String] {
-        monitors.flatMap(\.workspaces).map(\.name)
+        workspaces[name]
     }
 
     func monitorIndex(ofWorkspace name: String) -> Int? {
-        workspacePath(name)?.monitorIndex
+        monitors.firstIndex(where: { $0.containsWorkspace(name) })
     }
 
     mutating func modifyWorkspaceIfExists(_ name: String, _ body: (inout WorkspaceNode) -> ()) {
-        guard let (monitorIndex, workspaceIndex) = workspacePath(name) else { return }
-        body(&monitors[monitorIndex].workspaces[workspaceIndex])
+        if workspaces[name] == nil { return }
+        body(&workspaces[name]!)
     }
 
     mutating func commit(_ zipper: ContainerZipper) {
@@ -148,7 +129,7 @@ extension WorldNode {
     }
 
     @MainActor mutating func getOrCreateWorkspace(_ name: String) -> WorkspaceNode {
-        if let existing = workspaceNode(name) {
+        if let existing = workspaces[name] {
             return existing
         }
         let targetMonitorInfo = WorkspaceHandle.getUnregistered(name).forceAssignedMonitorInfo ?? mainMonitorInfo
@@ -158,23 +139,24 @@ extension WorldNode {
             name: name,
             rootTilingContainer: defaultRootTilingContainer(monitors[monitorIndex].info),
         )
-        monitors[monitorIndex].appendWorkspace(workspace, markAsMostRecent: false)
+        workspaces[name] = workspace
+        monitors[monitorIndex].appendWorkspace(name, markAsMostRecent: false)
         return workspace
     }
 
     @MainActor mutating func bindWorkspace(_ name: String, toMonitorAt targetMonitorIndex: Int) -> Bool {
         if !monitors.indices.contains(targetMonitorIndex) { return false }
         if !isValidAssignment(workspaceName: name, point: monitors[targetMonitorIndex].info.rect.topLeftCorner) { return false }
-        guard let (monitorIndex, _) = workspacePath(name) else {
+        guard let monitorIndex = monitorIndex(ofWorkspace: name) else {
             _ = getOrCreateWorkspace(name)
-            return workspacePath(name)?.monitorIndex == targetMonitorIndex || bindWorkspace(name, toMonitorAt: targetMonitorIndex)
+            return monitorIndex(ofWorkspace: name) == targetMonitorIndex || bindWorkspace(name, toMonitorAt: targetMonitorIndex)
         }
         if monitorIndex == targetMonitorIndex {
             monitors[monitorIndex].raiseMru(workspaceName: name)
             return true
         }
-        let workspace = monitors[monitorIndex].removeWorkspace(name).orDie()
-        monitors[targetMonitorIndex].appendWorkspace(workspace)
+        check(monitors[monitorIndex].removeWorkspace(name))
+        monitors[targetMonitorIndex].appendWorkspace(name)
         return true
     }
 
@@ -190,11 +172,15 @@ extension WorldNode {
         }
         for monitorIndex in monitors.indices {
             let visibleName = monitors[monitorIndex].visibleWorkspaceNameOrStale
-            monitors[monitorIndex].workspaces.removeAll { workspace in
-                !config.persistentWorkspaces.contains(workspace.name) &&
-                    workspace.isEffectivelyEmpty &&
-                    visibleName != workspace.name &&
-                    workspace.name != focusedName
+            let unusedNames = monitors[monitorIndex].workspaces.filter { name in
+                !config.persistentWorkspaces.contains(name) &&
+                    workspaces[name]?.isEffectivelyEmpty == true &&
+                    visibleName != name &&
+                    name != focusedName
+            }
+            for name in unusedNames {
+                monitors[monitorIndex].removeWorkspace(name)
+                workspaces.removeValue(forKey: name)
             }
         }
     }
@@ -229,8 +215,8 @@ extension WorldNode {
 
     @MainActor mutating func getVisibleWorkspaceOrCreate(monitorIndex: Int) -> WorkspaceNode {
         let monitor = monitors[monitorIndex]
-        if let name = monitor.visibleWorkspaceNameOrStale, let workspaceIndex = monitor.indexOfWorkspace(name) {
-            return monitor.workspaces[workspaceIndex]
+        if let name = monitor.visibleWorkspaceNameOrStale, monitor.containsWorkspace(name) {
+            return workspaces[name].orDie()
         }
         let stub = getStubWorkspaceOrCreate(monitorIndex: monitorIndex)
         check(setVisibleWorkspace(stub.name, monitorIndex: monitorIndex))

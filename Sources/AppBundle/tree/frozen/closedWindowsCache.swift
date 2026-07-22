@@ -17,7 +17,7 @@ struct FrozenMonitor: Sendable {
     @MainActor init(monitorIndex: Int) {
         let monitor = globalWorld.monitors[monitorIndex]
         topLeftCorner = monitor.info.rect.topLeftCorner
-        workspaces = monitor.workspaces.map(FrozenWorkspace.init)
+        workspaces = monitor.workspaces.map { FrozenWorkspace(globalWorld.workspaces[$0].orDie()) }
         visibleWorkspace = globalWorld.getVisibleWorkspaceOrCreate(monitorIndex: monitorIndex).name
     }
 }
@@ -39,7 +39,7 @@ struct FrozenWorkspace: Sendable {
 }
 
 @MainActor func cacheClosedWindowIfNeeded() {
-    let allWindowIds = globalWorld.monitors.flatMap { $0.workspaces.flatMap(\.allWindowIds) }.toSet()
+    let allWindowIds = globalWorld.workspaces.values.flatMap(\.allWindowIds).toSet()
     if allWindowIds.isSubset(of: closedWindowsCache.windowIds) {
         return // already cached
     }

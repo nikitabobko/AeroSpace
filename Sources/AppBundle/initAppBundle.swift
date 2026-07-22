@@ -21,7 +21,7 @@ import Foundation
         GlobalObserver.initObserver()
         WorkspaceHandle.garbageCollectUnusedWorkspaces() // init workspaces
         for monitor in globalWorld.monitors {
-            _ = monitor.workspaces.map { WorkspaceHandle.getUnregistered($0.name) }
+            _ = monitor.workspaces.map { WorkspaceHandle.getUnregistered($0) }
                 .sorted()
                 .first?
                 .focusWorkspace()
