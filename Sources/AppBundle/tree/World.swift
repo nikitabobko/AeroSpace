@@ -24,22 +24,9 @@ extension WorldNode {
         // todo: wip
     }
 
-    func monitorIndex(ofWorkspace name: String) -> Int? {
-        monitors.firstIndex(where: { $0.containsWorkspace(name) })
-    }
-
     mutating func modifyWorkspaceIfExists(_ name: String, _ body: (inout WorkspaceNode) -> ()) {
         if workspaces[name] == nil { return }
         body(&workspaces[name]!)
-    }
-
-    mutating func commit(_ zipper: ContainerZipper) {
-        let root = zipper.zippedUp()
-        modifyWorkspaceIfExists(zipper.workspaceName) { $0.rootTilingContainer = root }
-    }
-
-    mutating func commit(_ zipper: WindowZipper) {
-        commit(zipper.parentZipper)
     }
 
     @MainActor mutating func getOrCreateWorkspace(_ name: String) -> WorkspaceNode {
@@ -72,10 +59,6 @@ extension WorldNode {
         check(monitors[monitorIndex].removeWorkspace(name))
         monitors[targetMonitorIndex].appendWorkspace(name)
         return true
-    }
-
-    func isWorkspaceVisible(_ name: String) -> Bool {
-        monitorIndex(ofWorkspace: name).map { monitors[$0].visibleWorkspaceNameOrStale == name } ?? false
     }
 
     /// `focusedWorkspaceName` is a parameter (and not read from the global focus) because

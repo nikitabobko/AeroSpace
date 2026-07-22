@@ -9,14 +9,6 @@ struct MonitorNode: Sendable {
 }
 
 extension MonitorNode {
-    func containsWorkspace(_ name: String) -> Bool {
-        workspaces.contains(name)
-    }
-
-    var mostRecentWorkspaceName: String? {
-        workspaces.first
-    }
-
     mutating func raiseMru(workspaceName: String) {
         guard let index = workspaces.firstIndex(of: workspaceName) else { return }
         workspaces.remove(at: index)
