@@ -49,34 +49,7 @@ struct WorldSnapshot {
     }
 }
 
-enum BindTarget {
-    case tiling(workspace: String, containerId: ContainerId, index: Int, adaptiveWeight: CGFloat)
-    case rootTilingContainer(workspace: String, index: Int, adaptiveWeight: CGFloat)
-    case floating(workspace: String)
-    case macosFullscreen(workspace: String)
-    case macosHiddenApp(workspace: String)
-    case minimized
-    case popup
-}
-
 extension WorldNode {
-    func location(ofWindow windowId: UInt32) -> WindowLocation? {
-        if minimizedWindows.contains(windowId) { return .minimized }
-        if popupWindows.contains(windowId) { return .popup }
-        for workspace in workspaces.values {
-            switch workspace.kindOfWindow(windowId) {
-                case .floating: return .floating(workspace: workspace.name)
-                case .macosFullscreen: return .macosFullscreen(workspace: workspace.name)
-                case .macosHiddenApp: return .macosHiddenApp(workspace: workspace.name)
-                case .tiling:
-                    let zipper = ContainerZipper(workspaceName: workspace.name, root: workspace.rootTilingContainer)
-                    return zipper.findWindow(windowId).map(WindowLocation.tiling).orDie()
-                case nil: break
-            }
-        }
-        return nil
-    }
-
     mutating func restore(snapshot: consuming WorldSnapshot) {
         let monitorInfos = globalUnsortedMonitorInfos
         rearrangeMonitors(accordingTo: monitorInfos)
@@ -89,22 +62,6 @@ extension WorldNode {
 
         // todo: wip
     }
-
-    var allWindowsIdsRecursive: Set<UInt32> {
-        var result = Set<UInt32>()
-        collectWindowIdsRecursive(&result)
-        return result
-    }
-
-    private func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
-        minimizedWindows.collectWindowIdsRecursive(&out)
-        popupWindows.collectWindowIdsRecursive(&out)
-        for workspace in workspaces.values {
-            workspace.collectWindowIdsRecursive(&out)
-        }
-    }
-
-    func tilingZipper(ofWindow windowId: UInt32) -> WindowZipper? { location(ofWindow: windowId)?.tilingZipperOrNil }
 
     func workspaceNode(_ name: String) -> WorkspaceNode? {
         workspaces[name]
