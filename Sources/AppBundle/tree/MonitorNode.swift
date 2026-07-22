@@ -89,12 +89,12 @@ extension WorldNode {
         }
 
         newMonitors = newMonitors.sortedBy { $0.info.rect.topLeftCorner.vectorLength }
-        monitors = newMonitors
+        _monitors = newMonitors
         let mainIndex = monitorIndex(byPoint: CGPoint(x: 0, y: 0)) ?? 0
         for dead in deadMonitors {
             for workspaceName in dead.workspaces {
                 check(monitors.indices.contains(mainIndex), "Can't rearrange monitors: no monitors are left")
-                monitors[mainIndex].appendWorkspace(workspaceName, markAsMostRecent: false)
+                _monitors[mainIndex].appendWorkspace(workspaceName, markAsMostRecent: false)
             }
         }
     }

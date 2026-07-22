@@ -2,10 +2,13 @@ import AppKit
 import Common
 
 struct WorldNode: Sendable { // todo make normalizations the invariant of the World
-    var monitors: [MonitorNode] = []
-    fileprivate(set) var workspaces: [String: WorkspaceNode] = [:]
+    var _monitors: [MonitorNode] = []
+    fileprivate var _workspaces: [String: WorkspaceNode] = [:]
     fileprivate(set) var minimizedWindows = WindowListNode()
     fileprivate(set) var popupWindows = WindowListNode()
+
+    var workspaces: [String: WorkspaceNode] { _workspaces }
+    var monitors: [MonitorNode] { _monitors }
 }
 
 @MainActor var globalWorld = WorldNode()
@@ -26,7 +29,7 @@ extension WorldNode {
 
     mutating func modifyWorkspaceIfExists(_ name: String, _ body: (inout WorkspaceNode) -> ()) {
         if workspaces[name] == nil { return }
-        body(&workspaces[name]!)
+        body(&_workspaces[name]!)
     }
 
     @MainActor mutating func getOrCreateWorkspace(_ name: String) -> WorkspaceNode {
@@ -40,8 +43,8 @@ extension WorldNode {
             name: name,
             rootTilingContainer: defaultRootTilingContainer(monitors[monitorIndex].info),
         )
-        workspaces[name] = workspace
-        monitors[monitorIndex].appendWorkspace(name, markAsMostRecent: false)
+        _workspaces[name] = workspace
+        _monitors[monitorIndex].appendWorkspace(name, markAsMostRecent: false)
         return workspace
     }
 
@@ -53,11 +56,11 @@ extension WorldNode {
             return monitorIndex(ofWorkspace: name) == targetMonitorIndex || bindWorkspace(name, toMonitorAt: targetMonitorIndex)
         }
         if monitorIndex == targetMonitorIndex {
-            monitors[monitorIndex].raiseMru(workspaceName: name)
+            _monitors[monitorIndex].raiseMru(workspaceName: name)
             return true
         }
-        check(monitors[monitorIndex].removeWorkspace(name))
-        monitors[targetMonitorIndex].appendWorkspace(name)
+        check(_monitors[monitorIndex].removeWorkspace(name))
+        _monitors[targetMonitorIndex].appendWorkspace(name)
         return true
     }
 
@@ -76,8 +79,8 @@ extension WorldNode {
                     name != focusedName
             }
             for name in unusedNames {
-                monitors[monitorIndex].removeWorkspace(name)
-                workspaces.removeValue(forKey: name)
+                _monitors[monitorIndex].removeWorkspace(name)
+                _workspaces.removeValue(forKey: name)
             }
         }
     }
@@ -105,8 +108,8 @@ extension WorldNode {
     @MainActor mutating func setVisibleWorkspace(_ workspaceName: String, monitorIndex: Int) -> Bool {
         if !bindWorkspace(workspaceName, toMonitorAt: monitorIndex) { return false }
         if monitors[monitorIndex].visibleWorkspaceNameOrStale == workspaceName { return true }
-        monitors[monitorIndex].prevVisibleWorkspaceName = monitors[monitorIndex].visibleWorkspaceNameOrStale
-        monitors[monitorIndex].visibleWorkspaceNameOrStale = workspaceName
+        _monitors[monitorIndex].prevVisibleWorkspaceName = monitors[monitorIndex].visibleWorkspaceNameOrStale
+        _monitors[monitorIndex].visibleWorkspaceNameOrStale = workspaceName
         return true
     }
 
@@ -235,7 +238,7 @@ extension WorldNode {
 
     private mutating func raiseWorkspaceMru(_ workspaceName: String) {
         if let monitorIndex = monitorIndex(ofWorkspace: workspaceName) {
-            monitors[monitorIndex].raiseMru(workspaceName: workspaceName)
+            _monitors[monitorIndex].raiseMru(workspaceName: workspaceName)
         }
     }
 }
