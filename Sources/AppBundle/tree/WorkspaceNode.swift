@@ -8,9 +8,9 @@ struct WorkspaceNode: Sendable {
     var macosFullscreenWindows = WindowListNode()
     var macosHiddenAppsWindows = WindowListNode()
     /// Most recently used direct children. Most recent first
-    fileprivate var mruKinds: [WorkspaceChildKind] = []
+    private var mruKinds: [WorkspaceChildKind] = []
 
-    public init(name: String, rootTilingContainer: ContainerNode) {
+    init(name: String, rootTilingContainer: ContainerNode) {
         self.name = name
         self.rootTilingContainer = rootTilingContainer
     }
@@ -57,7 +57,7 @@ extension WorkspaceNode {
         }
     }
 
-    func mostRecentWindowId(in kind: WorkspaceChildKind) -> UInt32? {
+    private func mostRecentWindowId(in kind: WorkspaceChildKind) -> UInt32? {
         switch kind {
             case .tiling: rootTilingContainer.mostRecentChild?.mostRecentWindowIdRecursive
             case .floating: floatingWindows.mostRecentWindowId

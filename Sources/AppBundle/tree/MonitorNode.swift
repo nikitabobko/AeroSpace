@@ -2,8 +2,8 @@ import AppKit
 import Common
 
 struct MonitorNode: Sendable {
-    var info: MonitorInfo
-    var workspaces: [String] = [] // Ordered from the most recently used to the least recently used
+    fileprivate(set) var info: MonitorInfo
+    fileprivate(set) var workspaces: [String] = [] // Ordered from the most recently used to the least recently used
     var visibleWorkspaceNameOrStale: String? = nil
     var prevVisibleWorkspaceName: String? = nil
 }
@@ -48,7 +48,7 @@ extension WorldNode {
         return monitorIndex(byPoint: info.rect.topLeftCorner)
     }
 
-    func monitorIndex(byPoint point: CGPoint) -> Int? {
+    private func monitorIndex(byPoint point: CGPoint) -> Int? {
         monitors.firstIndex(where: { $0.info.rect.topLeftCorner == point })
     }
 

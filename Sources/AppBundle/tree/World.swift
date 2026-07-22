@@ -3,9 +3,9 @@ import Common
 
 struct WorldNode: Sendable { // todo make normalizations the invariant of the World
     var monitors: [MonitorNode] = []
-    var workspaces: [String: WorkspaceNode] = [:]
-    var minimizedWindows = WindowListNode()
-    var popupWindows = WindowListNode()
+    fileprivate(set) var workspaces: [String: WorkspaceNode] = [:]
+    fileprivate(set) var minimizedWindows = WindowListNode()
+    fileprivate(set) var popupWindows = WindowListNode()
 }
 
 @MainActor var globalWorld = WorldNode()
@@ -31,7 +31,7 @@ struct WorldSnapshot {
     let world: WorldNode
     let windowsOfInterest: Set<UInt32>
 
-    public init(
+    init(
         _ world: WorldNode,
         windowsOfInterest: Set<UInt32>,
     ) {
@@ -40,7 +40,7 @@ struct WorldSnapshot {
         self.windowsOfInterest = windowsOfInterest
     }
 
-    public init(
+    init(
         totallyDominatingSnapshot world: WorldNode,
     ) {
         self.world = world
@@ -96,7 +96,7 @@ extension WorldNode {
         return result
     }
 
-    func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
+    private func collectWindowIdsRecursive(_ out: inout Set<UInt32>) {
         minimizedWindows.collectWindowIdsRecursive(&out)
         popupWindows.collectWindowIdsRecursive(&out)
         for workspace in workspaces.values {
