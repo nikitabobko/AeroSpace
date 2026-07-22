@@ -41,10 +41,7 @@ extension WorkspaceNode {
                 case .floating: floatingWindows.collectWindowIdsRecursive(&out)
                 case .macosFullscreen: macosFullscreenWindows.collectWindowIdsRecursive(&out)
                 case .macosHiddenApp: macosHiddenAppsWindows.collectWindowIdsRecursive(&out)
-                case .tiling:
-                    rootTilingContainer.forEachWindowRecurisve { window in
-                        out.insert(window.windowId)
-                    }
+                case .tiling: out += rootTilingContainer.allWindowIdsRecursive
             }
         }
     }
