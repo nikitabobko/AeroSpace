@@ -9,7 +9,7 @@ private struct LayoutContext {
 
 extension WorkspaceHandle {
     @MainActor func layoutWorkspace() async throws { // todo revisit API
-        guard var workspaceNode = globalWorld.workspaceNode(name), !workspaceNode.isEffectivelyEmpty else { return }
+        guard var workspaceNode = globalWorld.workspaces[name], !workspaceNode.isEffectivelyEmpty else { return }
         let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps
         let context = LayoutContext(
             workspace: self,

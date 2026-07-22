@@ -24,10 +24,6 @@ extension WorldNode {
         // todo: wip
     }
 
-    func workspaceNode(_ name: String) -> WorkspaceNode? {
-        workspaces[name]
-    }
-
     func monitorIndex(ofWorkspace name: String) -> Int? {
         monitors.firstIndex(where: { $0.containsWorkspace(name) })
     }
@@ -138,36 +134,36 @@ extension WorldNode {
         }
         let stub = getStubWorkspaceOrCreate(monitorIndex: monitorIndex)
         check(setVisibleWorkspace(stub.name, monitorIndex: monitorIndex))
-        return workspaceNode(stub.name).orDie()
+        return workspaces[stub.name].orDie()
     }
 
     @MainActor mutating func getStubWorkspaceOrCreate(monitorIndex: Int) -> WorkspaceNode {
         let monitor = monitors[monitorIndex]
         if let prevName = monitor.prevVisibleWorkspaceName,
-           workspaceNode(prevName) != nil,
+           workspaces[prevName] != nil,
            !isWorkspaceVisible(prevName),
            self.monitorIndex(ofWorkspace: prevName) == monitorIndex,
            WorkspaceHandle.getUnregistered(prevName).forceAssignedMonitorInfo == nil
         {
-            return workspaceNode(prevName).orDie()
+            return workspaces[prevName].orDie()
         }
         if let candidateName = monitor.mostRecentWorkspaceName {
-            return workspaceNode(candidateName).orDie()
+            return workspaces[candidateName].orDie()
         }
         for i in 1 ... Int.max {
             let name = String(i)
-            if let existing = workspaceNode(name) {
+            if let existing = workspaces[name] {
                 if existing.isEffectivelyEmpty && !isWorkspaceVisible(name) &&
                     !config.persistentWorkspaces.contains(name) && WorkspaceHandle.getUnregistered(name).forceAssignedMonitorInfo == nil
                 {
                     check(bindWorkspace(name, toMonitorAt: monitorIndex))
-                    return workspaceNode(name).orDie()
+                    return workspaces[name].orDie()
                 }
             } else {
                 if !config.persistentWorkspaces.contains(name) && WorkspaceHandle.getUnregistered(name).forceAssignedMonitorInfo == nil {
                     _ = getOrCreateWorkspace(name)
                     check(bindWorkspace(name, toMonitorAt: monitorIndex))
-                    return workspaceNode(name).orDie()
+                    return workspaces[name].orDie()
                 }
             }
         }
@@ -207,12 +203,12 @@ extension WorldNode {
                 modifyWorkspaceIfExists(workspace) { $0.macosHiddenAppsWindows.appendWindow(windowId) }
             case .rootTilingContainer(let workspace, let index, let adaptiveWeight):
                 _ = getOrCreateWorkspace(workspace)
-                let containerId = workspaceNode(workspace).orDie().rootTilingContainer.id
+                let containerId = workspaces[workspace].orDie().rootTilingContainer.id
                 bindWindow(windowId, to: .tiling(workspace: workspace, containerId: containerId, index: index, adaptiveWeight: adaptiveWeight))
                 return
             case .tiling(let workspace, let containerId, let index, let adaptiveWeight):
                 _ = getOrCreateWorkspace(workspace)
-                let root = workspaceNode(workspace).orDie().rootTilingContainer
+                let root = workspaces[workspace].orDie().rootTilingContainer
                 var zipper = ContainerZipper(workspaceName: workspace, root: root)
                     .findContainer(containerId)
                     .orDie("Container \(containerId) is not found in workspace \(workspace)")

@@ -42,7 +42,7 @@ struct TestWindowBindTarget: AeroAny, Equatable { // todo: reconsider existance 
     }
 
     @MainActor private var windowList: WindowListNode {
-        let workspaceNode = workspaceName.flatMap { globalWorld.workspaceNode($0) }
+        let workspaceNode = workspaceName.flatMap { globalWorld.workspaces[$0] }
         return switch kind {
             case .tiling: die("Not a window list: \(self)")
             case .floating: workspaceNode.orDie().floatingWindows
@@ -93,7 +93,7 @@ struct TestWindowBindTarget: AeroAny, Equatable { // todo: reconsider existance 
     }
 
     @MainActor var layoutDescription: LayoutDescription {
-        let workspaceNode = workspaceName.flatMap { globalWorld.workspaceNode($0) }
+        let workspaceNode = workspaceName.flatMap { globalWorld.workspaces[$0] }
         switch kind {
             case .tiling: return TreeNode.container(containerNode).layoutDescription
             case .floating: return .floatingWindowsContainer(workspaceNode.orDie().floatingWindows.windowIds.map { .window($0) })

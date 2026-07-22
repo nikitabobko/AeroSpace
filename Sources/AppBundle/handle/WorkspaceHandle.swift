@@ -45,7 +45,7 @@ struct WorkspaceHandle: AeroAny, Hashable, Comparable, Sendable { // todo think 
 }
 
 extension WorkspaceHandle {
-    @MainActor var asNode: WorkspaceNode? { globalWorld.workspaceNode(name) }
+    @MainActor var asNode: WorkspaceNode? { globalWorld.workspaces[name] }
     @MainActor var nodeOrCreate: WorkspaceNode { globalWorld.getOrCreateWorkspace(name) }
     @MainActor var rootTreeNodeZipper: ContainerZipper {
         ContainerZipper(workspaceName: name, root: nodeOrCreate.rootTilingContainer)
