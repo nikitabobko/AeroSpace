@@ -10,7 +10,7 @@
 @MainActor private func validateStillPopups() async throws {
     for windowId in globalWorld.popupWindows.windowIds {
         guard let popup = WindowHandle.get(byId: windowId)?.asMacWindowHandle() else { continue }
-        let windowLevel = getWindowLevel(for: popup.windowId)
+        let windowLevel = try await getWindowLevel(for: popup.windowId, .cancellable)
         if try await popup.isWindowHeuristic(windowLevel, .cancellable) {
             try await popup.relayoutWindow(on: globalFocus.workspace, .cancellable)
             await tryOnWindowDetected(popup)

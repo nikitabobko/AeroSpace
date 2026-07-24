@@ -214,7 +214,7 @@ extension WindowHandle {
     window: WindowHandle?,
     _ cm: CancellationMode,
 ) async throws -> BindTarget {
-    let windowLevel = getWindowLevel(for: windowId)
+    let windowLevel = try await getWindowLevel(for: windowId, cm)
     return switch try await macApp.getAxUiElementWindowType(windowId, windowLevel, cm) {
         case .popup: .popup
         case .dialog: .floating(workspace: workspace.name)
