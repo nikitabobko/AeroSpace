@@ -176,7 +176,7 @@ struct FocusCommand: Command {
         let zipper = ContainerZipper(workspaceName: workspace.name, root: root)
             .findContainer(floating.containerId)
         guard var zipper else { continue }
-        zipper.insertChild(.window(WindowNode(windowId: floating.windowId, adaptiveWeight: 1)), at: floating.index)
+        zipper.insertChild(.window(WindowTreeNode(windowId: floating.windowId, adaptiveWeight: 1)), at: floating.index)
         root = zipper.zippedUp()
     }
     return root

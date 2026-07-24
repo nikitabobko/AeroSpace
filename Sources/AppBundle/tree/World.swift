@@ -199,7 +199,7 @@ extension WorldNode {
                     .findContainer(containerId)
                     .orDie("Container \(containerId) is not found in workspace \(workspace)")
                 let weight = zipper.resolveWeight(adaptiveWeight)
-                zipper.insertChild(.window(WindowNode(windowId: windowId, adaptiveWeight: weight)), at: index)
+                zipper.insertChild(.window(WindowTreeNode(windowId: windowId, adaptiveWeight: weight)), at: index)
                 commit(zipper)
         }
         markAsMostRecent(windowId: windowId)

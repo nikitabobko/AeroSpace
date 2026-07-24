@@ -3,7 +3,7 @@ import Common
 
 struct WindowZipper: Sendable {
     let workspaceName: String
-    var focus: WindowNode
+    var focus: WindowTreeNode
     var outerCrumbs: [ZipperCrumb]
     var parentCrumb: ZipperCrumb
 }

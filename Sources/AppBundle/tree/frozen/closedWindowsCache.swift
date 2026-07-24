@@ -99,7 +99,7 @@ struct FrozenWorkspace: Sendable {
                 // Stop the loop if can't find the window, because otherwise all the subsequent windows will have incorrect index
                 guard MacWindowHandle.get(byId: w.id) != nil else { break loop }
                 globalWorld.unbindWindow(w.id) // Detach from wherever the window is now
-                container.insertChild(.window(WindowNode(windowId: w.id, adaptiveWeight: w.weight)), at: INDEX_BIND_LAST)
+                container.insertChild(.window(WindowTreeNode(windowId: w.id, adaptiveWeight: w.weight)), at: INDEX_BIND_LAST)
             case .container(let c):
                 container.insertChild(.container(restoreTreeRecursive(frozenContainer: c)), at: INDEX_BIND_LAST)
         }

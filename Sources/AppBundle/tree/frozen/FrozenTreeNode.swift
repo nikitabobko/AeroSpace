@@ -30,13 +30,13 @@ struct FrozenWindow: Sendable {
     let id: UInt32
     let weight: CGFloat
 
-    init(_ window: WindowNode) {
+    init(_ window: WindowTreeNode) {
         id = window.windowId
         weight = window.adaptiveWeight
     }
 
     /// For windows outside of the tiling tree (floating, macOS native fullscreen, etc.) weight doesn't make sense
-    init(untiled window: WindowNode) {
+    init(untiled window: WindowTreeNode) {
         id = window.windowId
         weight = 1
     }
