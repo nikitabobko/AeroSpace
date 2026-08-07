@@ -16,9 +16,13 @@ struct BalanceSizesCommand: Command {
 }
 
 private func balance(_ parent: inout ContainerNode) {
+    let equalWeight: CGFloat? = switch parent.layout {
+        case .tiles: CGFloat(parent.children.sumOfDouble { $0.adaptiveWeight }).div(parent.children.count)
+        case .accordion: nil
+    }
     for index in parent.children.indices {
         switch parent.layout {
-            case .tiles: parent.children[index].adaptiveWeight = 1
+            case .tiles: parent.children[index].adaptiveWeight = equalWeight ?? 1
             case .accordion: break // Do nothing
         }
         parent.children[index].modifyIfContainer { child in

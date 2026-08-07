@@ -19,7 +19,7 @@ final class BalanceSizesCommandTest: XCTestCase {
             .run(.defaultEnv.withWorkspaceName(name), .emptyStdin)
 
         for window in workspace.rootTilingContainer.childWindows {
-            assertEquals(window.getWeight(workspace.rootTilingContainer.orientation), 1)
+            assertEquals(window.getWeight(workspace.rootTilingContainer.orientation), 6 / 3)
         }
     }
 }
