@@ -36,7 +36,7 @@ extension TreeNode {
                 } else {
                     try await windows.mapConcurrentlyOnMain(cm) { window in
                         if !isUnitTest, let macWin = window as? MacWindow {
-                            return macWin.expectedUnhiddenRect() ?? getCgWindowRect(for: macWin)
+                            return getCgWindowRect(for: macWin)
                         }
                         return try await window.getAxRect(cm) // Probably not idempotent
                     }
