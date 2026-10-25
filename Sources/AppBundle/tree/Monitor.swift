@@ -97,9 +97,23 @@ extension MonitorInfo {
             return existing
         }
         rearrangeMonitors() // If monitor configuration changed
-        // Normally, recursion should happen only once more because we must take the value from the cache
-        // (Unless, monitor configuration data race happens)
-        return self.toMonitorOrRearrangeMonitors()
+        // Normally, the value must already be in the cache after the rearrangement.
+        // If it isn't, this MonitorInfo is stale: the display configuration changed while the caller
+        // was suspended at an async call site (e.g. layoutWorkspaces holds MonitorInfo across awaits).
+        // Recursing again cannot terminate. Degrade to the currently attached monitor that is the
+        // closest to this one's position.
+        // https://github.com/nikitabobko/AeroSpace/issues/506
+        if let existing = pointToMonitor[rect.topLeftCorner] {
+            return existing
+        }
+        if let nearestPoint = pointToMonitor.keys.minBy({ ($0 - rect.topLeftCorner).vectorLength }) {
+            return pointToMonitor[nearestPoint].orDie()
+        }
+        // No monitor is seated (e.g. every display disappeared). Materialize the main monitor so
+        // callers still receive a workspace instead of recursing.
+        let fallback = Monitor(mainMonitorInfo)
+        pointToMonitor[fallback.info.rect.topLeftCorner] = fallback
+        return fallback
     }
 
     @MainActor func setVisibleWorkspace(_ workspace: Workspace) -> Bool { // todo revisit this API (new name: setVisibleWorkspace)
