@@ -92,6 +92,13 @@ extension MonitorInfo {
         return monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor)
     }
 
+    /// If the visible workspace on the monitor consists of a single tiling window,
+    /// it overlaps windows of other (invisible) workspaces on this monitor anyway.
+    @MainActor
+    var doesVisibleWorkspaceCoverMonitor: Bool {
+        visibleWorkspace.rootTilingContainer.allLeafWindowsRecursive.count == 1
+    }
+
     @MainActor func toMonitorOrRearrangeMonitors() -> Monitor {
         if let existing = pointToMonitor[rect.topLeftCorner] {
             return existing
