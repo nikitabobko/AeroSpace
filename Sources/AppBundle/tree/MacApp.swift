@@ -345,38 +345,64 @@ final class MacApp: AbstractApp {
             return [:]
         }
         guard let thread else { return [:] }
-        var (aliveOrInvisible, fingerprints) = try await thread
-            .runInLoop(.cancellable) { [nsApp, windows, axApp, bgTabsScheduledForPrune] (job) -> ([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint]) in
-                var aliveOrInvisible: [UInt32: AxWindow] = windows.threadGuarded.filter { !bgTabsScheduledForPrune.contains($0.key) }
-                var aliveWindowIds: Set<UInt32> = []
+        func observeWindows(orderedInWindowIds: Set<UInt32>??) async throws -> ([UInt32: WindowLifeStatus], [(from: UInt32, to: UInt32)])? {
+            try await thread.runInLoop(.cancellable) { [nsApp, windows, axApp] job in
+                var aliveOrInvisible: [UInt32: AxWindow] = windows.threadGuarded
+                let previousNativeTabs = aliveOrInvisible.compactMapValues(\.nativeTab)
+                var listedWindowIds: Set<UInt32> = []
                 // Second line of defence against lock screen. See the first line of defence: closedWindowsCache
                 // Second and third lines of defence are technically needed only to avoid potential flickering
-                if frontmostAppBundleId != lockScreenAppBundleId {
+                let isScreenLocked = frontmostAppBundleId == lockScreenAppBundleId
+                if !isScreenLocked {
                     aliveOrInvisible = try aliveOrInvisible.filter {
                         try job.checkCancellation()
-                        return $0.value.ax.containingNativeWindowId() != nil
+                        return !$0.value.ax.isClosedWindow()
                     }
                 }
 
-                for (id, window) in axApp.threadGuarded.getIndividual(Ax.windowsAttr) ?? [] {
+                let listedWindows = axApp.threadGuarded.getIndividual(Ax.windowsAttr)
+                for (id, window) in listedWindows ?? [] {
                     try job.checkCancellation()
-                    try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, nsApp, job)
-                    aliveWindowIds.insert(id)
+                    if try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, nsApp, job) != nil {
+                        listedWindowIds.insert(id)
+                    }
                 }
 
-                windows.threadGuarded = aliveOrInvisible
-                return (
-                    aliveOrInvisible.keys.associate(with: { it in aliveWindowIds.contains(it) ? .alive : .invisible }),
-                    aliveOrInvisible.mapValues(\.fingerprint),
-                )
-            }
-        bgTabsScheduledForPrune = []
-        windowsCount = aliveOrInvisible.count
+                let nativeTabs: NativeTabsObservation<AXUIElement>?
+                do {
+                    nativeTabs = isScreenLocked ? nil : try observeNativeTabs(
+                        previous: previousNativeTabs,
+                        aliveWindowIds: aliveOrInvisible.keys.toSet(),
+                        listedWindowIds: listedWindows == nil ? nil : listedWindowIds,
+                        AxNativeTabs(windows: aliveOrInvisible, job: job, givenOrderedInWindowIds: orderedInWindowIds),
+                    )
+                } catch is OrderedInWindowIdsAreNeeded {
+                    return nil
+                }
 
-        nonidempotentNativeTabSwapHeuristic(&aliveOrInvisible, fingerprints)
+                let lifeStatuses = nativeTabs?.commit(to: &aliveOrInvisible, \.nativeTab)
+                    ?? aliveOrInvisible.keys.associate { listedWindowIds.contains($0) ? .alive : .invisible }
+                windows.threadGuarded = aliveOrInvisible
+                return (lifeStatuses, nativeTabs?.takeovers ?? [])
+            }
+        }
+        var observation = try await observeWindows(orderedInWindowIds: .none)
+        if observation == nil {
+            let orderedInWindowIds = NSWindow.windowNumbers(options: [.allApplications, .allSpaces])?.map(\.uint32Value).toSet()
+            observation = try await observeWindows(orderedInWindowIds: orderedInWindowIds)
+        }
+        let (lifeStatuses, takeovers) = observation.orDie()
+        windowsCount = lifeStatuses.count
+
+        if !takeovers.isEmpty {
+            let tabGroupNodes = takeovers.map { (tabGroupNode: getOrRegisterOpaqueWindowId($0.from), frontmostTabId: $0.to) }
+            if let node = takeOverTabGroupNodes(tabGroupNodes, &windowIdMapping, focusedNode: globalFocus.windowOrNil?.windowId) {
+                _ = Window.get(byId: node)?.focusWindow()
+            }
+        }
 
         var aliveOrInvisibleMap: [OpaqueWindowId: WindowLifeStatus] = [:]
-        for (id, lifeStatus) in aliveOrInvisible {
+        for (id, lifeStatus) in lifeStatuses {
             aliveOrInvisibleMap[getOrRegisterOpaqueWindowId(id)] = lifeStatus
         }
         for windowId in setFrameJobs.keys {
@@ -385,30 +411,6 @@ final class MacApp: AbstractApp {
             }
         }
         return aliveOrInvisibleMap
-    }
-
-    private var bgTabsScheduledForPrune: Set<UInt32> = []
-    private var lifeStatusesOfLastRefresh: [UInt32: WindowLifeStatus] = [:]
-    private var fingerprintsOfLastRefresh: [UInt32: AxNativeTabGroupFingerprint] = [:]
-    @MainActor private func nonidempotentNativeTabSwapHeuristic(
-        _ aliveOrInvisible: inout [UInt32: WindowLifeStatus],
-        _ fingerprints: [UInt32: AxNativeTabGroupFingerprint],
-    ) {
-        let noLongerAlive = lifeStatusesOfLastRefresh.filter { (id, lifeStatus) in lifeStatus == .alive && aliveOrInvisible[id] != .alive }
-        let becameAlive = aliveOrInvisible.filter { (id, lifeStatus) in lifeStatus == .alive && lifeStatusesOfLastRefresh[id] != .alive }
-        if let backgroundTabId = noLongerAlive.singleOrNil()?.key,
-           let frontmostTabId = becameAlive.singleOrNil()?.key,
-           let backgroundTabFingerprint = fingerprintsOfLastRefresh[backgroundTabId],
-           backgroundTabFingerprint == fingerprints[frontmostTabId]
-        {
-            let tabGroupWindowId = getOrRegisterOpaqueWindowId(backgroundTabId)
-            windowIdMapping.put(tabGroupWindowId, frontmostTabId)
-            aliveOrInvisible[backgroundTabId] = nil
-            bgTabsScheduledForPrune.insert(backgroundTabId)
-        }
-
-        lifeStatusesOfLastRefresh = aliveOrInvisible
-        fingerprintsOfLastRefresh = fingerprints
     }
 
     private func destroy() async {
@@ -442,25 +444,16 @@ final class MacApp: AbstractApp {
     }
 }
 
-// periphery:ignore - Equatable
-private struct AxNativeTabGroupFingerprint: Equatable, Sendable {
-    var axSubrole: String
-    var hasCloseButton: Bool
-    var hasFullscreenButton: Bool
-    var hasMinimizeButton: Bool
-}
-
 private final class AxWindow {
     let windowId: UInt32
     let ax: AXUIElement
-    let fingerprint: AxNativeTabGroupFingerprint
+    var nativeTab: NativeTab<AXUIElement>? = nil
     // periphery:ignore
     private let axSubscriptions: [AxSubscription] // keep subscriptions in memory
 
-    private init(windowId: UInt32, _ ax: AXUIElement, _ fingerprint: AxNativeTabGroupFingerprint, _ axSubscriptions: [AxSubscription]) {
+    private init(windowId: UInt32, _ ax: AXUIElement, _ axSubscriptions: [AxSubscription]) {
         self.windowId = windowId
         self.ax = ax
-        self.fingerprint = fingerprint
         assert(!axSubscriptions.isEmpty)
         self.axSubscriptions = axSubscriptions
     }
@@ -472,20 +465,7 @@ private final class AxWindow {
             (resizedObs, [kAXResizedNotification]),
         ]
         let subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
-        if subscriptions.isEmpty { return nil }
-        let (subrole, closeButton, fullscreenButton, minimizeButton) = ax.getMultiple(
-            Ax.subroleAttr,
-            Ax.closeButtonAttr,
-            Ax.fullscreenButtonAttr,
-            Ax.minimizeButtonAttr,
-        )
-        let fingerprint = AxNativeTabGroupFingerprint(
-            axSubrole: subrole ?? "",
-            hasCloseButton: closeButton != nil,
-            hasFullscreenButton: fullscreenButton != nil,
-            hasMinimizeButton: minimizeButton != nil,
-        )
-        return AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
+        return !subscriptions.isEmpty ? AxWindow(windowId: windowId, ax, subscriptions) : nil
     }
 }
 
@@ -510,6 +490,50 @@ extension [UInt32: AxWindow] {
         }
     }
 }
+
+private struct AxNativeTabs: NativeTabsAx {
+    let windows: [UInt32: AxWindow]
+    let job: RunLoopJob
+    let givenOrderedInWindowIds: Set<UInt32>??
+
+    func isStandardWindow(_ windowId: UInt32) throws -> Bool {
+        try job.checkCancellation()
+        return windows[windowId]?.ax.getIndividual(Ax.subroleAttr) == kAXStandardWindowSubrole
+    }
+
+    func tabBar(ofWindow windowId: UInt32) throws -> AXUIElement? {
+        guard let window = windows[windowId]?.ax else { return nil }
+        try job.checkCancellation()
+        for child in window.getIndividual(Ax.childrenAttr) ?? [] {
+            try job.checkCancellation()
+            if child.getIndividual(Ax.roleAttr) != kAXTabGroupRole { continue }
+            if try tabCount(of: child) >= 2 { return child }
+        }
+        return nil
+    }
+
+    func host(of tabBar: AXUIElement) throws -> UInt32? {
+        try job.checkCancellation()
+        return tabBar.containingNativeWindowId()
+    }
+
+    func tabCount(of tabBar: AXUIElement) throws -> Int {
+        try job.checkCancellation()
+        return tabBar.getIndividual(Ax.tabsAttr)?.count ?? 0
+    }
+
+    func isAlive(_ windowId: UInt32) throws -> Bool {
+        try job.checkCancellation()
+        return windows[windowId].map { !$0.ax.isClosedWindow() } ?? false
+    }
+
+    func orderedInWindowIds() throws -> Set<UInt32>? {
+        guard let givenOrderedInWindowIds else { throw OrderedInWindowIdsAreNeeded() }
+        return givenOrderedInWindowIds
+    }
+}
+
+private struct OrderedInWindowIdsAreNeeded: Error {}
 
 private func getAxRect(window: AXUIElement) -> Rect? {
     let (topLeftCorner, size) = window.getMultiple(Ax.topLeftCornerAttr, Ax.sizeAttr)
