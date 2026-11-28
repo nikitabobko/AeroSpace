@@ -38,7 +38,19 @@ add-swift-to-bin() {
     fi
 }
 
+warn-if-no-xcode() {
+    developer_dir="${DEVELOPER_DIR:-$(/usr/bin/xcode-select -p)}"
+    if ! /bin/test -d "$developer_dir/Platforms/MacOSX.platform"; then
+        {
+            echo "WARNING: '$developer_dir' is not an Xcode installation (Command Line Tools?)"
+            echo "WARNING: The build will likely fail (e.g. SwiftUI macros like @State can't be expanded)"
+            echo "WARNING: Fix: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+        } > /dev/stderr
+    fi
+}
+
 if /bin/test -z "${NUKE_PATH:-}"; then
+    warn-if-no-xcode
     /bin/rm -rf .deps/bin
     /bin/mkdir -p .deps/bin
 
