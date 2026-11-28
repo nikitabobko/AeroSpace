@@ -29,7 +29,6 @@ targets:
   AeroSpace:
     type: application
     platform: macOS
-    deploymentTarget: ${XCODEGEN_DEPLOYMENT_TARGET}
     sources:
       - "../Sources/AeroSpaceApp"
       - "../resources"

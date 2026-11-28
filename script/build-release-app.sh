@@ -16,6 +16,8 @@ done
 
 if test -z "$build_info_file"; then echo "--build-info-file is mandatory" > /dev/stderr; exit 1; fi
 
+source ./versions.sh
+
 cd ./xcode
     xcode_configuration="Release"
     /usr/bin/xcrun xcodebuild -version
@@ -26,7 +28,8 @@ cd ./xcode
         -derivedDataPath .xcode-build \
         MARKETING_VERSION="$build_version" \
         AEROSPACE_CODE_SIGN_IDENTITY="$codesign_identity" \
-        AEROSPACE_BUILD_INFO_LDFLAGS="-sectcreate __TEXT __aero_build $build_info_file"
+        AEROSPACE_BUILD_INFO_LDFLAGS="-sectcreate __TEXT __aero_build $build_info_file" \
+        MACOSX_DEPLOYMENT_TARGET="${MACOS_MIN_DEPLOYMENT_TARGET}.0"
 cd -
 
 cp -r "xcode/.xcode-build/Build/Products/$xcode_configuration/AeroSpace.app" .release

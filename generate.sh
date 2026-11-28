@@ -22,7 +22,6 @@ if ! cmp -s -- .swap-Package.swift Package.swift; then mv -- .swap-Package.swift
 ./script/generate-subcommand-descriptions.sh
 
 if test $generate_xcodeproj = 1; then
-    export XCODEGEN_DEPLOYMENT_TARGET=$MACOS_MIN_DEPLOYMENT_TARGET
     export XCODEGEN_SWIFT_VERSION=$SWIFT_LANGAUGE_VERSION
 
     ./script/install-dep.sh --xcodegen
