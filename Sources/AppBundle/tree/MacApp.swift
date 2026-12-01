@@ -398,14 +398,67 @@ final class MacApp: AbstractApp {
            let backgroundTabFingerprint = fingerprintsOfLastRefresh[backgroundTabId],
            backgroundTabFingerprint == fingerprints[frontmostTabId]
         {
-            let tabGroupWindowId = getOrRegisterOpaqueWindowId(backgroundTabId)
-            windowIdMapping.put(tabGroupWindowId, frontmostTabId)
-            aliveOrInvisible[backgroundTabId] = nil
-            bgTabsScheduledForPrune.insert(backgroundTabId)
+            mergeNativeTab(backgroundTabId: backgroundTabId, frontmostTabId: frontmostTabId, &aliveOrInvisible)
+        } else {
+            nonidempotentDelayedNativeTabCreationHeuristic(&aliveOrInvisible, fingerprints, noLongerAlive: noLongerAlive, becameAlive: becameAlive)
         }
 
         lifeStatusesOfLastRefresh = aliveOrInvisible
         fingerprintsOfLastRefresh = fingerprints
+    }
+
+    /// The heuristic above only works if "old tab went to background" and "new tab appeared" are observed in the
+    /// same refresh. When a brand-new tab is created (e.g. cmd+t in Finder), the two events are often observed in
+    /// different refreshes:
+    /// - the new tab window is reported (kAXWindowCreatedNotification) while the old tab is still in AXWindows, or
+    /// - the new tab is created by clicking the "+" button, and new window detection is delayed while the mouse
+    ///   button is down (see getOrRegisterAxWindow)
+    /// In such cases, the new tab used to be registered as a separate window. Remember unmatched transitions for a
+    /// short period of time and match them across refreshes.
+    private var unmatchedBackgroundedTabs: [UInt32: Date] = [:]
+    private var unmatchedNewWindows: [UInt32: Date] = [:]
+    private static let delayedNativeTabMatchTimeout: TimeInterval = 1.0
+
+    @MainActor private func nonidempotentDelayedNativeTabCreationHeuristic(
+        _ aliveOrInvisible: inout [UInt32: WindowLifeStatus],
+        _ fingerprints: [UInt32: AxNativeTabGroupFingerprint],
+        noLongerAlive: [UInt32: WindowLifeStatus],
+        becameAlive: [UInt32: WindowLifeStatus],
+    ) {
+        let now = Date()
+        let isFresh = { (date: Date) in now.timeIntervalSince(date) < MacApp.delayedNativeTabMatchTimeout }
+        // Background tab must stay invisible (not dead) and the new window must stay alive
+        unmatchedBackgroundedTabs = unmatchedBackgroundedTabs.filter { id, date in isFresh(date) && aliveOrInvisible[id] == .invisible }
+        unmatchedNewWindows = unmatchedNewWindows.filter { id, date in isFresh(date) && aliveOrInvisible[id] == .alive }
+        for id in noLongerAlive.keys where aliveOrInvisible[id] == .invisible {
+            unmatchedBackgroundedTabs[id] = now
+        }
+        for id in becameAlive.keys where lifeStatusesOfLastRefresh[id] == nil { // Only brand-new windows
+            unmatchedNewWindows[id] = now
+        }
+
+        guard let backgroundTabId = unmatchedBackgroundedTabs.singleOrNil()?.key,
+              let frontmostTabId = unmatchedNewWindows.singleOrNil()?.key,
+              backgroundTabId != frontmostTabId,
+              let backgroundTabFingerprint = fingerprints[backgroundTabId],
+              backgroundTabFingerprint == fingerprints[frontmostTabId]
+        else { return }
+        unmatchedBackgroundedTabs = [:]
+        unmatchedNewWindows = [:]
+        mergeNativeTab(backgroundTabId: backgroundTabId, frontmostTabId: frontmostTabId, &aliveOrInvisible)
+    }
+
+    /// The tree node of the background tab starts representing the frontmost tab.
+    /// If the frontmost tab was already registered as a separate window, that window becomes dead and is garbage collected
+    @MainActor private func mergeNativeTab(
+        backgroundTabId: UInt32,
+        frontmostTabId: UInt32,
+        _ aliveOrInvisible: inout [UInt32: WindowLifeStatus],
+    ) {
+        let tabGroupWindowId = getOrRegisterOpaqueWindowId(backgroundTabId)
+        windowIdMapping.put(tabGroupWindowId, frontmostTabId)
+        aliveOrInvisible[backgroundTabId] = nil
+        bgTabsScheduledForPrune.insert(backgroundTabId)
     }
 
     private func destroy() async {
