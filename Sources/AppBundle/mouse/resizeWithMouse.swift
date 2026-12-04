@@ -39,7 +39,7 @@ func resetManipulatedWithMouseIfPossible() async throws {
     }
 }
 
-private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeUserDataKey<CGFloat>(key: "adaptiveWeightBeforeResizeWithMouseKey")
+private let adaptiveWeightBeforeResizeWithMouseKey = TreeNodeLocal<CGFloat>()
 
 @MainActor
 private func resizeWithMouse(_ window: Window) async throws { // todo cover with tests
