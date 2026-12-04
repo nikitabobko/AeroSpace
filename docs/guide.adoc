@@ -216,6 +216,13 @@ key-mapping.key-notation-to-key-code = {
 key-mapping.preset = 'dvorak'  # or 'colemak'
 ----
 
+=== Secure Input
+
+macOS can block AeroSpace shortcuts while Secure Input is active, for example when a password field is focused.
+Click the shield to see which app and process ID macOS reports, when available.
+If a password prompt is open, dismiss it and try the shortcut again.
+If the reported app still holds Secure Input, save your work and quit the app.
+
 [#config-version]
 === config-version
 
