@@ -3,7 +3,7 @@ import Common
 import Foundation
 
 nonisolated(unsafe) var _experimentalNativeTabs: Bool? = nil
-var experimentalNativeTabs: Bool { unsafe isUnitTest || _experimentalNativeTabs == true }
+var experimentalNativeTabs: Bool { unsafe _experimentalNativeTabs == true }
 
 @MainActor public func initAppBundle() {
     Task.startUnstructured {
