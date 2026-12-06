@@ -38,7 +38,7 @@ extension HotKey {
                     ))
                     try await runLightSession(.hotkeyBinding, .checkServerIsEnabledOrDie()) { () throws in
                         _ = await config.modes[activeMode]?.bindings[binding.descriptionWithKeyCode]?.commands
-                            .run(.defaultEnv, .emptyStdin)
+                            .run(CmdEnv(hotkeyModifiers: binding.modifiers), .emptyStdin)
                     }
                 }
             }
