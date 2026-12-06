@@ -1,9 +1,13 @@
+import AppKit
 import Common
 
 struct CmdEnv: Sendable {
     var windowId: OpaqueWindowId? = nil
     var workspaceName: String? = nil
     var quitServerRequestRef: QuitServerRequest? = nil
+    /// Modifiers of the hotkey binding that triggered the command. nil if the command wasn't triggered by a hotkey
+    /// (CLI, callbacks, etc.). Used by 'focus mru-next|mru-prev' to detect the end of a cycle (modifiers release)
+    var hotkeyModifiers: NSEvent.ModifierFlags? = nil
 
     static let defaultEnv: CmdEnv = .init()
 
