@@ -1,0 +1,38 @@
+// Reduced dump of Rex Settings. Its standard window has no full-screen button.
+{
+  "AXCloseButton" : {
+    "AXEnabled" : 1,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXCloseButton"
+  },
+  "AXFocused" : 0,
+  "AXFullScreen" : 0,
+  "AXFullScreenButton" : null,
+  "AXMain" : 1,
+  "AXMinimizeButton" : {
+    "AXEnabled" : 0,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXMinimizeButton"
+  },
+  "AXRole" : "AXWindow",
+  "AXSubrole" : "AXStandardWindow",
+  "AXTitle" : "Settings - General",
+  "AXZoomButton" : {
+    "AXEnabled" : 1,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXZoomButton"
+  },
+  "Aero.AXApp" : {
+    "AXRole" : "AXApplication",
+    "AXTitle" : "Rex"
+  },
+  "Aero.App.appBundleId" : "com.superlogical.rex",
+  "Aero.App.nsApp.activationPolicy" : "regular",
+  "Aero.App.version" : "2275",
+  "Aero.App.versionShort" : "1.0.0",
+  "Aero.AxUiElementWindowType" : "dialog",
+  "Aero.AxUiElementWindowType_isDialogHeuristic" : true,
+  "Aero.macOS.version" : "Version 27.2 (Build 26B123)",
+  "Aero.windowId_native" : 22036,
+  "Aero.windowLevel" : "normalWindow"
+}

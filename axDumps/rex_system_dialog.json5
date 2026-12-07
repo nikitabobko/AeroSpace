@@ -1,0 +1,14 @@
+// Synthetic fixture for the AXSystemDialog in issue #2427.
+{
+  "AXRole" : "AXWindow",
+  "AXSubrole" : "AXSystemDialog",
+  "AXTitle" : "",
+  "Aero.AXApp" : {
+    "AXRole" : "AXApplication",
+    "AXTitle" : "Rex"
+  },
+  "Aero.App.appBundleId" : "com.superlogical.rex",
+  "Aero.App.nsApp.activationPolicy" : "regular",
+  "Aero.AxUiElementWindowType" : "popup",
+  "Aero.AxUiElementWindowType_isDialogHeuristic" : true
+}

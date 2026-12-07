@@ -67,7 +67,8 @@ extension AxUiElementMock {
         // - Kap screen recorder https://github.com/wulkano/Kap
         // - flameshot? https://github.com/nikitabobko/AeroSpace/issues/112
         // - Drata Agent https://github.com/nikitabobko/AeroSpace/issues/134
-        if getIndividual(Ax.fullscreenButtonAttr)?.getIndividual(Ax.enabledAttr) != true &&
+        let fullscreenButtonEnabled = getIndividual(Ax.fullscreenButtonAttr)?.getIndividual(Ax.enabledAttr)
+        if fullscreenButtonEnabled != true &&
             id != .gimp && // Gimp doesn't show fullscreen button
 
             // "Drag out" a tab out of Chrome window. Technically, it shouldn't be necessary, but
@@ -84,6 +85,7 @@ extension AxUiElementMock {
             id != .wezterm &&
             id != .qutebrowser && // :set window.hide_decoration
             id != .iterm2 &&
+            !(id == .rex && fullscreenButtonEnabled == false) && // Rex Settings has no full-screen button
             id != .emacs &&
             id?.isVscode != true && // "window.nativeFullScreen": false
             id != .steam

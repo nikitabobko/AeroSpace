@@ -1,0 +1,40 @@
+// Adapted from rex.json5. Disable all four buttons to match issue #2427.
+{
+  "AXCloseButton" : {
+    "AXEnabled" : 0,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXCloseButton"
+  },
+  "AXFocused" : 0,
+  "AXFullScreen" : 0,
+  "AXFullScreenButton" : {
+    "AXEnabled" : 0,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXFullScreenButton"
+  },
+  "AXMain" : 1,
+  "AXMinimizeButton" : {
+    "AXEnabled" : 0,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXMinimizeButton"
+  },
+  "AXRole" : "AXWindow",
+  "AXSubrole" : "AXStandardWindow",
+  "AXZoomButton" : {
+    "AXEnabled" : 0,
+    "AXRole" : "AXButton",
+    "AXSubrole" : "AXFullScreenButton"
+  },
+  "Aero.AXApp" : {
+    "AXRole" : "AXApplication",
+    "AXTitle" : "Rex"
+  },
+  "Aero.App.appBundleId" : "com.superlogical.rex",
+  "Aero.App.nsApp.activationPolicy" : "regular",
+  "Aero.App.version" : "2275",
+  "Aero.App.versionShort" : "1.0.0",
+  "Aero.AxUiElementWindowType" : "window",
+  "Aero.AxUiElementWindowType_isDialogHeuristic" : false,
+  "Aero.windowId_native" : 21073,
+  "Aero.windowLevel" : "normalWindow"
+}
