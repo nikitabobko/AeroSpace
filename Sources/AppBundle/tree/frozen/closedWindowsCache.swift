@@ -49,8 +49,12 @@ struct FrozenWorkspace: Sendable {
     )
 }
 
+@MainActor func isInClosedWindowsCache(_ windowId: OpaqueWindowId) -> Bool {
+    closedWindowsCache.windowIds.contains(windowId)
+}
+
 @MainActor func restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: Window) async throws -> Bool {
-    if !closedWindowsCache.windowIds.contains(newlyDetectedWindow.windowId) {
+    if !isInClosedWindowsCache(newlyDetectedWindow.windowId) {
         return false
     }
     let monitors = globalUnsortedMonitorInfos

@@ -16,9 +16,6 @@ final class MacApp: AbstractApp {
     var lastFocusedNativeWindowOpaqueId: OpaqueWindowId? = nil
     private var thread: Thread?
     private var setFrameJobs: [OpaqueWindowId: RunLoopJob] = [:]
-    // Never pruned: while the screen is locked, AX reports windows as gone, and closedWindowsCache matches
-    // the windows re-detected after unlock by their OpaqueWindowId
-    // todo: start prunning after we get rid of closedWindowsCache
     private var windowIdMapping = BiDictionary<OpaqueWindowId, UInt32>()
     @MainActor private static var focusJob: RunLoopJob? = nil
 
@@ -381,6 +378,9 @@ final class MacApp: AbstractApp {
             if !aliveOrInvisibleMap.keys.contains(windowId) {
                 setFrameJobs.removeValue(forKey: windowId)?.cancel()
             }
+        }
+        windowIdMapping.removeAll { windowId, _ in
+            aliveOrInvisibleMap[windowId] == nil && MacWindow.allWindowsMap[windowId] == nil && !isInClosedWindowsCache(windowId)
         }
         return aliveOrInvisibleMap
     }

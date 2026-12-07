@@ -8,4 +8,11 @@ struct BiDictionary<Key: Hashable, Value: Hashable> {
         forward[key] = value
         backward[value] = key
     }
+
+    mutating func removeAll(where shouldBeRemoved: (Key, Value) -> Bool) {
+        for (key, value) in forward where shouldBeRemoved(key, value) {
+            forward[key] = nil
+            backward[value] = nil
+        }
+    }
 }
