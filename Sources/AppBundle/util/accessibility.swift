@@ -391,11 +391,6 @@ extension AXUIElement: AxUiElementMock {
             ? cgWindowId
             : nil
     }
-
-    var pid: pid_t? {
-        var pid: pid_t = 0
-        return unsafe AXUIElementGetPid(self, &pid) == .success ? pid : nil
-    }
 }
 
 extension AXObserver {

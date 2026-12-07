@@ -7,11 +7,10 @@ private var moveWithMouseTask: Task<(), any Error>? = nil
 func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
     let nativeWindowId = ax.containingNativeWindowId()
     let notif = notif as String
-    let pid = ax.pid
+    let pid = axTaskLocalAppThreadToken.orDie().pid
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
         guard let nativeWindowId,
-              let pid,
               let window = Window.get(byNativeId: nativeWindowId, pid: pid),
               try await isManipulatedWithMouse(window)
         else {
