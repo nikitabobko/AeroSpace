@@ -52,32 +52,34 @@ private func moveFloatingWindow(_ window: Window) async throws {
 
 @MainActor
 private func moveTilingWindow(_ window: Window) {
-    guard isLeftMouseButtonDown else { return } // The mouse was released while runLightSession was awaiting. The drag is already finished
-    currentlyManipulatedWithMouseWindowId = window.windowId
-    window.lastAppliedLayoutPhysicalRect = nil
-    let mouseLocation = mouseLocation
-    let targetWorkspace = mouseLocation.monitorApproximation.visibleWorkspace
-    let swapTarget = mouseLocation
-        .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?
-        .takeIf { $0 != window }
-    if targetWorkspace != window.nodeWorkspace { // Move window to a different monitor
-        let parent: TilingContainer
-        let index: Int
-        if let swapTarget,
-           let (_parent, _index) = swapTarget.nearestAliveTilingParent(),
-           let targetRect = swapTarget.lastAppliedLayoutPhysicalRect
-        {
-            parent = _parent
-            index = mouseLocation.getProjection(_parent.orientation) >= targetRect.center.getProjection(_parent.orientation)
-                ? _index + 1
-                : _index
-        } else {
-            parent = targetWorkspace.rootTilingContainer
-            index = 0
+    noAwait {
+        guard isLeftMouseButtonDown else { return } // The mouse was released while runLightSession was awaiting. The drag is already finished
+        currentlyManipulatedWithMouseWindowId = window.windowId
+        window.lastAppliedLayoutPhysicalRect = nil
+        let mouseLocation = mouseLocation
+        let targetWorkspace = mouseLocation.monitorApproximation.visibleWorkspace
+        let swapTarget = mouseLocation
+            .findWindowRecursively(in: targetWorkspace.rootTilingContainer, virtual: false, fullscreenCoversAll: false)?
+            .takeIf { $0 != window }
+        if targetWorkspace != window.nodeWorkspace { // Move window to a different monitor
+            let parent: TilingContainer
+            let index: Int
+            if let swapTarget,
+               let (_parent, _index) = swapTarget.nearestAliveTilingParent(),
+               let targetRect = swapTarget.lastAppliedLayoutPhysicalRect
+            {
+                parent = _parent
+                index = mouseLocation.getProjection(_parent.orientation) >= targetRect.center.getProjection(_parent.orientation)
+                    ? _index + 1
+                    : _index
+            } else {
+                parent = targetWorkspace.rootTilingContainer
+                index = 0
+            }
+            window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: index)
+        } else if let swapTarget {
+            swapWindows(mruDominant: window, swapTarget)
         }
-        window.bind(to: parent, adaptiveWeight: WEIGHT_AUTO, index: index)
-    } else if let swapTarget {
-        swapWindows(mruDominant: window, swapTarget)
     }
 }
 
