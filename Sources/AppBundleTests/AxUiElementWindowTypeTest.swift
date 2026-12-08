@@ -26,12 +26,12 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
         let windowLevel = json["Aero.windowLevel"].map { MacOsWindowLevel.fromJson($0) ?? dieT() }
         let activationPolicy: NSApplication.ActivationPolicy = .from(string: rawJson["Aero.App.nsApp.activationPolicy"] as! String)
         assertEquals(
-            json.getWindowType(axApp: app, appBundleId, activationPolicy, windowLevel),
+            json.getWindowType(axApp: app, appBundleId, activationPolicy, windowLevel).valueOrNilIfTimeout,
             AxUiElementWindowType(rawValue: rawJson["Aero.AxUiElementWindowType"] as? String ?? dieT()),
             additionalMsg: "\(file.path()):0:0: AxUiElementWindowType doesn't match",
         )
         assertEquals(
-            json.isDialogHeuristic(appBundleId, windowLevel),
+            json.isDialogHeuristic(appBundleId, windowLevel).valueOrNilIfTimeout,
             rawJson["Aero.AxUiElementWindowType_isDialogHeuristic"] as? Bool ?? dieT(),
             additionalMsg: "\(file.path()):0:0: AxUiElementWindowType_isDialogHeuristic doesn't match",
         )

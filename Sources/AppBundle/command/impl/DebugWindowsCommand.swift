@@ -109,8 +109,14 @@ private func dumpWindowDebugInfo(_ window: Window, _ nativeWindowId: UInt32, _ c
 
     let isDialog = try await window.isDialogHeuristic(windowLevel, cm)
     let isWindow = try await window.isWindowHeuristic(windowLevel, cm)
-    result["Aero.AxUiElementWindowType"] = .string(AxUiElementWindowType.new(isWindow: isWindow, isDialog: { isDialog }).rawValue)
-    result["Aero.AxUiElementWindowType_isDialogHeuristic"] = .bool(isDialog)
+    switch (isWindow, isDialog) {
+        case (.succ(let isWindow), .succ(let isDialog)):
+            result["Aero.AxUiElementWindowType"] = .string(AxUiElementWindowType.new(isWindow: isWindow, isDialog: { isDialog }).rawValue)
+            result["Aero.AxUiElementWindowType_isDialogHeuristic"] = .bool(isDialog)
+        case (.timeout, _), (_, .timeout):
+            result["Aero.AxUiElementWindowType"] = .string("timeout")
+            result["Aero.AxUiElementWindowType_isDialogHeuristic"] = .string("timeout")
+    }
 
     var matchingCallbacks: [Json] = []
     for callback in config.onWindowDetected where await callback.matches(window) {

@@ -75,7 +75,7 @@ struct LayoutCommand: Command {
                         window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
                         guard let workspace = container.nodeWorkspace else { return .fail(io.err(bugPrompt())) }
                         do {
-                            try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
+                            _ = try await window.relayoutWindow(on: workspace, .nonCancellable, forceTile: true)
                         } catch {
                             return .fail(io.err(bugPrompt()))
                         }

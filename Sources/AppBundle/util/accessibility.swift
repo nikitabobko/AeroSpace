@@ -414,6 +414,14 @@ enum AxResult<T> {
             case .fail, .timeout: nil
         }
     }
+
+    var asResOrTimeout: ResOrTimeout<T?> {
+        switch self {
+            case .succ(let value): .succ(value)
+            case .fail: .succ(nil)
+            case .timeout: .timeout
+        }
+    }
 }
 
 enum ResOrTimeout<T> {
@@ -424,6 +432,38 @@ enum ResOrTimeout<T> {
         switch self {
             case .succ(let value): value
             case .timeout: nil
+        }
+    }
+}
+
+extension ResOrTimeout {
+    func map<R>(_ transform: (T) -> R) -> ResOrTimeout<R> {
+        switch self {
+            case .succ(let value): .succ(transform(value))
+            case .timeout: .timeout
+        }
+    }
+
+    func flatMap<R>(_ transform: (T) -> ResOrTimeout<R>) -> ResOrTimeout<R> {
+        switch self {
+            case .succ(let value): transform(value)
+            case .timeout: .timeout
+        }
+    }
+}
+
+extension ResOrTimeout<Bool> {
+    func or(_ other: () -> ResOrTimeout<Bool>) -> ResOrTimeout<Bool> {
+        switch self {
+            case .succ(true), .timeout: self
+            case .succ(false): other()
+        }
+    }
+
+    func and(_ other: () -> ResOrTimeout<Bool>) -> ResOrTimeout<Bool> {
+        switch self {
+            case .succ(false), .timeout: self
+            case .succ(true): other()
         }
     }
 }
