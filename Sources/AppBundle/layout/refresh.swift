@@ -119,18 +119,19 @@ func refreshModel_nonCancellable() async {
 @MainActor
 private func refresh() async throws {
     // Garbage collect terminated apps and windows before working with all windows
-    let mapping = try await MacApp
+    let mapping: [MacApp: ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]>] = try await MacApp
         .refreshAllAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
-    let aliveWindowIds = mapping.values.flatMap(\.keys).toSet()
+    let aliveWindowIds = mapping.values.compactMap(\.valueOrNilIfTimeout).flatMap(\.keys).toSet()
+    let timedOutApps = mapping.filter { $0.value == .timeout }.keys.toSet()
 
     for window in MacWindow.allWindows {
-        if !aliveWindowIds.contains(window.windowId) {
+        if !aliveWindowIds.contains(window.windowId) && !timedOutApps.contains(window.macApp) {
             window.lifeStatus = .dead
             window.garbageCollect(skipClosedWindowsCache: false)
         }
     }
     for (app, windows) in mapping {
-        for (windowId, lifeStatus) in windows {
+        for (windowId, lifeStatus) in windows.valueOrNilIfTimeout ?? [:] {
             try await MacWindow.getOrRegister(windowId: windowId, macApp: app).lifeStatus = lifeStatus
         }
     }

@@ -416,6 +416,21 @@ enum AxResult<T> {
     }
 }
 
+enum ResOrTimeout<T> {
+    case succ(T)
+    case timeout
+
+    var valueOrNilIfTimeout: T? {
+        switch self {
+            case .succ(let value): value
+            case .timeout: nil
+        }
+    }
+}
+
+extension ResOrTimeout: Sendable where T: Sendable {}
+extension ResOrTimeout: Equatable where T: Equatable {}
+
 extension AXObserver {
     static func new(_ pid: pid_t, _ handler: AXObserverCallback) -> AXObserver? {
         var observer: AXObserver? = nil

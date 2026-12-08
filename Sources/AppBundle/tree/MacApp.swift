@@ -294,7 +294,7 @@ final class MacApp: AbstractApp {
 
     @MainActor static func refreshAllAndGetAliveWindowIds(
         frontmostAppBundleId: String?,
-    ) async throws -> [MacApp: [OpaqueWindowId: WindowLifeStatus]] {
+    ) async throws -> [MacApp: ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]>] {
         for app in MacApp.allAppsMap.values { // gc dead apps
             try checkCancellation(.cancellable)
             if app.nsApp.isTerminated {
@@ -302,8 +302,8 @@ final class MacApp: AbstractApp {
             }
         }
         return try await withThrowingTaskGroup(
-            of: (MainActorRef<MacApp>, [OpaqueWindowId: WindowLifeStatus]).self,
-            returning: [MacApp: [OpaqueWindowId: WindowLifeStatus]].self,
+            of: (MainActorRef<MacApp>, ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]>).self,
+            returning: [MacApp: ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]>].self,
         ) { group in
             @MainActor func refreshTheApp(_ app: MacApp) {
                 group.addTask { @Sendable @MainActor in
@@ -326,7 +326,7 @@ final class MacApp: AbstractApp {
                     refreshTheApp(app)
                 }
             }
-            var result: [MacApp: [OpaqueWindowId: WindowLifeStatus]] = [:]
+            var result: [MacApp: ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]>] = [:]
             for try await (macAppRef, windowIds) in group {
                 result[macAppRef.value] = windowIds
             }
@@ -334,37 +334,47 @@ final class MacApp: AbstractApp {
         }
     }
 
-    @MainActor private func refreshAndGetAliveWindowIds(frontmostAppBundleId: String?) async throws -> [OpaqueWindowId: WindowLifeStatus] {
+    @MainActor private func refreshAndGetAliveWindowIds(frontmostAppBundleId: String?) async throws -> ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]> {
         if nsApp.isTerminated {
             await destroy()
-            return [:]
+            return .succ([:])
         }
-        guard let thread else { return [:] }
-        var (aliveOrInvisible, fingerprints) = try await thread
-            .runInLoop(.cancellable) { [nsApp, windows, axApp, bgTabsScheduledForPrune] (job) -> ([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint]) in
+        guard let thread else { return .succ([:]) }
+        let refreshed = try await thread
+            .runInLoop(.cancellable) { [nsApp, windows, axApp, bgTabsScheduledForPrune] (job) -> ResOrTimeout<([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint])> in
+                let axWindows: [WindowIdAndAxUiElement]
+                switch axApp.threadGuarded.getIndividual(Ax.windowsAttr) {
+                    case .succ(let it): axWindows = it
+                    case .fail: axWindows = []
+                    case .timeout: return .timeout
+                }
                 var aliveOrInvisible: [UInt32: AxWindow] = windows.threadGuarded.filter { !bgTabsScheduledForPrune.contains($0.key) }
-                var aliveWindowIds: Set<UInt32> = []
                 // Second line of defence against lock screen. See the first line of defence: closedWindowsCache
                 // Second and third lines of defence are technically needed only to avoid potential flickering
                 if frontmostAppBundleId != lockScreenAppBundleId {
                     aliveOrInvisible = try aliveOrInvisible.filter {
                         try job.checkCancellation()
-                        return $0.value.ax.containingNativeWindowId().valueOrNil != nil
+                        return switch $0.value.ax.containingNativeWindowId() {
+                            case .succ, .timeout: true
+                            case .fail: false
+                        }
                     }
                 }
 
-                for (id, window) in axApp.threadGuarded.getIndividual(Ax.windowsAttr).valueOrNil ?? [] {
+                var aliveWindowIds: Set<UInt32> = []
+                for (id, window) in axWindows {
                     try job.checkCancellation()
                     try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, nsApp, job)
                     aliveWindowIds.insert(id)
                 }
 
                 windows.threadGuarded = aliveOrInvisible
-                return (
+                return .succ((
                     aliveOrInvisible.keys.associate(with: { it in !experimentalNativeTabs || aliveWindowIds.contains(it) ? .alive : .invisible }),
                     aliveOrInvisible.mapValues(\.fingerprint),
-                )
+                ))
             }
+        guard case .succ((var aliveOrInvisible, let fingerprints)) = refreshed else { return .timeout }
         bgTabsScheduledForPrune = []
         windowsCount = aliveOrInvisible.count
 
@@ -382,7 +392,7 @@ final class MacApp: AbstractApp {
         windowIdMapping.removeAll { windowId, _ in
             aliveOrInvisibleMap[windowId] == nil && MacWindow.allWindowsMap[windowId] == nil && !isInClosedWindowsCache(windowId)
         }
-        return aliveOrInvisibleMap
+        return .succ(aliveOrInvisibleMap)
     }
 
     private var bgTabsScheduledForPrune: Set<UInt32> = []
