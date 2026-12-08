@@ -115,7 +115,7 @@ final class MacApp: AbstractApp {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
         guard let nativeWindowId = nativeWindowId(of: windowId) else { return }
         _ = withWindowAsync(windowId, .cancellable) { [windows] window, job in
-            guard let closeButton = window.getIndividual(Ax.closeButtonAttr) else { return }
+            guard let closeButton = window.getIndividual(Ax.closeButtonAttr).valueOrNil else { return }
             if AXUIElementPerformAction(closeButton.cast, kAXPressAction as CFString) == .success {
                 windows.threadGuarded.removeValue(forKey: nativeWindowId)
             }
@@ -124,14 +124,14 @@ final class MacApp: AbstractApp {
 
     func getAxSize(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> CGSize? {
         try await withWindow(windowId, cm) { window, job in
-            window.getIndividual(Ax.sizeAttr)
+            window.getIndividual(Ax.sizeAttr).valueOrNil
         }
     }
 
     // todo merge together with detectNewWindows
     func getFocusedWindow(_ cm: CancellationMode) async throws -> Window? {
         let nativeWindowId = try await thread?.runInLoop(cm) { [nsApp, axApp, windows] job in
-            try axApp.threadGuarded.getIndividual(Ax.focusedWindowAttr)
+            try axApp.threadGuarded.getIndividual(Ax.focusedWindowAttr).valueOrNil
                 .flatMap { try windows.threadGuarded.getOrRegisterAxWindow(windowId: $0.windowId, $0.ax.cast, nsApp, job) }?
                 .windowId
         }
@@ -195,7 +195,7 @@ final class MacApp: AbstractApp {
 
     func getAxWindowsCount(_ cm: CancellationMode) async throws -> Int? {
         try await thread?.runInLoop(cm) { [axApp] job in
-            axApp.threadGuarded.getIndividual(Ax.windowsAttr)?.count
+            axApp.threadGuarded.getIndividual(Ax.windowsAttr).valueOrNil?.count
         }
     }
 
@@ -262,27 +262,27 @@ final class MacApp: AbstractApp {
 
     func getAxTitle(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> String? {
         try await withWindow(windowId, cm) { window, job in
-            window.getIndividual(Ax.titleAttr)
+            window.getIndividual(Ax.titleAttr).valueOrNil
         }
     }
 
     func isMacosNativeFullscreen(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> Bool? {
         try await withWindow(windowId, cm) { window, job in
-            window.getIndividual(Ax.isFullscreenAttr)
+            window.getIndividual(Ax.isFullscreenAttr).valueOrNil
         }
     }
 
     func isMacosNativeMinimized(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> Bool? {
         try await withWindow(windowId, cm) { window, job in
-            window.getIndividual(Ax.minimizedAttr)
+            window.getIndividual(Ax.minimizedAttr).valueOrNil
         }
     }
 
     func getMacosWindowNativeState(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> MacosWindowNativeState? {
         try await withWindow(windowId, cm) { window, job in
             let (isFullscreen, isMinimized) = window.getMultiple(Ax.isFullscreenAttr, Ax.minimizedAttr)
-            if isFullscreen == true { return .nativeFullscreen }
-            if isMinimized == true { return .nativeMinimized }
+            if isFullscreen.valueOrNil == true { return .nativeFullscreen }
+            if isMinimized.valueOrNil == true { return .nativeMinimized }
             return .normal
         }
     }
@@ -349,11 +349,11 @@ final class MacApp: AbstractApp {
                 if frontmostAppBundleId != lockScreenAppBundleId {
                     aliveOrInvisible = try aliveOrInvisible.filter {
                         try job.checkCancellation()
-                        return $0.value.ax.containingNativeWindowId() != nil
+                        return $0.value.ax.containingNativeWindowId().valueOrNil != nil
                     }
                 }
 
-                for (id, window) in axApp.threadGuarded.getIndividual(Ax.windowsAttr) ?? [] {
+                for (id, window) in axApp.threadGuarded.getIndividual(Ax.windowsAttr).valueOrNil ?? [] {
                     try job.checkCancellation()
                     try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, nsApp, job)
                     aliveWindowIds.insert(id)
@@ -479,10 +479,10 @@ private final class AxWindow {
             Ax.minimizeButtonAttr,
         )
         let fingerprint = AxNativeTabGroupFingerprint(
-            axSubrole: subrole ?? "",
-            hasCloseButton: closeButton != nil,
-            hasFullscreenButton: fullscreenButton != nil,
-            hasMinimizeButton: minimizeButton != nil,
+            axSubrole: subrole.valueOrNil ?? "",
+            hasCloseButton: closeButton.valueOrNil != nil,
+            hasFullscreenButton: fullscreenButton.valueOrNil != nil,
+            hasMinimizeButton: minimizeButton.valueOrNil != nil,
         )
         return AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
     }
@@ -512,7 +512,7 @@ extension [UInt32: AxWindow] {
 
 private func getAxRect(window: AXUIElement) -> Rect? {
     let (topLeftCorner, size) = window.getMultiple(Ax.topLeftCornerAttr, Ax.sizeAttr)
-    guard let topLeftCorner, let size else { return nil }
+    guard let topLeftCorner = topLeftCorner.valueOrNil, let size = size.valueOrNil else { return nil }
     return Rect(topLeftX: topLeftCorner.x, topLeftY: topLeftCorner.y, width: size.width, height: size.height)
 }
 
@@ -530,7 +530,7 @@ private func setFrame(_ window: AXUIElement, _ topLeft: Point?, _ size: CGSize?,
 // References: https://github.com/koekeishiya/yabai/commit/3fe4c77b001e1a4f613c26f01ea68c0f09327f3a
 //             https://github.com/rxhanson/Rectangle/pull/285
 private func disableAnimations<T>(app: AXUIElement, _ job: RunLoopJob, _ body: () throws -> T) throws -> T {
-    let wasEnabled = app.getIndividual(Ax.enhancedUserInterfaceAttr) == true
+    let wasEnabled = app.getIndividual(Ax.enhancedUserInterfaceAttr).valueOrNil == true
     if wasEnabled {
         app.set(Ax.enhancedUserInterfaceAttr, false)
     }

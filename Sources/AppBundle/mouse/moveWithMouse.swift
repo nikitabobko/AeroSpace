@@ -5,7 +5,7 @@ import Common
 private var moveWithMouseTask: Task<(), any Error>? = nil
 
 func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
-    let nativeWindowId = ax.containingNativeWindowId()
+    let nativeWindowId = ax.containingNativeWindowId().valueOrNil
     let notif = notif as String
     let pid = axTaskLocalAppThreadToken.orDie().pid
     Task.startUnstructured { @MainActor in

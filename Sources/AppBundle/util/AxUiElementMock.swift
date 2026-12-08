@@ -3,8 +3,8 @@ import Common
 
 /// Alternative name: AttrAddressibleStorage
 protocol AxUiElementMock {
-    func getIndividual<Attr: ReadableAttr>(_ attr: Attr) -> Attr.T?
-    func containingNativeWindowId() -> CGWindowID?
+    func getIndividual<Attr: ReadableAttr>(_ attr: Attr) -> AxResult<Attr.T>
+    func containingNativeWindowId() -> AxResult<CGWindowID>
 }
 
 extension AxUiElementMock {

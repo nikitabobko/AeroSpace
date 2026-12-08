@@ -336,41 +336,45 @@ private func windowOrNil(_ any: Any?) -> WindowIdAndAxUiElementMock? {
     let potentialWindow = castToAxUiElementMock(any as AnyObject)
     // Filter out non-window objects (e.g. Finder's desktop)
     return switch potentialWindow.containingNativeWindowId() {
-        case let windowId?: (windowId, potentialWindow)
-        case nil: nil
+        case .succ(let windowId): (windowId, potentialWindow)
+        case .fail, .timeout: nil
     }
 }
 
 extension AXUIElement: AxUiElementMock {
-    func getIndividual<Attr: ReadableAttr>(_ attr: Attr) -> Attr.T? {
+    func getIndividual<Attr: ReadableAttr>(_ attr: Attr) -> AxResult<Attr.T> {
         let state = signposter.beginInterval(#function, "attr: \(attr.key) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
         defer { signposter.endInterval(#function, state) }
         var raw: AnyObject?
-        return unsafe AXUIElementCopyAttributeValue(self, attr.key as CFString, &raw) == .success
-            ? raw.flatMap(attr.getter)
-            : nil
+        return switch unsafe AXUIElementCopyAttributeValue(self, attr.key as CFString, &raw) {
+            case .success: raw.flatMap(attr.getter).map(AxResult.succ) ?? .fail
+            case let error: .init(error)
+        }
     }
 
-    func getMultiple<each Attr: ReadableAttr>(_ attr: repeat each Attr) -> (repeat (each Attr).T?) {
+    func getMultiple<each Attr: ReadableAttr>(_ attr: repeat each Attr) -> (repeat AxResult<(each Attr).T>) {
         var keys: [CFString] = []
         for attr in repeat each attr { keys.append(attr.key as CFString) }
         let state = signposter.beginInterval(#function, "attrs: \(keys) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
         defer { signposter.endInterval(#function, state) }
         var raw: CFArray?
-        let values: [AnyObject] = unsafe AXUIElementCopyMultipleAttributeValues(self, keys as CFArray, [], &raw) == .success
-            ? raw as [AnyObject]? ?? []
-            : []
+        let error = unsafe AXUIElementCopyMultipleAttributeValues(self, keys as CFArray, [], &raw)
+        let values: [AnyObject] = error == .success ? raw as [AnyObject]? ?? [] : []
         let axValueTypeId = AXValueGetTypeID()
         let nullType = CFNullGetTypeID()
         var index = 0
-        func value<A: ReadableAttr>(_ attr: A) -> A.T? {
+        func value<A: ReadableAttr>(_ attr: A) -> AxResult<A.T> {
             defer { index += 1 }
-            guard let value = values.getOrNil(atIndex: index) else { return nil }
+            if error != .success { return .init(error) }
+            guard let value = values.getOrNil(atIndex: index) else { return .fail }
             let type = CFGetTypeID(value)
-            if type == nullType || // For confidence
-                // See AXUIElementCopyMultipleAttributeValues docs
-                type == axValueTypeId && AXValueGetType(value as! AXValue).rawValue == kAXValueAXErrorType { return nil }
-            return attr.getter(value)
+            if type == nullType { return .fail } // For confidence
+            // See AXUIElementCopyMultipleAttributeValues docs
+            if type == axValueTypeId && AXValueGetType(value as! AXValue).rawValue == kAXValueAXErrorType {
+                var attrError: AXError = .failure
+                return unsafe AXValueGetValue(value as! AXValue, .axError, &attrError) ? .init(attrError) : .fail
+            }
+            return attr.getter(value).map(AxResult.succ) ?? .fail
         }
         return (repeat value(each attr))
     }
@@ -383,13 +387,32 @@ extension AXUIElement: AxUiElementMock {
         return AXUIElementSetAttributeValue(self, attr.key as CFString, value) == .success
     }
 
-    func containingNativeWindowId() -> CGWindowID? {
+    func containingNativeWindowId() -> AxResult<CGWindowID> {
         let state = signposter.beginInterval(#function, "axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
         defer { signposter.endInterval(#function, state) }
         var cgWindowId = CGWindowID()
-        return unsafe _AXUIElementGetWindow(self, &cgWindowId) == .success && cgWindowId != kCGNullWindowID
-            ? cgWindowId
-            : nil
+        return switch unsafe _AXUIElementGetWindow(self, &cgWindowId) {
+            case .success: cgWindowId != kCGNullWindowID ? .succ(cgWindowId) : .fail
+            case let error: .init(error)
+        }
+    }
+}
+
+enum AxResult<T> {
+    case succ(T)
+    case fail
+    case timeout
+
+    fileprivate init(_ error: AXError) {
+        // AXUIElementSetMessagingTimeout docs: "If the timeout is exceeded, kAXErrorCannotComplete is returned"
+        self = error == .cannotComplete ? .timeout : .fail
+    }
+
+    var valueOrNil: T? {
+        switch self {
+            case .succ(let value): value
+            case .fail, .timeout: nil
+        }
     }
 }
 

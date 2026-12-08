@@ -40,20 +40,20 @@ extension AxUiElementMock {
         // - macOS native file picker (IntelliJ -> "Open...") (kAXDialogSubrole value)
         //
         // Minimized windows or windows of a hidden app have subrole "AXDialog"
-        if getIndividual(Ax.subroleAttr) != kAXStandardWindowSubrole &&
+        if getIndividual(Ax.subroleAttr).valueOrNil != kAXStandardWindowSubrole &&
             id != .qutebrowser // qutebrowser regular window has AXDialog subrole when decorations are disabled
         {
             return true
         }
         // Firefox: Picture in Picture window doesn't have minimize button.
         // todo. bug: when firefox shows non-native fullscreen, minimize button is disabled for all other non-fullscreen windows
-        if id?.isFirefox == true && getIndividual(Ax.minimizeButtonAttr)?.getIndividual(Ax.enabledAttr) != true {
+        if id?.isFirefox == true && getIndividual(Ax.minimizeButtonAttr).valueOrNil?.getIndividual(Ax.enabledAttr).valueOrNil != true {
             return true
         }
         if id == .photoBooth { return true }
         if id == .ghostty {
-            return getIndividual(Ax.fullscreenButtonAttr)?.getIndividual(Ax.enabledAttr) != true &&
-                getIndividual(Ax.closeButtonAttr)?.getIndividual(Ax.enabledAttr) == true
+            return getIndividual(Ax.fullscreenButtonAttr).valueOrNil?.getIndividual(Ax.enabledAttr).valueOrNil != true &&
+                getIndividual(Ax.closeButtonAttr).valueOrNil?.getIndividual(Ax.enabledAttr).valueOrNil == true
         }
         // Heuristic: float windows without fullscreen button (such windows are not designed to be big)
         // - IntelliJ various dialogs (Rebase..., Edit commit message, Settings, Project structure)
@@ -67,7 +67,7 @@ extension AxUiElementMock {
         // - Kap screen recorder https://github.com/wulkano/Kap
         // - flameshot? https://github.com/nikitabobko/AeroSpace/issues/112
         // - Drata Agent https://github.com/nikitabobko/AeroSpace/issues/134
-        if getIndividual(Ax.fullscreenButtonAttr)?.getIndividual(Ax.enabledAttr) != true &&
+        if getIndividual(Ax.fullscreenButtonAttr).valueOrNil?.getIndividual(Ax.enabledAttr).valueOrNil != true &&
             id != .gimp && // Gimp doesn't show fullscreen button
 
             // "Drag out" a tab out of Chrome window. Technically, it shouldn't be necessary, but
@@ -115,13 +115,13 @@ extension AxUiElementMock {
         // Its position and size are managed by the Ghostty itself
         // https://github.com/nikitabobko/AeroSpace/issues/103
         // https://github.com/ghostty-org/ghostty/discussions/3512
-        if id == .ghostty && getIndividual(Ax.identifierAttr) == "com.mitchellh.ghostty.quickTerminal" {
+        if id == .ghostty && getIndividual(Ax.identifierAttr).valueOrNil == "com.mitchellh.ghostty.quickTerminal" {
             return false
         }
 
-        lazy var fullscreenButton = getIndividual(Ax.fullscreenButtonAttr)
+        lazy var fullscreenButton = getIndividual(Ax.fullscreenButtonAttr).valueOrNil
 
-        if id == .xcode && getIndividual(Ax.identifierAttr) == "open_quickly" {
+        if id == .xcode && getIndividual(Ax.identifierAttr).valueOrNil == "open_quickly" {
             return false
         }
 
@@ -129,14 +129,14 @@ extension AxUiElementMock {
             return false
         }
 
-        if activationPolicy == .accessory && getIndividual(Ax.closeButtonAttr) == nil && id != .steam {
+        if activationPolicy == .accessory && getIndividual(Ax.closeButtonAttr).valueOrNil == nil && id != .steam {
             return false
         }
 
         // Emacs child frames (posframes, corfu completion popups, etc.)
         // These are transient UI elements that should not be managed as windows.
         // https://github.com/nikitabobko/AeroSpace/issues/776
-        if id == .emacs && getIndividual(Ax.subroleAttr) == kAXFloatingWindowSubrole {
+        if id == .emacs && getIndividual(Ax.subroleAttr).valueOrNil == kAXFloatingWindowSubrole {
             return false
         }
 
@@ -157,35 +157,35 @@ extension AxUiElementMock {
         // - telegram image viewer (subrole == kAXFloatingWindowSubrole)
         // - Finder preview (hit space) (subrole == "Quick Look")
         // - Firefox non-native video fullscreen (about:config -> full-screen-api.macos-native-full-screen -> false, subrole == AXUnknown)
-        return getIndividual(Ax.closeButtonAttr) != nil ||
+        return getIndividual(Ax.closeButtonAttr).valueOrNil != nil ||
             fullscreenButton != nil ||
-            getIndividual(Ax.zoomButtonAttr) != nil ||
-            getIndividual(Ax.minimizeButtonAttr) != nil ||
+            getIndividual(Ax.zoomButtonAttr).valueOrNil != nil ||
+            getIndividual(Ax.minimizeButtonAttr).valueOrNil != nil ||
 
-            getIndividual(Ax.isFocused) == true ||  // 3 different ways to detect if the window is focused
-            getIndividual(Ax.isMainAttr) == true ||
-            axApp.getIndividual(Ax.focusedWindowAttr)?.windowId == self.containingNativeWindowId() ||
+            getIndividual(Ax.isFocused).valueOrNil == true ||  // 3 different ways to detect if the window is focused
+            getIndividual(Ax.isMainAttr).valueOrNil == true ||
+            axApp.getIndividual(Ax.focusedWindowAttr).valueOrNil?.windowId == self.containingNativeWindowId().valueOrNil ||
 
-            getIndividual(Ax.subroleAttr) == kAXStandardWindowSubrole
+            getIndividual(Ax.subroleAttr).valueOrNil == kAXStandardWindowSubrole
     }
 
     private func isWindowHeuristicOld(axApp: AxUiElementMock) -> Bool { // 0.18.3 hotfix
-        lazy var subrole = getIndividual(Ax.subroleAttr)
-        lazy var title = getIndividual(Ax.titleAttr) ?? ""
+        lazy var subrole = getIndividual(Ax.subroleAttr).valueOrNil
+        lazy var title = getIndividual(Ax.titleAttr).valueOrNil ?? ""
 
         // Try to filter out incredibly weird popup like AXWindows without any buttons.
         // E.g.
         // - Sonoma (macOS 14) keyboard layout switch
         // - IntelliJ context menu (right mouse click)
         // - Telegram context menu (right mouse click)
-        if getIndividual(Ax.closeButtonAttr) == nil &&
-            getIndividual(Ax.fullscreenButtonAttr) == nil &&
-            getIndividual(Ax.zoomButtonAttr) == nil &&
-            getIndividual(Ax.minimizeButtonAttr) == nil &&
+        if getIndividual(Ax.closeButtonAttr).valueOrNil == nil &&
+            getIndividual(Ax.fullscreenButtonAttr).valueOrNil == nil &&
+            getIndividual(Ax.zoomButtonAttr).valueOrNil == nil &&
+            getIndividual(Ax.minimizeButtonAttr).valueOrNil == nil &&
 
-            getIndividual(Ax.isFocused) == false &&  // Three different ways to detect if the window is not focused
-            getIndividual(Ax.isMainAttr) == false &&
-            axApp.getIndividual(Ax.focusedWindowAttr)?.windowId != containingNativeWindowId() &&
+            getIndividual(Ax.isFocused).valueOrNil == false &&  // Three different ways to detect if the window is not focused
+            getIndividual(Ax.isMainAttr).valueOrNil == false &&
+            axApp.getIndividual(Ax.focusedWindowAttr).valueOrNil?.windowId != containingNativeWindowId().valueOrNil &&
 
             subrole != kAXStandardWindowSubrole &&
             // Share window purple "pill" indicator has "Window" title https://github.com/nikitabobko/AeroSpace/issues/1101
