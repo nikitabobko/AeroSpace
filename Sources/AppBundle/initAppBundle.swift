@@ -12,8 +12,8 @@ var experimentalNativeTabs: Bool { unsafe _experimentalNativeTabs == true }
         unsafe _isUnitTest = false
         initServerArgs()
         await waitForAccessibilityPermission_nonCancellable()
-        // todo: set the global timeout once we get rid of closedWindowsCache
-        // AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
+        // The default is 6 seconds. Change it to 1 second
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 1)
         if isDebug {
             await toggleReleaseServerIfDebug(.off)
             interceptTermination(SIGINT)
