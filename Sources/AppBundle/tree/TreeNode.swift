@@ -81,7 +81,8 @@ open class TreeNode: Equatable, AeroAny {
             switch relation {
                 case .tiling(let newParent):
                     let newParentInhabitedChildren = newParent.inhabitedChildren
-                    self.adaptiveWeight = CGFloat(newParentInhabitedChildren.sumOfDouble { $0.getWeight(newParent.orientation) }).div(newParentInhabitedChildren.count) ?? 1
+                    let siblings = newParentInhabitedChildren.isEmpty ? newParent.children : newParentInhabitedChildren
+                    self.adaptiveWeight = CGFloat(siblings.sumOfDouble { $0.getWeight(newParent.orientation) }).div(siblings.count) ?? 1
                 case .floatingWindow, .macosNativeFullscreenWindow,
                      .rootTilingContainer, .macosNativeMinimizedWindow,
                      .shimContainerRelation, .macosPopupWindow, .macosNativeHiddenAppWindow:

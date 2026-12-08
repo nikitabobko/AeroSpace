@@ -44,8 +44,16 @@ struct TreeNodeTest {
     @Test func testBindWeightAuto_onlyTombstoneSiblings() {
         let root = Workspace.get(byName: name).rootTilingContainer
         TestWindow.new(id: 1, parent: root, adaptiveWeight: 10).lifeStatus = .dead
+        TestWindow.new(id: 2, parent: root, adaptiveWeight: 20).lifeStatus = .invisible
 
-        let window = TestWindow.new(id: 2, parent: root, adaptiveWeight: WEIGHT_AUTO)
+        let window = TestWindow.new(id: 3, parent: root, adaptiveWeight: WEIGHT_AUTO)
+        assertEquals(window.getWeight(root.orientation), 15) // (10 + 20) / 2
+    }
+
+    @Test func testBindWeightAuto_noSiblings() {
+        let root = Workspace.get(byName: name).rootTilingContainer
+
+        let window = TestWindow.new(id: 1, parent: root, adaptiveWeight: WEIGHT_AUTO)
         assertEquals(window.getWeight(root.orientation), 1)
     }
 
