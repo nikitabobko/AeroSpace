@@ -475,6 +475,23 @@ private final class AxWindow {
     }
 
     static func new(windowId: UInt32, _ ax: AXUIElement, _ nsApp: NSRunningApplication, _ job: RunLoopJob) throws -> AxWindow? {
+        let (subrole, closeButton, fullscreenButton, minimizeButton) = ax.getMultiple(
+            Ax.subroleAttr,
+            Ax.closeButtonAttr,
+            Ax.fullscreenButtonAttr,
+            Ax.minimizeButtonAttr,
+        )
+        guard case .succ(let subrole) = subrole.asResOrTimeout,
+              case .succ(let closeButton) = closeButton.asResOrTimeout,
+              case .succ(let fullscreenButton) = fullscreenButton.asResOrTimeout,
+              case .succ(let minimizeButton) = minimizeButton.asResOrTimeout
+        else { return nil }
+        let fingerprint = AxNativeTabGroupFingerprint(
+            axSubrole: subrole ?? "",
+            hasCloseButton: closeButton != nil,
+            hasFullscreenButton: fullscreenButton != nil,
+            hasMinimizeButton: minimizeButton != nil,
+        )
         let handlers: HandlerToNotifKeyMapping = unsafe [
             (refreshObs, [kAXUIElementDestroyedNotification, kAXWindowDeminiaturizedNotification, kAXWindowMiniaturizedNotification]),
             (movedObs, [kAXMovedNotification]),
@@ -482,18 +499,6 @@ private final class AxWindow {
         ]
         let subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
         if subscriptions.isEmpty { return nil }
-        let (subrole, closeButton, fullscreenButton, minimizeButton) = ax.getMultiple(
-            Ax.subroleAttr,
-            Ax.closeButtonAttr,
-            Ax.fullscreenButtonAttr,
-            Ax.minimizeButtonAttr,
-        )
-        let fingerprint = AxNativeTabGroupFingerprint(
-            axSubrole: subrole.valueOrNil ?? "",
-            hasCloseButton: closeButton.valueOrNil != nil,
-            hasFullscreenButton: fullscreenButton.valueOrNil != nil,
-            hasMinimizeButton: minimizeButton.valueOrNil != nil,
-        )
         return AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
     }
 }
