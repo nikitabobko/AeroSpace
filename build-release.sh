@@ -14,6 +14,7 @@ done
 
 source ./versions.sh
 export SWIFTPM_MACOS_MIN_DEPLOYMENT_TARGET=$MACOS_MIN_DEPLOYMENT_TARGET
+export SWIFTPM_WARNINGS_AS_ERRORS=1
 
 #############
 ### BUILD ###
