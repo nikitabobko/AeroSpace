@@ -57,6 +57,13 @@ extension AxUiElementMock {
             return isButtonEnabled(Ax.fullscreenButtonAttr).map { !$0 }
                 .and { isButtonEnabled(Ax.closeButtonAttr) }
         }
+        if id == .rex {
+            return getIndividual(Ax.fullscreenButtonAttr).asResOrTimeout.flatMap { fullscreenButton in
+                guard let fullscreenButton else { return .succ(true) }
+                return fullscreenButton.getIndividual(Ax.enabledAttr).asResOrTimeout.map { $0 != true }
+                    .and { isButtonEnabled(Ax.closeButtonAttr) }
+            }
+        }
         // Heuristic: float windows without fullscreen button (such windows are not designed to be big)
         // - IntelliJ various dialogs (Rebase..., Edit commit message, Settings, Project structure)
         // - Finder copy file dialog
