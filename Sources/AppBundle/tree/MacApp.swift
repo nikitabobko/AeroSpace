@@ -146,6 +146,13 @@ final class MacApp: AbstractApp {
                 .windowId
         }
         guard let nativeWindowId else { return nil }
+        // macOS can focus a newly-frontmost native tab before a refresh pairs it with its tab group
+        if experimentalNativeTabs, opaqueWindowId(of: nativeWindowId).flatMap({ MacWindow.allWindowsMap[$0] }) == nil {
+            guard case .succ(let lifeStatuses) = try await refreshAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, cm),
+                  let windowId = opaqueWindowId(of: nativeWindowId),
+                  lifeStatuses[windowId] != nil
+            else { return nil }
+        }
         return try await MacWindow.getOrRegister(windowId: getOrRegisterOpaqueWindowId(nativeWindowId), macApp: self)
     }
 
@@ -317,7 +324,7 @@ final class MacApp: AbstractApp {
         ) { group in
             @MainActor func refreshTheApp(_ app: MacApp) {
                 group.addTask { @Sendable @MainActor in
-                    return (MainActorRef.init(app), try await app.refreshAndGetAliveWindowIds(frontmostAppBundleId: frontmostAppBundleId))
+                    return (MainActorRef.init(app), try await app.refreshAndGetAliveWindowIds(frontmostAppBundleId: frontmostAppBundleId, .cancellable))
                 }
             }
             // Register new apps
@@ -344,9 +351,12 @@ final class MacApp: AbstractApp {
         }
     }
 
-    @MainActor private func refreshAndGetAliveWindowIds(frontmostAppBundleId: String?) async throws -> ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]> {
+    @MainActor private func refreshAndGetAliveWindowIds(
+        frontmostAppBundleId: String?,
+        _ cm: CancellationMode,
+    ) async throws -> ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]> {
         while let wip = refreshWip {
-            try await wip.await(.cancellable)
+            try await wip.await(cm)
         }
         if nsApp.isTerminated {
             await destroy()
@@ -364,7 +374,7 @@ final class MacApp: AbstractApp {
         let isScreenLocked = frontmostAppBundleId == lockScreenAppBundleId
         let prunedWindowIds = untrackedWindowIds
         let previousTracker = nativeTabs
-        let refreshed: ResOrTimeout<AxRefreshResult> = try await thread.runInLoop(.cancellable) { [nsApp, windows, axApp, tabBars] job in
+        let refreshed: ResOrTimeout<AxRefreshResult> = try await thread.runInLoop(cm) { [nsApp, windows, axApp, tabBars] job in
             try job.checkCancellation()
             let axWindows: [WindowIdAndAxUiElement]
             switch axApp.threadGuarded.getIndividual(Ax.windowsAttr) {
@@ -413,7 +423,7 @@ final class MacApp: AbstractApp {
             tabBars.threadGuarded = localTabBars
             return .succ(result)
         }
-        try checkCancellation(.cancellable)
+        try checkCancellation(cm)
         guard case .succ(let axResult) = refreshed else { return .timeout }
         untrackedWindowIds.subtract(prunedWindowIds)
 
