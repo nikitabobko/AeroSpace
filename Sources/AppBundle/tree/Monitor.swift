@@ -21,6 +21,10 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
     }
 
     @MainActor static var all: [Monitor] { Array(pointToMonitor.values) }
+
+    /// False once a rearrangement dropped this monitor. `pointToMonitor` is its only owner and tree nodes hold their
+    /// parent weakly, so anything bound to a dropped monitor loses its parent when the monitor is released.
+    @MainActor var isLive: Bool { pointToMonitor[info.rect.topLeftCorner] === self }
 }
 
 @MainActor private func rearrangeMonitors() {
@@ -46,7 +50,9 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
                     focusedWorkspace.nodeMonitorInfo?.rect.topLeftCorner == target.info.rect.topLeftCorner)
             if !isOnTarget, target.getWorkspacesContainerOrCreate().setVisibleWorkspace(focusedWorkspace) {
                 // The monitor the focused workspace left must still show a workspace
-                for monitor in pointToMonitor.values {
+                // A nested rearrangement (the screen list keeps changing while a display connects) can drop monitors
+                // of this snapshot; showing a workspace on one would orphan it (fork: 2026-12-10 crash)
+                for monitor in pointToMonitor.values where monitor.isLive {
                     _ = monitor.getWorkspacesContainerOrCreate().getVisibleWorkspaceOrCreate(parent: monitor)
                 }
             }

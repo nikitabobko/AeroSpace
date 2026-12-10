@@ -54,7 +54,11 @@ extension Workspace {
     @MainActor var isVisible: Bool { (parent as? WorkspacesContainer)?.visibleWorkspaceNameOrStale == self.name }
 
     @MainActor var workspaceMonitorInfo: MonitorInfo { // todo revisit this API (rename)
-        return nodeMonitorInfo.orDie() // todo
+        if let info = nodeMonitorInfo { return info }
+        // Safety net (fork: 2026-12-10 crash): a workspace whose monitor was released has no parent any more.
+        // Re-home it instead of crashing the next layout.
+        _ = (forceAssignedMonitorInfo ?? mainMonitorInfo).bindWorkspace(self)
+        return nodeMonitorInfo.orDie()
     }
 
     @MainActor var forceAssignedMonitorInfo: MonitorInfo? {

@@ -170,6 +170,27 @@ struct DisplayReconcileTest {
         assertTrue(Workspace.get(byName: "2").isVisible)
         assertEquals(visibleSnapshot(), visibleBefore)
     }
+
+    // 2026-12-10 crash: `Workspace.workspaceMonitorInfo` died in `layoutWorkspaces` after a display was connected.
+    // A tree node holds its parent weakly and `pointToMonitor` is the only owner of a `Monitor`, so a workspace bound
+    // to a monitor that a rearrangement dropped loses its parent the moment that monitor is released
+    @Test func testWorkspaceIsNeverLeftOnDroppedMonitor() {
+        defer { tearDown() }
+        config.persistentWorkspaces = ["1", "R", "X"]
+        applyClosedTwoMonitors()
+        gcMonitors()
+        do {
+            let dropped = Monitor.all.first { $0.info.rect.topLeftCorner == closedRight().rect.topLeftCorner }.orDie()
+            setTestMonitors([closedLeft()])
+            gcMonitors()
+            // A dropped monitor must refuse workspaces (the root cause)
+            assertFalse(dropped.getWorkspacesContainerOrCreate().bindWorkspace(Workspace.get(byName: "X")))
+            // Any other path that still binds there must not crash the next layout (the safety net)
+            Workspace.get(byName: "X").bind(to: dropped.getWorkspacesContainerOrCreate(), adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        }
+        assertEquals(Workspace.get(byName: "X").workspaceMonitorInfo.rect.topLeftCorner, closedLeft().rect.topLeftCorner)
+        assertTrue(Workspace.all.allSatisfy { $0.nodeMonitorInfo != nil })
+    }
 }
 
 private struct TestMonitor: MonitorInfo {
