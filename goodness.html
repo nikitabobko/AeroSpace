@@ -506,6 +506,7 @@ pre.pygments .tok-vi { color: #19177C } /* Name.Variable.Instance */
 pre.pygments .tok-vm { color: #19177C } /* Name.Variable.Magic */
 pre.pygments .tok-il { color: #666 } /* Literal.Number.Integer.Long */
 </style>
+<link rel="stylesheet" href="./assets/theme.css">
 </head>
 <body class="article toc2 toc-left">
 <div id="header">
@@ -886,10 +887,10 @@ Namely, that any workspace already containing an instance of Safari/Terminal is 
 <span class="tok-s1">    &#39;tell application &quot;Terminal&quot; to tell (do script) to activate&#39; &#39;&#39;&#39;</span>
 
 <span class="tok-w">    </span><span class="tok-c1"># i3 wraps focus by default</span>
-<span class="tok-w">    </span><span class="tok-n">alt-j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w">         </span><span class="tok-s1">&#39;focus --boundaries-action wrap-around-the-workspace left&#39;</span>
-<span class="tok-w">    </span><span class="tok-n">alt-k</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w">         </span><span class="tok-s1">&#39;focus --boundaries-action wrap-around-the-workspace down&#39;</span>
-<span class="tok-w">    </span><span class="tok-n">alt-l</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w">         </span><span class="tok-s1">&#39;focus --boundaries-action wrap-around-the-workspace up&#39;</span>
-<span class="tok-w">    </span><span class="tok-n">alt-semicolon</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;focus --boundaries-action wrap-around-the-workspace right&#39;</span>
+<span class="tok-w">    </span><span class="tok-n">alt-j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w">         </span><span class="tok-s1">&#39;focus --wrap-around left&#39;</span>
+<span class="tok-w">    </span><span class="tok-n">alt-k</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w">         </span><span class="tok-s1">&#39;focus --wrap-around down&#39;</span>
+<span class="tok-w">    </span><span class="tok-n">alt-l</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w">         </span><span class="tok-s1">&#39;focus --wrap-around up&#39;</span>
+<span class="tok-w">    </span><span class="tok-n">alt-semicolon</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;focus --wrap-around right&#39;</span>
 
 <span class="tok-w">    </span><span class="tok-n">alt-shift-j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;move left&#39;</span>
 <span class="tok-w">    </span><span class="tok-n">alt-shift-k</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;move down&#39;</span>
@@ -1179,7 +1180,7 @@ Namely, that any workspace already containing an instance of Safari/Terminal is 
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-07-16 18:01:58 +0200
+Last updated 2026-12-10 17:55:25 +0100
 </div>
 </div>
 <style>

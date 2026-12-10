@@ -506,6 +506,7 @@ pre.pygments .tok-vi { color: #19177C } /* Name.Variable.Instance */
 pre.pygments .tok-vm { color: #19177C } /* Name.Variable.Magic */
 pre.pygments .tok-il { color: #666 } /* Literal.Number.Integer.Long */
 </style>
+<link rel="stylesheet" href="./assets/theme.css">
 </head>
 <body class="article toc2 toc-left">
 <div id="header">
@@ -845,7 +846,7 @@ You can bootstrap your custom config by copying the default config from the app 
 <span class="tok-c1"># A callback that runs every time binding mode changes</span>
 <span class="tok-c1"># See: <a href="https://nikitabobko.github.io/AeroSpace/guide#binding-modes" class="bare">https://nikitabobko.github.io/AeroSpace/guide#binding-modes</a></span>
 <span class="tok-c1"># See: <a href="https://nikitabobko.github.io/AeroSpace/commands#mode" class="bare">https://nikitabobko.github.io/AeroSpace/commands#mode</a></span>
-<span class="tok-n">on-mode-changed</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">[]</span>
+<span class="tok-n">on-mode-changed</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s2">&quot;&quot;</span>
 
 <span class="tok-n">focus-follows-mouse</span><span class="tok-p">.</span><span class="tok-n">enabled</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-kc">false</span>
 
@@ -1219,8 +1220,9 @@ It is recommended to use that version.</p>
 <p>You can override env variables with the following syntax:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="pygments highlight nowrap"><code data-lang="toml"><span></span><span class="tok-k">[exec.env-vars]</span>
-<span class="tok-w">    </span><span class="tok-n">PATH</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;${HOME}/bin:${PATH}&#39;</span></code></pre>
+<pre class="pygments highlight nowrap"><code data-lang="toml"><span></span><span class="tok-n">exec</span><span class="tok-p">.</span><span class="tok-n">env-vars</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-n">PATH</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;${HOME}/bin:${PATH}&#39;</span>
+<span class="tok-p">}</span></code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1235,10 +1237,10 @@ It is recommended to use that version.</p>
 That&#8217;s why unless you override <code>exec</code> section in your config, AeroSpace falls back to the following <code>exec</code> configuration:</p>
 <div class="listingblock">
 <div class="content">
-<pre class="pygments highlight nowrap"><code data-lang="toml"><span></span><span class="tok-k">[exec]</span>
-<span class="tok-w">    </span><span class="tok-n">inherit-env-vars</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-kc">true</span>
-<span class="tok-k">[exec.env-vars]</span>
-<span class="tok-w">    </span><span class="tok-n">PATH</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}&#39;</span></code></pre>
+<pre class="pygments highlight nowrap"><code data-lang="toml"><span></span><span class="tok-n">exec</span><span class="tok-p">.</span><span class="tok-n">inherit-env-vars</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-kc">true</span>
+<span class="tok-n">exec</span><span class="tok-p">.</span><span class="tok-n">env-vars</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-n">PATH</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}&#39;</span>
+<span class="tok-p">}</span></code></pre>
 </div>
 </div>
 </li>
@@ -1400,7 +1402,7 @@ While in a <code>v_accordion</code>, you can navigate the windows using the <cod
 <div class="sect2">
 <h3 id="normalization"><a class="anchor" href="#normalization"></a><a class="link" href="#normalization">3.2. Normalization</a></h3>
 <div class="paragraph">
-<p>By default, AeroSpace does two types of tree normalizations:</p>
+<p>By default, AeroSpace performs two types of tree normalizations:</p>
 </div>
 <div class="olist arabic">
 <ol class="arabic">
@@ -1711,7 +1713,7 @@ I recommend disabling <code>Displays have separate Spaces</code>.</p>
 </div>
 <div class="paragraph">
 <p><code>on-window-detected</code> is an ordered list of callback objects.
-Every object has <code>if</code> (optional) and <code>run</code> (mandatory) keys inside.
+Every object has <code>if</code> and <code>run</code> (both are mandatory) keys inside.
 When a new window is detected:</p>
 </div>
 <div class="olist arabic">
@@ -2051,14 +2053,15 @@ workspaces to always appear on particular monitors</p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="pygments highlight nowrap"><code data-lang="toml"><span></span><span class="tok-k">[workspace-to-monitor-force-assignment]</span>
-<span class="tok-w">    </span><span class="tok-n">1</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-w">                            </span><span class="tok-c1"># Monitor sequence number from left to right. 1-based indexing</span>
-<span class="tok-w">    </span><span class="tok-n">2</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;main&#39;</span><span class="tok-w">                       </span><span class="tok-c1"># Main monitor</span>
-<span class="tok-w">    </span><span class="tok-n">3</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;secondary&#39;</span><span class="tok-w">                  </span><span class="tok-c1"># Non-main monitor in case when there are only two monitors</span>
-<span class="tok-w">    </span><span class="tok-n">4</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;built-in&#39;</span><span class="tok-w">                   </span><span class="tok-c1"># Case insensitive regex substring</span>
-<span class="tok-w">    </span><span class="tok-n">5</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;^built-in retina display$&#39;</span><span class="tok-w">  </span><span class="tok-c1"># Case insensitive regex match</span>
-<span class="tok-w">    </span><span class="tok-n">6</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">[</span><span class="tok-s1">&#39;secondary&#39;</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s1">&#39;dell&#39;</span><span class="tok-p">]</span><span class="tok-w">        </span><span class="tok-c1"># You can specify multiple patterns.</span>
-<span class="tok-w">                                     </span><span class="tok-c1">#   The first matching pattern will be used</span></code></pre>
+<pre class="pygments highlight nowrap"><code data-lang="toml"><span></span><span class="tok-n">workspace-to-monitor-force-assignment</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-n">1</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">,</span><span class="tok-w">                            </span><span class="tok-c1"># Monitor sequence number from left to right. 1-based indexing</span>
+<span class="tok-w">    </span><span class="tok-n">2</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;main&#39;</span><span class="tok-p">,</span><span class="tok-w">                       </span><span class="tok-c1"># Main monitor</span>
+<span class="tok-w">    </span><span class="tok-n">3</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;secondary&#39;</span><span class="tok-p">,</span><span class="tok-w">                  </span><span class="tok-c1"># Non-main monitor in case when there are only two monitors</span>
+<span class="tok-w">    </span><span class="tok-n">4</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;built-in&#39;</span><span class="tok-p">,</span><span class="tok-w">                   </span><span class="tok-c1"># Case insensitive regex substring</span>
+<span class="tok-w">    </span><span class="tok-n">5</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-s1">&#39;^built-in retina display$&#39;</span><span class="tok-p">,</span><span class="tok-w">  </span><span class="tok-c1"># Case insensitive regex match</span>
+<span class="tok-w">    </span><span class="tok-n">6</span><span class="tok-w"> </span><span class="tok-p">=</span><span class="tok-w"> </span><span class="tok-p">[</span><span class="tok-s1">&#39;secondary&#39;</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s1">&#39;dell&#39;</span><span class="tok-p">],</span><span class="tok-w">        </span><span class="tok-c1"># You can specify multiple patterns.</span>
+<span class="tok-w">                                      </span><span class="tok-c1">#   The first matching pattern will be used</span>
+<span class="tok-p">}</span></code></pre>
 </div>
 </div>
 <div class="ulist">
@@ -2325,7 +2328,7 @@ AeroSpace sets this variable when invoking callbacks so that the called commands
 <span class="tok-w">    </span><span class="tok-nt">&quot;exitCode&quot;</span><span class="tok-p">:</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span>
 <span class="tok-w">    </span><span class="tok-nt">&quot;stdout&quot;</span><span class="tok-p">:</span><span class="tok-w"> </span><span class="tok-s2">&quot;1\n2\n3&quot;</span><span class="tok-p">,</span>
 <span class="tok-w">    </span><span class="tok-nt">&quot;stderr&quot;</span><span class="tok-p">:</span><span class="tok-w"> </span><span class="tok-s2">&quot;&quot;</span><span class="tok-p">,</span>
-<span class="tok-w">    </span><span class="tok-nt">&quot;serverVersionAndHash&quot;</span><span class="tok-p">:</span><span class="tok-w"> </span><span class="tok-s2">&quot;0.20.0-Beta 33fa0643&quot;</span>
+<span class="tok-w">    </span><span class="tok-nt">&quot;serverVersionAndHash&quot;</span><span class="tok-p">:</span><span class="tok-w"> </span><span class="tok-s2">&quot;0.20.0-Beta 1ec4234a&quot;</span>
 <span class="tok-p">}</span></code></pre>
 </div>
 </div>
@@ -2469,7 +2472,7 @@ See <a href="./commands#test">the test helper command documentation</a> for more
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-07-16 18:01:58 +0200
+Last updated 2026-12-10 17:55:25 +0100
 </div>
 </div>
 <style>

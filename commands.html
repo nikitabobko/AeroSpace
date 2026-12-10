@@ -506,6 +506,7 @@ pre.pygments .tok-vi { color: #19177C } /* Name.Variable.Instance */
 pre.pygments .tok-vm { color: #19177C } /* Name.Variable.Magic */
 pre.pygments .tok-il { color: #666 } /* Literal.Number.Integer.Long */
 </style>
+<link rel="stylesheet" href="./assets/theme.css">
 </head>
 <body class="article toc2 toc-left">
 <div id="header">
@@ -1343,12 +1344,21 @@ Toggle between the two if not specified</p>
 <div class="paragraph">
 <p>Put the focused window and the nearest node in the specified direction under a common parent container</p>
 </div>
+<div class="paragraph">
+<p>If the nearest node in the specified direction is a window,
+a new container with the opposite orientation is created, and both windows are put into it.</p>
+</div>
+<div class="paragraph">
+<p>If the nearest node in the specified direction is a container, no new container is created.
+Instead, the focused window is moved into that container the same way as <a href="./commands#move">move</a> does it.</p>
+</div>
 <div class="paragraph lead">
 <p><strong>EXAMPLES</strong></p>
 </div>
-<div class="paragraph">
+<div class="olist arabic">
+<ol class="arabic">
+<li>
 <p>Given this layout</p>
-</div>
 <div class="listingblock">
 <div class="content">
 <pre class="nowrap">h_tiles
@@ -1368,6 +1378,35 @@ Toggle between the two if not specified</p>
     ├── window 2 (focused)
     └── window 3</pre>
 </div>
+</div>
+</li>
+<li>
+<p>Given this layout</p>
+<div class="listingblock">
+<div class="content">
+<pre class="nowrap">h_tiles
+├── window 1
+├── window 2 (focused)
+└── v_tiles
+    ├── window 3 (most recently focused in its container)
+    └── window 4</pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>join-with right</code> will result in the following layout</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="nowrap">h_tiles
+├── window 1
+└── v_tiles
+    ├── window 3
+    ├── window 2 (focused)
+    └── window 4</pre>
+</div>
+</div>
+</li>
+</ol>
 </div>
 <div class="admonitionblock note">
 <table>
@@ -1407,7 +1446,8 @@ The flag takes precedence over <code>AEROSPACE_WINDOW_ID</code> and <code>AEROSP
 <div class="content">
 <pre class="nowrap">layout [-h|--help] [--window-id &lt;window-id&gt;|--workspace &lt;workspace&gt;]
        [--root] [--fail-if-noop]
-       (&lt;target-layout&gt;)...</pre>
+       (&lt;target-layout&gt;)...
+layout [-h|--help] --for-next-detected-window (tiling|floating)</pre>
 </div>
 </div>
 <div class="paragraph">
@@ -1441,6 +1481,21 @@ When you use this flag, <code>tiling</code> and <code>floating</code> become inv
 <dd>
 <p>Exit with non-zero exit code if already in the requested layout.
 When you use this flag, the command permits only one <code>&lt;target-layout&gt;</code> argument.</p>
+</dd>
+<dt class="hdlist1">--for-next-detected-window</dt>
+<dd>
+<p>Don&#8217;t change the layout of any currently existing window.
+Instead, schedule the layout change, and apply it to the next window that AeroSpace detects.</p>
+<div class="paragraph">
+<p>The scheduled layout change is applied both before and after the <a href="guide#on-window-detected-callback">on-window-detected callbacks</a> are run,
+so that the callbacks observe the scheduled layout, and so that the scheduled layout wins over the callbacks.
+Running the <code>layout --for-next-detected-window</code> command again replaces the previously scheduled layout change.</p>
+</div>
+<div class="paragraph">
+<p>When you use this flag, the command permits exactly one <code>&lt;target-layout&gt;</code> argument,
+and <code>tiling</code> and <code>floating</code> are its only valid values.
+The flag is incompatible with all the other flags.</p>
+</div>
 </dd>
 </dl>
 </div>
@@ -1494,6 +1549,10 @@ When you use this flag, the command permits only one <code>&lt;target-layout&gt;
 <li>
 <p>Switch to <code>tiles</code> layout. Toggle the layout orientation if already in <code>tiles</code> layout:<br>
 <code>aerospace layout tiles horizontal vertical</code></p>
+</li>
+<li>
+<p>Make the next window that opens floating:<br>
+<code>aerospace layout floating --for-next-detected-window</code></p>
 </li>
 </ul>
 </div>
@@ -1744,7 +1803,7 @@ Incompatible with <code>--count</code></p>
 </dd>
 <dt class="hdlist1">%{monitor-is-main}</dt>
 <dd>
-<p>Boolean. True if the monitor is main.</p>
+<p>Boolean. <code>true</code> if the monitor is main.</p>
 </dd>
 <dt class="hdlist1">%{right-padding}</dt>
 <dd>
@@ -1900,6 +1959,12 @@ Incompatible with <code>--count</code></p>
 <dd>
 <p>Number. Window unique ID</p>
 </dd>
+<dt class="hdlist1">%{window-id-native}</dt>
+<dd>
+<p>Number. macOS native window ID (<code>CGWindowID</code>). Useful for integration with other tools that operate on native window IDs.
+macOS native tabs are separate windows under the hood. AeroSpace treats the whole tab group as a single window with a stable <code>%{window-id}</code>, but <code>%{window-id-native}</code> changes whenever another tab is brought to the front.
+Different apps implement tabs differently. Apps that use native tabs: Finder.app, Terminal.app. Apps that don&#8217;t use native tabs: Safari. Third-party apps usually don&#8217;t use native tabs</p>
+</dd>
 <dt class="hdlist1">%{window-title}</dt>
 <dd>
 <p>String. Window title</p>
@@ -1950,11 +2015,11 @@ Incompatible with <code>--count</code></p>
 </dd>
 <dt class="hdlist1">%{workspace-root-container-layout}</dt>
 <dd>
-<p>String. The layout (<code>v_tiles</code>, <code>h_tiles</code>, <code>v_accordion</code>, <code>h_accordion</code>) of the workspace the window belongs to.</p>
+<p>String. The layout (<code>v_tiles</code>, <code>h_tiles</code>, <code>v_accordion</code>, <code>h_accordion</code>) of the workspace&#8217;s root container</p>
 </dd>
 <dt class="hdlist1">%{monitor-id}</dt>
 <dd>
-<p>1-based Number. Sequential number of the belonging monitor.</p>
+<p>1-based Number. Sequential number of the belonging monitor</p>
 </dd>
 <dt class="hdlist1">%{monitor-appkit-nsscreen-screens-id}</dt>
 <dd>
@@ -2120,7 +2185,7 @@ Incompatible with <code>--count</code></p>
 </dd>
 <dt class="hdlist1">%{monitor-appkit-nsscreen-screens-id}</dt>
 <dd>
-<p>1-based Number. Sequential number of the belonging monitor in <code>NSScreen.screens</code>. Useful for integration with other tools that might be using <code>NSScreen.screens</code> ordering (like sketchybar).</p>
+<p>1-based index of the belonging monitor in <code>NSScreen.screens</code> array. Useful for integration with other tools that might be using <code>NSScreen.screens</code> ordering (like sketchybar).</p>
 </dd>
 <dt class="hdlist1">%{monitor-name}</dt>
 <dd>
@@ -3116,11 +3181,11 @@ test [-h|--help] &lt;lhs&gt; ~= &lt;rhs&gt;</pre>
 <dl>
 <dt class="hdlist1"><code>&lt;lhs&gt; = &lt;rhs&gt;</code></dt>
 <dd>
-<p>Tests that <code>&lt;lhs&gt;</code> equals to <code>&lt;rhs&gt;</code></p>
+<p>Tests that <code>&lt;lhs&gt;</code> equals to <code>&lt;rhs&gt;</code>.</p>
 </dd>
 <dt class="hdlist1"><code>&lt;lhs&gt; ~= &lt;rhs&gt;</code></dt>
 <dd>
-<p>Tests that <code>&lt;lhs&gt;</code> contains case insensitive <code>&lt;rhs&gt;</code> regex. The command fails if <code>&lt;lhs&gt;</code> is not a string</p>
+<p>Tests that <code>&lt;lhs&gt;</code> contains case insensitive <code>&lt;rhs&gt;</code> regex. The command fails if <code>&lt;lhs&gt;</code> is not of type string.</p>
 </dd>
 </dl>
 </div>
@@ -3158,6 +3223,12 @@ The way the expression is interpreted depends on the type of <code>&lt;lhs&gt;</
 <dt class="hdlist1">%{window-id}</dt>
 <dd>
 <p>Number. Window unique ID</p>
+</dd>
+<dt class="hdlist1">%{window-id-native}</dt>
+<dd>
+<p>Number. macOS native window ID (<code>CGWindowID</code>). Useful for integration with other tools that operate on native window IDs.
+macOS native tabs are separate windows under the hood. AeroSpace treats the whole tab group as a single window with a stable <code>%{window-id}</code>, but <code>%{window-id-native}</code> changes whenever another tab is brought to the front.
+Different apps implement tabs differently. Apps that use native tabs: Finder.app, Terminal.app. Apps that don&#8217;t use native tabs: Safari. Third-party apps usually don&#8217;t use native tabs</p>
 </dd>
 <dt class="hdlist1">%{window-title}</dt>
 <dd>
@@ -3209,11 +3280,11 @@ The way the expression is interpreted depends on the type of <code>&lt;lhs&gt;</
 </dd>
 <dt class="hdlist1">%{workspace-root-container-layout}</dt>
 <dd>
-<p>String. The layout (<code>v_tiles</code>, <code>h_tiles</code>, <code>v_accordion</code>, <code>h_accordion</code>) of the workspace the window belongs to.</p>
+<p>String. The layout (<code>v_tiles</code>, <code>h_tiles</code>, <code>v_accordion</code>, <code>h_accordion</code>) of the workspace&#8217;s root container</p>
 </dd>
 <dt class="hdlist1">%{monitor-id}</dt>
 <dd>
-<p>1-based Number. Sequential number of the belonging monitor.</p>
+<p>1-based Number. Sequential number of the belonging monitor</p>
 </dd>
 <dt class="hdlist1">%{monitor-appkit-nsscreen-screens-id}</dt>
 <dd>
@@ -3568,7 +3639,7 @@ Incompatible with <code>--stdin</code></p>
 <p>Switch between the focused workspace and previously focused workspace back and forth</p>
 </div>
 <div class="paragraph">
-<p>Unlike <code>focus-back-and-forth</code>, <code>workspace-back-and-forth</code> always succeeds.
+<p>Unlike <code>focus-back-and-forth</code>, <code>workspace-back-and-forth</code> almost always succeeds.
 Because unlike windows, workspaces can not be "closed".
 Workspaces are name-addressable objects.
 They are created and destroyed on the fly.</p>
@@ -3581,7 +3652,7 @@ They are created and destroyed on the fly.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-07-16 18:01:58 +0200
+Last updated 2026-12-10 17:55:25 +0100
 </div>
 </div>
 <style>
