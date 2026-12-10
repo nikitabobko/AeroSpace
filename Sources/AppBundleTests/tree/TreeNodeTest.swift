@@ -133,4 +133,26 @@ struct TreeNodeTest {
         workspace.normalizeContainers()
         #expect(workspace.rootTilingContainer.children.singleOrNil() is TestWindow)
     }
+
+    @Test func testMostRecentWindowRecursive_skipsEmptyFloatingContainer() {
+        let workspace = Workspace.get(byName: name)
+        var window2: Window!
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            window2 = TestWindow.new(id: 2, parent: $0)
+            TestWindow.new(id: 3, parent: $0)
+        }
+        window2.markAsMostRecentChild()
+        TestWindow.new(id: 4, parent: workspace.floatingWindowsContainer).unbindFromParent()
+
+        assertEquals(workspace.mostRecentWindowRecursive, window2)
+    }
+
+    @Test func testMostRecentWindowRecursive_skipsEmptyRootTilingContainer() {
+        let workspace = Workspace.get(byName: name)
+        let floating = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        TestWindow.new(id: 2, parent: workspace.rootTilingContainer).unbindFromParent()
+
+        assertEquals(workspace.mostRecentWindowRecursive, floating)
+    }
 }
