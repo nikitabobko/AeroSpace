@@ -26,9 +26,11 @@ struct FrozenWorkspace: Sendable {
     let rootTilingNode: FrozenContainer
     let floatingWindows: [FrozenWindow]
     let macosUnconventionalWindows: [FrozenWindow]
+    let mostRecentWindowId: OpaqueWindowId?
 
     @MainActor init(_ workspace: Workspace) {
         name = workspace.name
+        mostRecentWindowId = workspace.mostRecentWindowRecursive?.windowId
         rootTilingNode = FrozenContainer(workspace.rootTilingContainer)
         floatingWindows = workspace.floatingWindows.map(FrozenWindow.init)
         macosUnconventionalWindows =
@@ -79,6 +81,11 @@ struct FrozenWorkspace: Sendable {
             for window in (potentialOrphans - workspace.rootTilingContainer.allLeafWindowsRecursive) {
                 _ = try await window.relayoutWindow(on: workspace, .cancellable, forceTile: true)
             }
+            if let mostRecentWindow = frozenWorkspace.mostRecentWindowId.flatMap({ MacWindow.get(byId: $0) }),
+               mostRecentWindow.nodeWorkspace == workspace
+            {
+                mostRecentWindow.markAsMostRecentChild()
+            }
         }
 
         _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
@@ -98,6 +105,11 @@ private func restoreTreeRecursive(frozenContainer: FrozenContainer, parent: NonL
         frozenContainer.layout,
         index: index,
     )
+    defer {
+        for index in frozenContainer.childIndicesInMruOrder.reversed() {
+            container.children.getOrNil(atIndex: index)?.markAsMostRecentChild()
+        }
+    }
 
     for (index, child) in frozenContainer.children.enumerated() {
         switch child {
