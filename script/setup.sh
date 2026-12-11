@@ -61,6 +61,7 @@ if /bin/test -z "${NUKE_PATH:-}"; then
     add-optional-dep-to-bin brew # install-from-sources.sh
     add-optional-dep-to-bin bundle # build-docs.sh
     add-optional-dep-to-bin bundler # build-docs.sh
+    add-optional-dep-to-bin gpg # script/publish-site.sh (Authentication via gpg)
     add-optional-dep-to-bin git
     add-swift-to-bin
     add-optional-dep-to-bin swiftly
