@@ -148,6 +148,31 @@ func refreshObs(_: AXObserver, _: AXUIElement, notif: CFString, _: UnsafeMutable
     }
 }
 
+@MainActor private var lastTabButtonRefresh: ContinuousClock.Instant? = nil
+@MainActor private var isTabButtonRefreshScheduled = false
+
+func nativeTabButtonObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableRawPointer?) {
+    if ax.getIndividual(Ax.subroleAttr).valueOrNil != NSAccessibility.Subrole.tabButtonSubrole.rawValue { return }
+    let notif = notif as String
+    Task.startUnstructured { @MainActor in
+        if !TrayMenuModel.shared.isEnabled { return }
+        await scheduleThrottledRefreshSession(.ax(notif))
+    }
+}
+
+@MainActor
+private func scheduleThrottledRefreshSession(_ event: RefreshSessionEvent) async {
+    if isTabButtonRefreshScheduled { return }
+    isTabButtonRefreshScheduled = true
+    defer { isTabButtonRefreshScheduled = false }
+    if let next = lastTabButtonRefresh?.advanced(by: .milliseconds(500)), ContinuousClock.now < next {
+        try? await Task.sleep(until: next, clock: .continuous)
+    }
+    if !TrayMenuModel.shared.isEnabled { return }
+    lastTabButtonRefresh = .now
+    scheduleCancellableCompleteRefreshSession(event)
+}
+
 enum OptimalHideCorner {
     case bottomLeftCorner, bottomRightCorner
 }

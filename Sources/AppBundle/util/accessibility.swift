@@ -205,6 +205,14 @@ enum Ax {
         getter: { $0 as? String },
         setter: { $0 as CFTypeRef },
     )
+    static let childrenAttr = ReadableAttrImpl<[any AxUiElementMock]>(
+        key: kAXChildrenAttribute,
+        getter: { ($0 as? [AnyObject])?.map(castToAxUiElementMock) ?? [] },
+    )
+    static let tabsAttr = ReadableAttrImpl<[any AxUiElementMock]>(
+        key: kAXTabsAttribute,
+        getter: { ($0 as? [AnyObject])?.map(castToAxUiElementMock) ?? [] },
+    )
     static let identifierAttr = ReadableAttrImpl<String>(
         key: kAXIdentifierAttribute,
         getter: { $0 as? String },
@@ -320,6 +328,7 @@ private func castToAxUiElementMock(_ a: AnyObject) -> AxUiElementMock {
                 ] as AnyObject)
             }
         }
+        if let json = a as? Json, case .dict(let dict) = json { return castToAxUiElementMock(dict as AnyObject) }
         if let dict = a as? [String: Json] { // Convert from _SwiftDeferredNSDictionary<String, Json>
             return dict as? AxUiElementMock ?? dieT("Cannot cast \(type(of: a)) to AxUiElementMock")
         }
