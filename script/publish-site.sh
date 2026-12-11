@@ -2,6 +2,8 @@
 cd "$(dirname "$0")/.."
 source ./script/setup.sh
 
+./build-docs.sh --release
+
 rm -rf .tmp-published-site
 mkdir .tmp-published-site && cd .tmp-published-site
 
