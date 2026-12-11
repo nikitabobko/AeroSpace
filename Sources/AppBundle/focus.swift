@@ -128,6 +128,7 @@ extension Workspace {
     if frozenFocus != _lastKnownFocus {
         _prevFocus = _lastKnownFocus
         hasFocusChanged = true
+        onFocusChangedUpdateWindowMru(frozenFocus.windowId)
     }
     if frozenFocus.workspaceName != _lastKnownFocus.workspaceName {
         _prevFocusedWorkspaceName = _lastKnownFocus.workspaceName
