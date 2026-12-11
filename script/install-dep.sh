@@ -94,11 +94,11 @@ fi
 
 if test $all == 1 || test $swiftformat == 1; then
     # https://github.com/nicklockwood/SwiftFormat/releases
-    swiftformat_version=0.64.4
+    swiftformat_version=0.64.8
     lazy-download-zip-and-link-bin \
         swiftformat \
         https://github.com/nicklockwood/SwiftFormat/releases/download/$swiftformat_version/swiftformat.artifactbundle.zip \
-        'c2ba19f5f70a1aba089f836ada7960268ec9a68671d61059fec1a565afb50836  .deps/swiftformat/dist/zip.zip' \
+        'f1facdc9efbeb9cad2af7e91836178ca9854f909e86347385b263cd85ab44c3b  .deps/swiftformat/dist/zip.zip' \
         swiftformat.artifactbundle/swiftformat-$swiftformat_version-macos/bin/swiftformat
 fi
 
