@@ -30,13 +30,14 @@ final class MacApp: AbstractApp {
 
     private init(
         _ nsApp: NSRunningApplication,
+        _ pid: pid_t,
         _ axApp: AXUIElement,
         _ axSubscriptions: [AxSubscription],
         _ thread: Thread,
     ) {
         self.nsApp = nsApp
         self.axApp = .init(axApp)
-        self.pid = nsApp.processIdentifier
+        self.pid = pid
         self.rawAppBundleId = nsApp.bundleIdentifier
         self.appId = nsApp.bundleIdentifier.flatMap { KnownBundleId.init(rawValue: $0) }
         assert(!axSubscriptions.isEmpty)
@@ -48,7 +49,9 @@ final class MacApp: AbstractApp {
         // Don't perceive any of the lock screen windows as real windows
         // Otherwise, false positive ax notifications might trigger that lead to gcWindows
         if nsApp.bundleIdentifier == lockScreenAppBundleId { return nil }
-        let pid = nsApp.processIdentifier
+        // Launch Services may report -1 for an app it lost track of (see resolvedPid)
+        if nsApp.processIdentifier <= 0, let existing = allAppsMap.values.first(where: { $0.nsApp == nsApp }) { return existing }
+        guard let pid = nsApp.resolvedPid else { return nil }
         // AX requests crash if you send them to yourself
         if pid == myPid { return nil }
 
@@ -63,14 +66,14 @@ final class MacApp: AbstractApp {
 
         let thread = Thread {
             $axTaskLocalAppThreadToken.withValue(AxAppThreadToken(pid: pid, idForDebug: nsApp.idForDebug)) {
-                let axApp = AXUIElementCreateApplication(nsApp.processIdentifier)
+                let axApp = AXUIElementCreateApplication(pid)
                 let handlers: HandlerToNotifKeyMapping = unsafe [
                     (refreshObs, [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification] + (experimentalNativeTabs ? [kAXMainWindowChangedNotification] : [])),
                 ]
                 let job = RunLoopJob(.cancellable)
-                let subscriptions = (try? unsafe AxSubscription.bulkSubscribe(nsApp, axApp, job, handlers)) ?? []
+                let subscriptions = (try? unsafe AxSubscription.bulkSubscribe(pid, axApp, job, handlers)) ?? []
                 let isGood = !subscriptions.isEmpty
-                let app = isGood ? MacApp(nsApp, axApp, subscriptions, Thread.current) : nil
+                let app = isGood ? MacApp(nsApp, pid, axApp, subscriptions, Thread.current) : nil
 
                 let appAxSubscriptionsThreadGuarded = app?.appAxSubscriptions
                 let windowsThreadGuarded = app?.windows
@@ -130,9 +133,9 @@ final class MacApp: AbstractApp {
 
     // todo merge together with detectNewWindows
     func getFocusedWindow(_ cm: CancellationMode) async throws -> Window? {
-        let nativeWindowId = try await thread?.runInLoop(cm) { [nsApp, axApp, windows] job in
+        let nativeWindowId = try await thread?.runInLoop(cm) { [pid, axApp, windows] job in
             try axApp.threadGuarded.getIndividual(Ax.focusedWindowAttr).valueOrNil
-                .flatMap { try windows.threadGuarded.getOrRegisterAxWindow(windowId: $0.windowId, $0.ax.cast, nsApp, job) }?
+                .flatMap { try windows.threadGuarded.getOrRegisterAxWindow(windowId: $0.windowId, $0.ax.cast, pid, job) }?
                 .windowId
         }
         guard let nativeWindowId else { return nil }
@@ -341,7 +344,7 @@ final class MacApp: AbstractApp {
         }
         guard let thread else { return .succ([:]) }
         let refreshed = try await thread
-            .runInLoop(.cancellable) { [nsApp, windows, axApp, bgTabsScheduledForPrune] (job) -> ResOrTimeout<([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint])> in
+            .runInLoop(.cancellable) { [pid, windows, axApp, bgTabsScheduledForPrune] (job) -> ResOrTimeout<([UInt32: WindowLifeStatus], [UInt32: AxNativeTabGroupFingerprint])> in
                 let axWindows: [WindowIdAndAxUiElement]
                 switch axApp.threadGuarded.getIndividual(Ax.windowsAttr) {
                     case .succ(let it): axWindows = it
@@ -364,7 +367,7 @@ final class MacApp: AbstractApp {
                 var aliveWindowIds: Set<UInt32> = []
                 for (id, window) in axWindows {
                     try job.checkCancellation()
-                    try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, nsApp, job)
+                    try aliveOrInvisible.getOrRegisterAxWindow(windowId: id, window, pid, job)
                     aliveWindowIds.insert(id)
                 }
 
@@ -474,7 +477,7 @@ private final class AxWindow {
         self.axSubscriptions = axSubscriptions
     }
 
-    static func new(windowId: UInt32, _ ax: AXUIElement, _ nsApp: NSRunningApplication, _ job: RunLoopJob) throws -> AxWindow? {
+    static func new(windowId: UInt32, _ ax: AXUIElement, _ pid: pid_t, _ job: RunLoopJob) throws -> AxWindow? {
         let (subrole, closeButton, fullscreenButton, minimizeButton) = ax.getMultiple(
             Ax.subroleAttr,
             Ax.closeButtonAttr,
@@ -497,7 +500,7 @@ private final class AxWindow {
             (movedObs, [kAXMovedNotification]),
             (resizedObs, [kAXResizedNotification]),
         ]
-        let subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
+        let subscriptions = try unsafe AxSubscription.bulkSubscribe(pid, ax, job, handlers)
         if subscriptions.isEmpty { return nil }
         return AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
     }
@@ -507,7 +510,7 @@ extension [UInt32: AxWindow] {
     @discardableResult fileprivate mutating func getOrRegisterAxWindow(
         windowId id: UInt32,
         _ axWindow: AXUIElement,
-        _ nsApp: NSRunningApplication,
+        _ pid: pid_t,
         _ job: RunLoopJob,
     ) throws -> AxWindow? {
         if let existing = self[id] { return existing }
@@ -516,7 +519,7 @@ extension [UInt32: AxWindow] {
         // https://github.com/nikitabobko/AeroSpace/issues/1001
         if isLeftMouseButtonDown { return nil }
 
-        if let window = try AxWindow.new(windowId: id, axWindow, nsApp, job) {
+        if let window = try AxWindow.new(windowId: id, axWindow, pid, job) {
             self[id] = window
             return window
         } else {
