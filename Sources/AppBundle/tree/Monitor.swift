@@ -23,8 +23,8 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
     @MainActor static var all: [Monitor] { Array(pointToMonitor.values) }
 }
 
-@MainActor private func rearrangeMonitors() {
-    var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+@MainActor private func rearrangeMonitors(_ currentMonitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
+    var newMonitorPoints = currentMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
     var oldPointToMonitor = pointToMonitor
     pointToMonitor = [:]
@@ -112,8 +112,25 @@ extension MonitorInfo {
     }
 }
 
-@MainActor func gcMonitors() {
-    if pointToMonitor.count != globalUnsortedMonitorInfos.count {
-        rearrangeMonitors()
+/// Monitors are keyed by the top left corner of their rect. When the display is replaced by another one with the same origin
+/// (e.g. a virtual display switched to another resolution, or a Dock/menu bar change of ``MonitorInfo/visibleRect``),
+/// neither the key nor the monitors count changes. Compare the geometry as well, otherwise ``Monitor/info`` stays stale
+@MainActor func gcMonitors(_ currentMonitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
+    let isUpToDate = pointToMonitor.count == currentMonitorInfos.count &&
+        currentMonitorInfos.allSatisfy { pointToMonitor[$0.rect.topLeftCorner]?.info.hasSameGeometry(as: $0) == true }
+    if !isUpToDate {
+        rearrangeMonitors(currentMonitorInfos)
+    }
+}
+
+extension MonitorInfo {
+    fileprivate func hasSameGeometry(as other: MonitorInfo) -> Bool {
+        name == other.name && rect.hasSameGeometry(as: other.rect) && visibleRect.hasSameGeometry(as: other.visibleRect)
+    }
+}
+
+extension Rect {
+    fileprivate func hasSameGeometry(as other: Rect) -> Bool {
+        topLeftX == other.topLeftX && topLeftY == other.topLeftY && width == other.width && height == other.height
     }
 }
