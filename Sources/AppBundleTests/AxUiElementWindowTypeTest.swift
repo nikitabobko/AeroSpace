@@ -39,21 +39,21 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
 }
 
 extension [String: Json]: AxUiElementMock {
-    public func getIndividual<Attr>(_ attr: Attr) -> AxResult<Attr.T> where Attr: ReadableAttr {
+    public func getIndividual<Attr>(_ attr: Attr) -> ResOrTimeout<Attr.T?> where Attr: ReadableAttr {
         guard let value = self[attr.key] else {
-            return isSynthetic ? dieT("\(self) doesn't contain \(attr.key)") : .fail
+            return isSynthetic ? dieT("\(self) doesn't contain \(attr.key)") : .res(nil)
         }
         if let value = value.rawValue {
-            return .succ(attr.getter(value as AnyObject)
+            return .res(attr.getter(value as AnyObject)
                 ?? dieT("Value \(value) (of type \(Swift.type(of: value))) isn't convertible to \(attr.key)"))
         } else {
-            return .fail
+            return .res(nil)
         }
     }
 
     private var isSynthetic: Bool { self[kAXAeroSynthetic] != nil }
 
-    public func containingNativeWindowId() -> AxResult<CGWindowID> { .succ(_containingNativeWindowId()) }
+    public func containingNativeWindowId() -> ResOrTimeout<CGWindowID?> { .res(_containingNativeWindowId()) }
 
     private func _containingNativeWindowId() -> CGWindowID {
         let windowId = self["Aero.windowId_native"]?.asInt64OrNil ?? dieT()

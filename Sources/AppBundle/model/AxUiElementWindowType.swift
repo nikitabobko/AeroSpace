@@ -25,11 +25,11 @@ extension AxUiElementMock {
         // Note: a lot of windows don't have title on startup. So please don't rely on the title
 
         if id == ._1password && windowLevel != .normalWindow {
-            return .succ(true)
+            return .res(true)
         }
 
         if id == .iphonesimulator {
-            return .succ(true)
+            return .res(true)
         }
 
         // Don't tile:
@@ -40,27 +40,27 @@ extension AxUiElementMock {
         // - macOS native file picker (IntelliJ -> "Open...") (kAXDialogSubrole value)
         //
         // Minimized windows or windows of a hidden app have subrole "AXDialog"
-        guard case .succ(let subrole) = getIndividual(Ax.subroleAttr).asResOrTimeout else { return .timeout }
+        guard case .res(let subrole) = getIndividual(Ax.subroleAttr) else { return .timeout }
         if subrole != kAXStandardWindowSubrole &&
             id != .qutebrowser // qutebrowser regular window has AXDialog subrole when decorations are disabled
         {
-            return .succ(true)
+            return .res(true)
         }
         // Firefox: Picture in Picture window doesn't have minimize button.
         // todo. bug: when firefox shows non-native fullscreen, minimize button is disabled for all other non-fullscreen windows
         if id?.isFirefox == true {
-            guard case .succ(let isMinimizeButtonEnabled) = isButtonEnabled(Ax.minimizeButtonAttr) else { return .timeout }
-            if !isMinimizeButtonEnabled { return .succ(true) }
+            guard case .res(let isMinimizeButtonEnabled) = isButtonEnabled(Ax.minimizeButtonAttr) else { return .timeout }
+            if !isMinimizeButtonEnabled { return .res(true) }
         }
-        if id == .photoBooth { return .succ(true) }
+        if id == .photoBooth { return .res(true) }
         if id == .ghostty {
             return isButtonEnabled(Ax.fullscreenButtonAttr).map { !$0 }
                 .and { isButtonEnabled(Ax.closeButtonAttr) }
         }
         if id == .rex {
-            return getIndividual(Ax.fullscreenButtonAttr).asResOrTimeout.flatMap { fullscreenButton in
-                guard let fullscreenButton else { return .succ(true) }
-                return fullscreenButton.getIndividual(Ax.enabledAttr).asResOrTimeout.map { $0 != true }
+            return getIndividual(Ax.fullscreenButtonAttr).flatMap { fullscreenButton in
+                guard let fullscreenButton else { return .res(true) }
+                return fullscreenButton.getIndividual(Ax.enabledAttr).map { $0 != true }
                     .and { isButtonEnabled(Ax.closeButtonAttr) }
             }
         }
@@ -76,7 +76,7 @@ extension AxUiElementMock {
         // - Kap screen recorder https://github.com/wulkano/Kap
         // - flameshot? https://github.com/nikitabobko/AeroSpace/issues/112
         // - Drata Agent https://github.com/nikitabobko/AeroSpace/issues/134
-        guard case .succ(let isFullscreenButtonEnabled) = isButtonEnabled(Ax.fullscreenButtonAttr) else { return .timeout }
+        guard case .res(let isFullscreenButtonEnabled) = isButtonEnabled(Ax.fullscreenButtonAttr) else { return .timeout }
         if !isFullscreenButtonEnabled &&
             id != .gimp && // Gimp doesn't show fullscreen button
 
@@ -98,14 +98,14 @@ extension AxUiElementMock {
             id?.isVscode != true && // "window.nativeFullScreen": false
             id != .steam
         {
-            return .succ(true)
+            return .res(true)
         }
-        return .succ(false)
+        return .res(false)
     }
 
     private func isButtonEnabled(_ buttonAttr: Ax.ReadableAttrImpl<any AxUiElementMock>) -> ResOrTimeout<Bool> {
-        getIndividual(buttonAttr).asResOrTimeout.flatMap { button in
-            button?.getIndividual(Ax.enabledAttr).asResOrTimeout.map { $0 == true } ?? .succ(false)
+        getIndividual(buttonAttr).flatMap { button in
+            button?.getIndividual(Ax.enabledAttr).map { $0 == true } ?? .res(false)
         }
     }
 
@@ -124,7 +124,7 @@ extension AxUiElementMock {
             // todo: Slowly roll out windowLevel for applications for which we have the appropriate dumps
             (id == .slack || id == .chrome || id?.isFirefox == true || id == .braveBrowser || id == .screenstudio || id == .cleanshotx || id == .iterm2 || id == .outlook || id == .codex || id == .wisprFlow || id == .finder)
         {
-            return .succ(false)
+            return .res(false)
         }
 
         // Just don't do anything with "Ghostty Quick Terminal" windows.
@@ -132,33 +132,33 @@ extension AxUiElementMock {
         // https://github.com/nikitabobko/AeroSpace/issues/103
         // https://github.com/ghostty-org/ghostty/discussions/3512
         if id == .ghostty {
-            guard case .succ(let identifier) = getIndividual(Ax.identifierAttr).asResOrTimeout else { return .timeout }
-            if identifier == "com.mitchellh.ghostty.quickTerminal" { return .succ(false) }
+            guard case .res(let identifier) = getIndividual(Ax.identifierAttr) else { return .timeout }
+            if identifier == "com.mitchellh.ghostty.quickTerminal" { return .res(false) }
         }
 
         lazy var fullscreenButton = getIndividual(Ax.fullscreenButtonAttr)
 
         if id == .xcode {
-            guard case .succ(let identifier) = getIndividual(Ax.identifierAttr).asResOrTimeout else { return .timeout }
-            if identifier == "open_quickly" { return .succ(false) }
+            guard case .res(let identifier) = getIndividual(Ax.identifierAttr) else { return .timeout }
+            if identifier == "open_quickly" { return .res(false) }
         }
 
         if id == .iterm2 {
-            guard case .succ(let button) = fullscreenButton.asResOrTimeout else { return .timeout }
-            if button == nil { return .succ(false) }
+            guard case .res(let button) = fullscreenButton else { return .timeout }
+            if button == nil { return .res(false) }
         }
 
         if activationPolicy == .accessory {
-            guard case .succ(let closeButton) = getIndividual(Ax.closeButtonAttr).asResOrTimeout else { return .timeout }
-            if closeButton == nil && id != .steam { return .succ(false) }
+            guard case .res(let closeButton) = getIndividual(Ax.closeButtonAttr) else { return .timeout }
+            if closeButton == nil && id != .steam { return .res(false) }
         }
 
         // Emacs child frames (posframes, corfu completion popups, etc.)
         // These are transient UI elements that should not be managed as windows.
         // https://github.com/nikitabobko/AeroSpace/issues/776
         if id == .emacs {
-            guard case .succ(let subrole) = getIndividual(Ax.subroleAttr).asResOrTimeout else { return .timeout }
-            if subrole == kAXFloatingWindowSubrole { return .succ(false) }
+            guard case .res(let subrole) = getIndividual(Ax.subroleAttr) else { return .timeout }
+            if subrole == kAXFloatingWindowSubrole { return .res(false) }
         }
 
         if id?.isFirefox != true {
@@ -178,21 +178,21 @@ extension AxUiElementMock {
         // - telegram image viewer (subrole == kAXFloatingWindowSubrole)
         // - Finder preview (hit space) (subrole == "Quick Look")
         // - Firefox non-native video fullscreen (about:config -> full-screen-api.macos-native-full-screen -> false, subrole == AXUnknown)
-        return getIndividual(Ax.closeButtonAttr).asResOrTimeout.map { $0 != nil }
-            .or { fullscreenButton.asResOrTimeout.map { $0 != nil } }
-            .or { getIndividual(Ax.zoomButtonAttr).asResOrTimeout.map { $0 != nil } }
-            .or { getIndividual(Ax.minimizeButtonAttr).asResOrTimeout.map { $0 != nil } }
+        return getIndividual(Ax.closeButtonAttr).map { $0 != nil }
+            .or { fullscreenButton.map { $0 != nil } }
+            .or { getIndividual(Ax.zoomButtonAttr).map { $0 != nil } }
+            .or { getIndividual(Ax.minimizeButtonAttr).map { $0 != nil } }
 
-            .or { getIndividual(Ax.isFocused).asResOrTimeout.map { $0 == true } } // 3 different ways to detect if the window is focused
-            .or { getIndividual(Ax.isMainAttr).asResOrTimeout.map { $0 == true } }
+            .or { getIndividual(Ax.isFocused).map { $0 == true } } // 3 different ways to detect if the window is focused
+            .or { getIndividual(Ax.isMainAttr).map { $0 == true } }
             .or { isFocusedWindowOfApp(axApp) }
 
-            .or { getIndividual(Ax.subroleAttr).asResOrTimeout.map { $0 == kAXStandardWindowSubrole } }
+            .or { getIndividual(Ax.subroleAttr).map { $0 == kAXStandardWindowSubrole } }
     }
 
     private func isFocusedWindowOfApp(_ axApp: AxUiElementMock) -> ResOrTimeout<Bool> {
-        axApp.getIndividual(Ax.focusedWindowAttr).asResOrTimeout.flatMap { focusedWindow in
-            containingNativeWindowId().asResOrTimeout.map { focusedWindow?.windowId == $0 }
+        axApp.getIndividual(Ax.focusedWindowAttr).flatMap { focusedWindow in
+            containingNativeWindowId().map { focusedWindow?.windowId == $0 }
         }
     }
 
@@ -204,23 +204,23 @@ extension AxUiElementMock {
         // - Sonoma (macOS 14) keyboard layout switch
         // - IntelliJ context menu (right mouse click)
         // - Telegram context menu (right mouse click)
-        let isWeirdPopup = getIndividual(Ax.closeButtonAttr).asResOrTimeout.map { $0 == nil }
-            .and { getIndividual(Ax.fullscreenButtonAttr).asResOrTimeout.map { $0 == nil } }
-            .and { getIndividual(Ax.zoomButtonAttr).asResOrTimeout.map { $0 == nil } }
-            .and { getIndividual(Ax.minimizeButtonAttr).asResOrTimeout.map { $0 == nil } }
+        let isWeirdPopup = getIndividual(Ax.closeButtonAttr).map { $0 == nil }
+            .and { getIndividual(Ax.fullscreenButtonAttr).map { $0 == nil } }
+            .and { getIndividual(Ax.zoomButtonAttr).map { $0 == nil } }
+            .and { getIndividual(Ax.minimizeButtonAttr).map { $0 == nil } }
 
-            .and { getIndividual(Ax.isFocused).asResOrTimeout.map { $0 == false } } // Three different ways to detect if the window is not focused
-            .and { getIndividual(Ax.isMainAttr).asResOrTimeout.map { $0 == false } }
+            .and { getIndividual(Ax.isFocused).map { $0 == false } } // Three different ways to detect if the window is not focused
+            .and { getIndividual(Ax.isMainAttr).map { $0 == false } }
             .and { isFocusedWindowOfApp(axApp).map { !$0 } }
 
-            .and { subrole.asResOrTimeout.map { $0 != kAXStandardWindowSubrole } }
+            .and { subrole.map { $0 != kAXStandardWindowSubrole } }
             // Share window purple "pill" indicator has "Window" title https://github.com/nikitabobko/AeroSpace/issues/1101
-            .and { getIndividual(Ax.titleAttr).asResOrTimeout.map { ($0 ?? "").isEmpty || $0 == "Window" } } // Maybe it doesn't work in non-English locale
-        guard case .succ(let isWeirdPopup) = isWeirdPopup else { return .timeout }
+            .and { getIndividual(Ax.titleAttr).map { ($0 ?? "").isEmpty || $0 == "Window" } } // Maybe it doesn't work in non-English locale
+        guard case .res(let isWeirdPopup) = isWeirdPopup else { return .timeout }
         if isWeirdPopup {
-            return .succ(false)
+            return .res(false)
         }
-        return subrole.asResOrTimeout.map {
+        return subrole.map {
             $0 == kAXStandardWindowSubrole ||
                 $0 == kAXDialogSubrole || // macOS native file picker ("Open..." menu) (kAXDialogSubrole value)
                 $0 == kAXFloatingWindowSubrole // telegram image viewer
@@ -236,7 +236,7 @@ extension AxUiElementMock {
         isWindowHeuristic(axApp: axApp, id, activationPolicy, windowLevel).flatMap { isWindow in
             isWindow
                 ? isDialogHeuristic(id, windowLevel).map { $0 ? .dialog : .window }
-                : .succ(.popup)
+                : .res(.popup)
         }
     }
 }
