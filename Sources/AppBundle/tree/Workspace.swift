@@ -53,8 +53,7 @@ final class Workspace: TreeNode, NonLeafTreeNodeObject, Hashable, Comparable {
     }
 
     @MainActor static func forceAssignWorkspaces() {
-        for wsName in config.workspaceToMonitorForceAssignment.keys {
-            let ws = Workspace.get(byName: wsName)
+        for ws in workspaceNameToWorkspace.values {
             check(ws.forceAssignedMonitorInfo?.bindWorkspace(ws) != false)
         }
     }
