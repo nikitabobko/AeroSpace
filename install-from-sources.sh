@@ -17,7 +17,6 @@ fi
 PATH="$PATH:$(brew --prefix)/bin"
 export PATH
 
-brew list aerospace-dev-user/aerospace-dev-tap/aerospace-dev > /dev/null 2>&1 && brew uninstall aerospace-dev-user/aerospace-dev-tap/aerospace-dev # Compatibility. Drop after a while
 brew list nikitabobko/local-tap/aerospace-dev > /dev/null 2>&1 && brew uninstall nikitabobko/local-tap/aerospace-dev
 brew list aerospace > /dev/null 2>&1 && brew uninstall aerospace
 which brew-install-path > /dev/null 2>&1 || brew install nikitabobko/tap/brew-install-path
@@ -26,5 +25,3 @@ which brew-install-path > /dev/null 2>&1 || brew install nikitabobko/tap/brew-in
 # Maybe there is a better way, I don't know
 rm -rf /tmp/aerospace-from-sources-brew-cache
 HOMEBREW_CACHE=/tmp/aerospace-from-sources-brew-cache brew install-path ./.release/aerospace-dev.rb
-
-rm -rf "$(brew --prefix)/Library/Taps/aerospace-dev-user" # Compatibility. Drop after a while
