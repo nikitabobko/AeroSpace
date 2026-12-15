@@ -30,4 +30,25 @@ struct WorkspaceTest {
         updateTrayText()
         #expect(mainMonitorInfo.visibleWorkspace === globalFocus.workspace)
     }
+
+    // Asking a stale MonitorInfo (from an outdated display configuration snapshot) for its
+    // visibleWorkspace must degrade to the closest currently attached monitor instead of
+    // crashing with unbounded recursion
+    @Test func testVisibleWorkspace_staleMonitor_degradesToClosestSeatedMonitor() {
+        let staleMonitors = [
+            newTestMonitorInfo(rect: Rect(topLeftX: 2000, topLeftY: 0, width: 1920, height: 1080), isMain: false),
+            newTestMonitorInfo(rect: Rect(topLeftX: -1920, topLeftY: 0, width: 1920, height: 1080), isMain: false),
+            newTestMonitorInfo(rect: Rect(topLeftX: 0, topLeftY: -1080, width: 1920, height: 1080), isMain: false),
+            newTestMonitorInfo(rect: Rect(topLeftX: 1, topLeftY: 1, width: 1920, height: 1080), isMain: true),
+        ]
+        let seatedWorkspace = mainMonitorInfo.visibleWorkspace
+        for staleMonitor in staleMonitors {
+            assertEquals(staleMonitor.visibleWorkspace, seatedWorkspace)
+            // Repeated lookups are stable, and the stale monitor is never seated as a new monitor
+            assertEquals(staleMonitor.visibleWorkspace, seatedWorkspace)
+            assertEquals(Monitor.all.count, 1)
+        }
+        // The real monitor must be unaffected
+        assertEquals(mainMonitorInfo.visibleWorkspace, globalFocus.workspace)
+    }
 }
