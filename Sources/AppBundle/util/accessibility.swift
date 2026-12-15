@@ -4,21 +4,65 @@ import PrivateApi
 
 @MainActor
 func waitForAccessibilityPermission_nonCancellable() async {
-    let options = [axTrustedCheckOptionPrompt: true]
+    let promptOptions = axTrustedCheckOptions(prompt: true)
+    let pollOptions = axTrustedCheckOptions(prompt: false)
     while true {
-        let status = TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt
-            ? AXIsProcessTrustedWithOptions(options as CFDictionary)
-            : AXIsProcessTrusted()
-        if status {
+        let prompt = TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt
+        if AXIsProcessTrustedWithOptions(prompt ? promptOptions : pollOptions) {
             TrayMenuModel.shared.axPermissionStatus = .granted
             break
         }
-        if TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt {
+        if prompt {
             await resetAccessibility() // Because macOS doesn't reset it for us when the app signature changes...
+            if #available(macOS 27.3, *) { // macOS 27.3 doesn't show the prompt itself anymore...
+                showAccessibilityPermissionPrompt()
+            }
         }
         TrayMenuModel.shared.axPermissionStatus = .waiting
-        try? await Task.sleep(for: .seconds(1))
+        let poll = Task.startUnstructured { try? await Task.sleep(for: .seconds(1)) }
+        TrayMenuModel.shared.axPermissionStatusPoll = poll
+        await poll.value
     }
+}
+
+@available(macOS 27.3, *)
+@MainActor
+private func showAccessibilityPermissionPrompt() {
+    let alert = NSAlert()
+    alert.messageText = "\(aeroSpaceAppName) needs macOS permission to move windows."
+    alert.informativeText = """
+        Please add \(aeroSpaceAppName.singleQuoted) to the list in 'System & App Protection Override'.
+
+        NOTE: \(aeroSpaceAppName) will effectively be able to control the computer on your behalf. macOS will rightfully scream at you that it's a powerful permission.
+
+        \(aeroSpaceAppName) doesn't read your personal data. \(aeroSpaceAppName) doesn't even have access to the internet. But it's up to you to decide whether you trust \(aeroSpaceAppName).
+        """
+    alert.addButton(withTitle: "Open 'System Settings'")
+    alert.addButton(withTitle: "Close")
+    NSApp.activate()
+    if alert.runModal() == .alertFirstButtonReturn,
+       let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+    {
+        NSWorkspace.shared.open(url)
+    }
+}
+
+private func axTrustedCheckOptions(prompt: Bool) -> CFDictionary {
+    var options: [String: Any] = [axTrustedCheckOptionPrompt: prompt]
+    if #available(macOS 27.3, *) {
+        // #macos27 Resolve the 27.3 constants at runtime for builds made with older SDKs
+        func constant(_ name: String) -> String? {
+            guard let bundle = CFBundleGetBundleWithIdentifier("com.apple.ApplicationServices" as CFString) else { return nil }
+            guard let address = unsafe CFBundleGetDataPointerForName(bundle, name as CFString) else { return nil }
+            return unsafe address.load(as: CFString.self) as String
+        }
+        if let key = constant("kAXTrustedCheckOptionTargetBundleIdentifier"),
+           let value = constant("kAXTrustedCheckTargetAllApplications")
+        {
+            options[key] = value
+        }
+    }
+    return options as CFDictionary
 }
 
 private func resetAccessibility() async {
