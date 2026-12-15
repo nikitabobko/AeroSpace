@@ -403,13 +403,13 @@ extension AXUIElement: AxUiElementMock {
         }
     }
 
-    func getMultiple<each Attr: ReadableAttr>(_ attr: repeat each Attr) -> (repeat ResOrTimeout<(each Attr).T?>) {
+    func getMultiple<each Attr: ReadableAttr>(_ attr: repeat each Attr, stopOnError: Bool) -> (repeat ResOrTimeout<(each Attr).T?>) {
         var keys: [CFString] = []
         for attr in repeat each attr { keys.append(attr.key as CFString) }
         let state = signposter.beginInterval(#function, "attrs: \(keys) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
         defer { signposter.endInterval(#function, state) }
         var raw: CFArray?
-        let error = unsafe AXUIElementCopyMultipleAttributeValues(self, keys as CFArray, [], &raw)
+        let error = unsafe AXUIElementCopyMultipleAttributeValues(self, keys as CFArray, stopOnError ? .stopOnError : [], &raw)
         let values: [AnyObject] = error == .success ? raw as [AnyObject]? ?? [] : []
         let axValueTypeId = AXValueGetTypeID()
         let nullType = CFNullGetTypeID()

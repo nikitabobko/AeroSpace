@@ -280,7 +280,7 @@ final class MacApp: AbstractApp {
 
     func getMacosWindowNativeState(_ windowId: OpaqueWindowId, _ cm: CancellationMode) async throws -> MacosWindowNativeState? {
         try await withWindow(windowId, cm) { window, job in
-            let (isFullscreen, isMinimized) = window.getMultiple(Ax.isFullscreenAttr, Ax.minimizedAttr)
+            let (isFullscreen, isMinimized) = window.getMultiple(Ax.isFullscreenAttr, Ax.minimizedAttr, stopOnError: false)
             if isFullscreen.valueOrNil() == true { return .nativeFullscreen }
             if isMinimized.valueOrNil() == true { return .nativeMinimized }
             return .normal
@@ -479,6 +479,7 @@ private final class AxWindow {
             Ax.closeButtonAttr,
             Ax.fullscreenButtonAttr,
             Ax.minimizeButtonAttr,
+            stopOnError: false,
         )
         guard case .res(let subrole) = subrole,
               case .res(let closeButton) = closeButton,
@@ -525,7 +526,7 @@ extension [UInt32: AxWindow] {
 }
 
 private func getAxRect(window: AXUIElement) -> Rect? {
-    let (topLeftCorner, size) = window.getMultiple(Ax.topLeftCornerAttr, Ax.sizeAttr)
+    let (topLeftCorner, size) = window.getMultiple(Ax.topLeftCornerAttr, Ax.sizeAttr, stopOnError: true)
     guard let topLeftCorner = topLeftCorner.valueOrNil(), let size = size.valueOrNil() else { return nil }
     return Rect(topLeftX: topLeftCorner.x, topLeftY: topLeftCorner.y, width: size.width, height: size.height)
 }
