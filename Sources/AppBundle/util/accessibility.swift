@@ -14,15 +14,22 @@ func waitForAccessibilityPermission_nonCancellable() async {
             break
         }
         if TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt {
-            resetAccessibility() // Because macOS doesn't reset it for us when the app signature changes...
+            await resetAccessibility() // Because macOS doesn't reset it for us when the app signature changes...
         }
         TrayMenuModel.shared.axPermissionStatus = .waiting
         try? await Task.sleep(for: .seconds(1))
     }
 }
 
-private func resetAccessibility() {
-    _ = try? Process.run(URL(filePath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", aeroSpaceAppId])
+private func resetAccessibility() async {
+    await withCheckedContinuation { cont in
+        let th = Thread {
+            let proc = try? Process.run(URL(filePath: "/usr/bin/tccutil"), arguments: ["reset", "Accessibility", aeroSpaceAppId])
+            proc?.waitUntilExit()
+            cont.resume()
+        }
+        th.start()
+    }
 }
 
 protocol ReadableAttr: Sendable {
