@@ -7,6 +7,14 @@ import Common
 /// becomes nil, etc.) which tricks AeroSpace into thinking that all windows were closed.
 /// That's why every time a window dies AeroSpace caches the "entire world" (unless window is already presented in the cache)
 /// so that once the screen is unlocked, AeroSpace could restore windows to where they were
+///
+/// macOS reuses window ids. When a window dies and its id is reused for a new window, it's not a lock screen.
+/// The lock screen makes all windows disappear, while id reuse after ordinary closes leaves other cached windows alive.
+/// That's why the cache is restored only if all cached windows died since the world was cached.
+/// Limitations: if all cached windows die for another reason (the user closes every window one by one, the last app
+/// quits) and macOS then reuses one of the ids, it's indistinguishable from the lock screen and the cache is restored.
+/// If some cached window survives the lock screen (e.g. its app times out during the refresh), the cache is not
+/// restored
 @MainActor private var closedWindowsCache = FrozenWorld(monitors: [], windowIds: [])
 
 struct FrozenMonitor: Sendable {
@@ -39,16 +47,22 @@ struct FrozenWorkspace: Sendable {
     }
 }
 
-@MainActor func cacheClosedWindowIfNeeded() {
-    let allWs = Workspace.all
-    let allWindowIds = allWs.flatMap { collectAllWindowIdsRecursive($0) }.toSet()
-    if allWindowIds.isSubset(of: closedWindowsCache.windowIds) {
-        return // already cached
+/// Takes the snapshot of the world (unless it's already cached) and records the window death.
+/// `skipSnapshot` only skips taking the snapshot, the death is always recorded
+@MainActor func cacheClosedWindowIfNeeded(_ closedWindowId: OpaqueWindowId, skipSnapshot: Bool) {
+    if !skipSnapshot {
+        let allWs = Workspace.all
+        let allWindowIds = allWs.flatMap { collectAllWindowIdsRecursive($0) }.toSet()
+        if !allWindowIds.isSubset(of: closedWindowsCache.windowIds) { // not cached yet
+            closedWindowsCache = FrozenWorld(
+                monitors: Monitor.all.map(FrozenMonitor.init),
+                windowIds: allWindowIds,
+            )
+        }
     }
-    closedWindowsCache = FrozenWorld(
-        monitors: Monitor.all.map(FrozenMonitor.init),
-        windowIds: allWindowIds,
-    )
+    if closedWindowsCache.windowIds.contains(closedWindowId) { // Popups aren't cached
+        closedWindowsCache.closedWindowIds.insert(closedWindowId)
+    }
 }
 
 @MainActor func isInClosedWindowsCache(_ windowId: OpaqueWindowId) -> Bool {
@@ -57,6 +71,12 @@ struct FrozenWorkspace: Sendable {
 
 @MainActor func restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: Window) async throws -> Bool {
     if !isInClosedWindowsCache(newlyDetectedWindow.windowId) {
+        return false
+    }
+    if closedWindowsCache.closedWindowIds != closedWindowsCache.windowIds {
+        // Not a lock screen, because some of the cached windows didn't die. macOS reused the id of a closed window
+        // for a new window. The cache is stale because it contains the reused id
+        resetClosedWindowsCache()
         return false
     }
     let monitors = globalUnsortedMonitorInfos

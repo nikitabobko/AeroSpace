@@ -85,13 +85,14 @@ final class MacWindow: Window {
     }
 
     // skipClosedWindowsCache is an optimization when it's definitely not necessary to cache closed window.
-    //                        If you are unsure, it's better to pass `false`
+    //                        It only skips taking the snapshot of the world, the window death is still recorded in
+    //                        the closedWindowsCache. If you are unsure, it's better to pass `false`
     @MainActor
     func garbageCollect(skipClosedWindowsCache: Bool) {
         if MacWindow.allWindowsMap.removeValue(forKey: windowId) == nil {
             return
         }
-        if !skipClosedWindowsCache { cacheClosedWindowIfNeeded() }
+        cacheClosedWindowIfNeeded(windowId, skipSnapshot: skipClosedWindowsCache)
         let parent = unbindFromParent().parent
         let deadWindowWorkspace = parent.nodeWorkspace
         let focus = globalFocus
