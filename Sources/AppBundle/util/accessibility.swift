@@ -4,16 +4,15 @@ import PrivateApi
 
 @MainActor
 func waitForAccessibilityPermission_nonCancellable() async {
-    let options = [axTrustedCheckOptionPrompt: true]
+    let promptOptions = axTrustedCheckOptions(prompt: true)
+    let pollOptions = axTrustedCheckOptions(prompt: false)
     while true {
-        let status = TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt
-            ? AXIsProcessTrustedWithOptions(options as CFDictionary)
-            : AXIsProcessTrusted()
-        if status {
+        let prompt = TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt
+        if AXIsProcessTrustedWithOptions(prompt ? promptOptions : pollOptions) {
             TrayMenuModel.shared.axPermissionStatus = .granted
             break
         }
-        if TrayMenuModel.shared.axPermissionStatus == .waitingWithPrompt {
+        if #unavailable(macOS 27.3), prompt {
             resetAccessibility() // Because macOS doesn't reset it for us when the app signature changes...
         }
         TrayMenuModel.shared.axPermissionStatus = .waiting
