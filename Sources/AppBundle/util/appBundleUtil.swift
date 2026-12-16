@@ -6,7 +6,7 @@ import os
 let signposter = OSSignposter(subsystem: aeroSpaceAppId, category: .pointsOfInterest)
 
 let myPid = NSRunningApplication.current.processIdentifier
-let lockScreenAppBundleId = "com.apple.loginwindow"
+let lockScreenAppBundleId = "com.apple.loginwindow" // #lockscreen
 
 func interceptTermination(_ _signal: Int32) {
     signal(_signal, { (signal: Int32) in
