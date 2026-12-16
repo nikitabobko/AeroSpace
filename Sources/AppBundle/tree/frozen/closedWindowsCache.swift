@@ -1,6 +1,7 @@
 import AppKit
 import Common
 
+/// #lockscreen
 /// First line of defence against lock screen
 ///
 /// When you lock the screen, all accessibility API becomes unobservable (all attributes become empty, window id
