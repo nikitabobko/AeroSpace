@@ -6,6 +6,19 @@ import Testing
 struct TreeNodeTest {
     init() { setUpWorkspacesForTests() }
 
+    @Test func testWindowsToRestoreOnTerminationSkipsMacosPopups() {
+        let workspace = Workspace.getOrCreate(byName: name)
+        let popup = TestWindow.new(id: 1, parent: macosPopupWindowsContainer)
+        defer { popup.unbindFromParent() }
+        let tiled = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        let floating = TestWindow.new(id: 3, parent: workspace.floatingWindowsContainer)
+        let unbound = TestWindow.new(id: 4, parent: workspace.rootTilingContainer)
+        unbound.unbindFromParent()
+
+        let windows = windowsToRestoreOnTermination([popup, tiled, floating, unbound])
+        #expect(windows == [tiled, floating, unbound])
+    }
+
     @Test func testChildParentCyclicReferenceMemoryLeak() {
         let workspace = Workspace.getOrCreate(byName: name) // Don't cache root node
         let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
