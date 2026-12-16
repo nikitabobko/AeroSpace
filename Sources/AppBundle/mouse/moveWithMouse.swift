@@ -10,6 +10,7 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
     let pid = axTaskLocalAppThreadToken.orDie().pid
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
+        BorderWindowManager.shared.scheduleFastSync()
         guard let nativeWindowId,
               let window = Window.get(byNativeId: nativeWindowId, pid: pid),
               try await isManipulatedWithMouse(window)
