@@ -102,7 +102,7 @@ final class SessionPersistence {
         guard restored || complete else { return false }
         let present = Set(windows.compactMap { identify($0) })
         for workspace in layout.monitors.flatMap(\.workspaces) {
-            for id in workspace.windowIDs {
+            for id in workspace.windowIds {
                 if let entry = layout.windows[id], !present.contains(entry.identity) {
                     late[entry.identity] = (workspace.name, entry)
                 }
