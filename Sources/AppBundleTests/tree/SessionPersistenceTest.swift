@@ -166,26 +166,39 @@ struct SessionPersistenceTest {
         #expect(await SessionWriter.read(file) == complete)
     }
 
-    @Test func testRestoreWaitsForUnlock() async {
+    @Test(arguments: [true, false])
+    func testRestoreWaitsForUnlock(scanComplete: Bool) async throws {
         defer { cleanUp() }
         let store = session()
         store.didStart()
         store.didScanWindows(complete: true)
         store.quit()
+
         @MainActor final class Screen { var locked = true }
         let screen = Screen()
         let next = SessionPersistence(file: file, identify: identify, isLocked: { screen.locked })
         await next.prepare()
         #expect(!next.restoreAtStartup([]))
         next.didStart()
+
         screen.locked = false
+        next.didScanWindows(complete: false)
+        #expect(!next.restoreAtStartup([]))
+        #expect(next.isRestoring)
+
         let window = TestApp.shared.windows[0]
         window.bindAsFloatingWindow(to: Workspace.get(byName: "2"))
-        next.didScanWindows(complete: true)
-        #expect(next.canRetry)
-        #expect(next.restoreAtStartup([window]))
+        next.didScanWindows(complete: scanComplete)
+
+        try #require(next.canRetry)
+        try #require(next.restoreAtStartup([window]))
         #expect(window.nodeWorkspace?.name == "1")
+
+        window.bindAsFloatingWindow(to: Workspace.get(byName: "3"))
+        next.didScanWindows(complete: true)
         #expect(!next.canRetry)
+        #expect(!next.restoreAtStartup([window]))
+        #expect(window.nodeWorkspace?.name == "3")
         next.quit()
     }
 

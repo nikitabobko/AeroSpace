@@ -58,7 +58,7 @@ final class SessionPersistence {
     private var late = [SessionIdentity: (workspace: String, entry: SessionLayout.Entry)]()
     private var acceptLateUntil: ContinuousClock.Instant?
     var isRestoring: Bool { pending != nil }
-    var canRetry: Bool { started && pending != nil && complete }
+    var canRetry: Bool { started && isRestoring }
     private var timer: Task<Void, Never>?
     private var interval = 0
     private var started = false
