@@ -42,13 +42,14 @@ final class MacWindow: Window {
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)
-        if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
-            if SessionPersistence.shared.recognizes(window) || SessionPersistence.shared.restoreLateWindow(window) {
-                broadcastWindowDetected(window)
-            } else {
-                await runOnWindowDetected(ifConventional: window)
-            }
+        if try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) { return window }
+
+        if SessionPersistence.shared.handleDetectedWindow(window) {
+            broadcastWindowDetected(window)
+        } else {
+            await runOnWindowDetected(ifConventional: window)
         }
+
         return window
     }
 

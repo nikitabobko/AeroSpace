@@ -19,7 +19,9 @@ import Foundation
         _ = await reloadConfig_nonCancellable()
         unsafe _experimentalNativeTabs = config.experimentalNativeTabs
 
-        let persistedWorld = await prepareStartupLayout(loadPersistedWorld(), session: .shared)
+        let session = SessionPersistence.shared
+        let persistedWorld = await prepareStartupLayout(loadPersistedWorld(), session: session)
+
         startUnixSocketServer()
         GlobalObserver.initObserver()
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces
@@ -38,12 +40,12 @@ import Foundation
         try await runLightSession(.startup, .forceRun) {
             if let persistedWorld {
                 try await persistedWorld.restore()
-            } else if !SessionPersistence.shared.isRestoring || !SessionPersistence.shared.restoreAtStartup(MacWindow.allWindows) {
+            } else if !session.isRestoring || !session.restoreAtStartup(MacWindow.allWindows) {
                 smartLayoutAtStartup()
             }
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
-        SessionPersistence.shared.didStart()
+        session.didStart()
     }
 }
 
