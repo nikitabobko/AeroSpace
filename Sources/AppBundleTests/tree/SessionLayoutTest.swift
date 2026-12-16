@@ -100,6 +100,50 @@ struct SessionLayoutTest {
         #expect(startup.mostRecentWindowRecursive?.windowId == 4)
     }
 
+    @Test(arguments: [true, false])
+    func testNewWindowGroupsSurviveRestore(hasSavedTile: Bool) throws {
+        TestWindow.new(id: 1, parent: Workspace.get(byName: "1").rootTilingContainer)
+        let previous = Workspace.get(byName: "2").rootTilingContainer
+        previous.layout = .accordion
+        TestWindow.new(id: 2, parent: previous)
+        let saved = try roundTrip()
+
+        let root = Workspace.get(byName: "2").rootTilingContainer
+        let stack = TilingContainer(parent: root, adaptiveWeight: 1, .v, .accordion, index: INDEX_BIND_LAST)
+        TestWindow.new(id: 3, parent: stack)
+        TestWindow.new(id: 4, parent: stack)
+        TestWindow.new(id: 1, parent: root)
+        if hasSavedTile { TestWindow.new(id: 2, parent: root) }
+
+        try #require(saved.restore(TestApp.shared.windows, identify: identify))
+
+        let group = LayoutDescription.v_accordion([.window(3), .window(4)])
+        let expected: LayoutDescription = hasSavedTile ? .h_accordion([.window(2), group]) : .h_tiles([group])
+        assertEquals(root.layoutDescription, expected)
+        #expect(stack.parent === root)
+    }
+
+    @Test func testInvisibleStackDoesNotTakeWidthFromVisibleTiles() throws {
+        let root = Workspace.get(byName: "1").rootTilingContainer
+        TestWindow.new(id: 1, parent: root, adaptiveWeight: 1200)
+        TestWindow.new(id: 2, parent: root, adaptiveWeight: 400)
+        let stack = TilingContainer(parent: root, adaptiveWeight: 1600, .v, .accordion, index: INDEX_BIND_LAST)
+        TestWindow.new(id: 3, parent: stack)
+        TestWindow.new(id: 4, parent: stack)
+        let saved = try roundTrip()
+
+        let startup = globalFocus.workspace.rootTilingContainer
+        let left = TestWindow.new(id: 1, parent: startup)
+        let right = TestWindow.new(id: 2, parent: startup)
+        TestWindow.new(id: 3, parent: startup).lifeStatus = .invisible
+        TestWindow.new(id: 4, parent: startup).lifeStatus = .invisible
+
+        try #require(saved.restore(TestApp.shared.windows, identify: identify))
+
+        #expect(left.hWeight == 1440)
+        #expect(right.hWeight == 480)
+    }
+
     @Test func testReusedIDsAndPopupsAreSkippedEvenWhenAnotherWindowMatches() throws {
         let original = Workspace.get(byName: "1").rootTilingContainer
         for id: OpaqueWindowId in [1, 2, 3, 4, 5, 6] {

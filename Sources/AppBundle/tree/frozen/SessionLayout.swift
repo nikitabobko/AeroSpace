@@ -98,12 +98,12 @@ struct SessionLayout: Codable, Equatable, Sendable {
             nativeParents[id] = window.windowParentCases?.kind
             window.unbindFromParent()
         }
-        var tiled = matches
         for monitor in monitors {
             let screen = monitor.resolve(in: screens)
             for saved in monitor.workspaces {
                 let workspace = Workspace.get(byName: saved.name)
                 _ = screen?.bindWorkspace(workspace) // respects workspace-to-monitor-force-assignment
+                var tiled = [OpaqueWindowId: Window]()
                 for id in saved.windowIDs {
                     guard let window = matches[id], let entry = windows[id] else { continue }
                     switch nativeParents[id] {
@@ -119,18 +119,11 @@ struct SessionLayout: Codable, Equatable, Sendable {
                         default:
                             window.isFullscreen = entry.fullscreen
                             window.noOuterGapsInFullscreen = entry.noOuterGaps
-                            continue
+                            tiled[id] = window
                     }
-                    tiled[id] = nil
                 }
-                let root = workspace.rootTilingContainer
-                let additional = root.allLeafWindowsRecursive + saved.macosUnconventionalWindows.compactMap { tiled[$0.id] }
-                for child in root.children { child.unbindFromParent() }
-                saved.rootTilingNode.populate(root, using: tiled)
-                for window in additional {
-                    window.bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
-                }
-                root.fitSessionWeights()
+
+                saved.restoreTiling(in: workspace, windows: tiled)
                 if let id = saved.mostRecentWindowId, let recent = matches[id], recent.nodeWorkspace === workspace {
                     recent.markAsMostRecentChild()
                 }
@@ -157,6 +150,26 @@ extension FrozenMonitor {
 extension FrozenWorkspace {
     var windowIDs: [OpaqueWindowId] {
         rootTilingNode.windowIDs + (floatingWindows + macosUnconventionalWindows).map(\.id)
+    }
+
+    @MainActor
+    fileprivate func restoreTiling(in workspace: Workspace, windows: [OpaqueWindowId: Window]) {
+        let root = workspace.rootTilingContainer
+        guard !windows.isEmpty || root.isEffectivelyEmpty else { return }
+
+        // Keep new windows in their existing groups, including nested splits.
+        let newChildren = root.children.filter { !$0.isEffectivelyEmpty }
+        for child in root.children { child.unbindFromParent() }
+        rootTilingNode.populate(root, using: windows)
+
+        let nowTiled = macosUnconventionalWindows.compactMap { windows[$0.id] }
+        for child in newChildren + nowTiled {
+            child.bind(to: root, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
+        }
+
+        // Derive visibility for nested groups before sharing the available width or height.
+        workspace.normalizeContainers()
+        root.fitSessionWeights()
     }
 }
 
