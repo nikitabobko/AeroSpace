@@ -117,6 +117,81 @@ struct NativeFocusTest {
         assertEquals(actions, ["setMain", "raise", "activate"])
     }
 
+    @Test func testFastNativeFocusOnSingleMonitorUnchanged() {
+        for screensHaveSeparateSpaces in [false, true] {
+            assertTrue(shouldUseFastNativeFocus(
+                screensHaveSeparateSpaces: screensHaveSeparateSpaces,
+                isMultiMonitor: false,
+                windowsCount: 1,
+                isLastFocusedWindow: false,
+            ))
+            assertTrue(shouldUseFastNativeFocus(
+                screensHaveSeparateSpaces: screensHaveSeparateSpaces,
+                isMultiMonitor: false,
+                windowsCount: 2,
+                isLastFocusedWindow: true,
+            ))
+            assertFalse(shouldUseFastNativeFocus(
+                screensHaveSeparateSpaces: screensHaveSeparateSpaces,
+                isMultiMonitor: false,
+                windowsCount: 2,
+                isLastFocusedWindow: false,
+            ))
+            assertFalse(shouldUseFastNativeFocus(
+                screensHaveSeparateSpaces: screensHaveSeparateSpaces,
+                isMultiMonitor: false,
+                windowsCount: 0,
+                isLastFocusedWindow: false,
+            ))
+        }
+    }
+
+    @Test func testFastNativeFocusOnMultiMonitorWithSeparateSpacesOffRequiresSingleWindow() {
+        assertTrue(shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: false,
+            isMultiMonitor: true,
+            windowsCount: 1,
+            isLastFocusedWindow: false,
+        ))
+        assertTrue(shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: false,
+            isMultiMonitor: true,
+            windowsCount: 1,
+            isLastFocusedWindow: true,
+        ))
+        assertFalse(shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: false,
+            isMultiMonitor: true,
+            windowsCount: 2,
+            isLastFocusedWindow: true,
+        ))
+        assertFalse(shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: false,
+            isMultiMonitor: true,
+            windowsCount: 2,
+            isLastFocusedWindow: false,
+        ))
+        assertFalse(shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: false,
+            isMultiMonitor: true,
+            windowsCount: 0,
+            isLastFocusedWindow: true,
+        ))
+    }
+
+    @Test func testFastNativeFocusDisabledOnMultiMonitorWithSeparateSpacesOn() {
+        for windowsCount in [0, 1, 2] {
+            for isLastFocusedWindow in [false, true] {
+                assertFalse(shouldUseFastNativeFocus(
+                    screensHaveSeparateSpaces: true,
+                    isMultiMonitor: true,
+                    windowsCount: windowsCount,
+                    isLastFocusedWindow: isLastFocusedWindow,
+                ))
+            }
+        }
+    }
+
     private func assertCancellation(
         sourceLocation: SourceLocation = #_sourceLocation,
         _ body: () throws -> (),

@@ -144,10 +144,19 @@ final class MacApp: AbstractApp {
         MacApp.focusJob?.cancel()
         // Performance optimization. If possible avoid doing AX requests
         // (important for apps which are slow at responding even such basic AX requests. E.g. Godot)
+        //
         // Beware of the macOS bug: https://github.com/nikitabobko/AeroSpace/issues/101
-        if (!NSScreen.screensHaveSeparateSpaces || globalUnsortedMonitorInfos.count == 1) &&
-            (lastFocusedNativeWindowOpaqueId == windowId || windowsCount == 1)
-        {
+        // On multi-monitor setups, even with "Displays have separate Spaces" disabled, an app's own
+        // key window can drift across monitors (or remain on an off-screen window on another monitor)
+        // relative to AeroSpace's last observation. Only single-window apps can safely skip per-window
+        // targeting across monitors when "Displays have separate Spaces" is off.
+        let isMultiMonitor = globalUnsortedMonitorInfos.count > 1
+        if shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: NSScreen.screensHaveSeparateSpaces,
+            isMultiMonitor: isMultiMonitor,
+            windowsCount: windowsCount,
+            isLastFocusedWindow: lastFocusedNativeWindowOpaqueId == windowId,
+        ) {
             activateApp(nsApp)
         } else {
             MacApp.focusJob = withWindowAsync(windowId, .cancellable) { [nsApp] window, job in
@@ -558,6 +567,17 @@ private func activateApp(_ nsApp: NSRunningApplication) {
         // Deprecated since #macos14
         nsApp.activate(options: .activateIgnoringOtherApps)
     }
+}
+
+func shouldUseFastNativeFocus(
+    screensHaveSeparateSpaces: Bool,
+    isMultiMonitor: Bool,
+    windowsCount: Int,
+    isLastFocusedWindow: Bool,
+) -> Bool {
+    guard !screensHaveSeparateSpaces || !isMultiMonitor else { return false }
+    if windowsCount == 1 { return true }
+    return !isMultiMonitor && isLastFocusedWindow
 }
 
 func performPublicNativeFocus(
