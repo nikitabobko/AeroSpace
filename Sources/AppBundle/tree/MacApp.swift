@@ -148,23 +148,16 @@ final class MacApp: AbstractApp {
         if (!NSScreen.screensHaveSeparateSpaces || globalUnsortedMonitorInfos.count == 1) &&
             (lastFocusedNativeWindowOpaqueId == windowId || windowsCount == 1)
         {
-            if #available(macOS 14, *) {
-                nsApp.activate()
-            } else {
-                // Deprecated since #macos14
-                nsApp.activate(options: .activateIgnoringOtherApps)
-            }
+            activateApp(nsApp)
         } else {
             MacApp.focusJob = withWindowAsync(windowId, .cancellable) { [nsApp] window, job in
                 // Raise firstly to make sure that by the time we activate the app, the window would be already on top
-                window.set(Ax.isMainAttr, true)
-                AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-                if #available(macOS 14, *) {
-                    nsApp.activate()
-                } else {
-                    // Deprecated since #macos14
-                    nsApp.activate(options: .activateIgnoringOtherApps)
-                }
+                try performPublicNativeFocus(
+                    job: job,
+                    setMain: { window.set(Ax.isMainAttr, true) },
+                    raise: { AXUIElementPerformAction(window, kAXRaiseAction as CFString) },
+                    activate: { activateApp(nsApp) },
+                )
             }
         }
     }
@@ -556,4 +549,28 @@ private func disableAnimations<T>(app: AXUIElement, _ job: RunLoopJob, _ body: (
     }
     try job.checkCancellation()
     return try body()
+}
+
+private func activateApp(_ nsApp: NSRunningApplication) {
+    if #available(macOS 14, *) {
+        nsApp.activate()
+    } else {
+        // Deprecated since #macos14
+        nsApp.activate(options: .activateIgnoringOtherApps)
+    }
+}
+
+func performPublicNativeFocus(
+    job: RunLoopJob,
+    setMain: () -> (),
+    raise: () -> (),
+    activate: () -> (),
+) throws {
+    try job.checkCancellation()
+    setMain()
+    // AX calls can block while another focus request cancels this job.
+    try job.checkCancellation()
+    raise()
+    try job.checkCancellation()
+    activate()
 }
