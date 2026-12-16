@@ -23,13 +23,18 @@ func initTerminationHandler() {
     unsafe _terminationHandler = AppServerTerminationHandler()
 }
 
+@MainActor
+func windowsToRestoreOnTermination<W: Window>(_ windows: some Sequence<W>) -> [W] {
+    // macOS popups such as desktop widgets are registered but excluded from layout.
+    // Avoid walking parents here because windows may be unbound during crash recovery.
+    let popups = macosPopupWindowsContainer.allLeafWindowsRecursive.toSet()
+    return windows.filter { !popups.contains($0) }
+}
+
 private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
     func beforeTermination() {
-        // Make all windows fullscreen before Quit
-        for window in MacWindow.allWindowsMap.values {
-            // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
-            // that's why it's not allowed to use `.parent` call in here
+        for window in windowsToRestoreOnTermination(MacWindow.allWindowsMap.values) {
             let monitor = window.macApp.getAxRectForTermination(window.windowId)?.center.monitorApproximation ?? mainMonitorInfo
             let monitorVisibleRect = monitor.visibleRect
             let windowSize = window.lastFloatingSize ?? CGSize(width: monitorVisibleRect.width, height: monitorVisibleRect.height)
