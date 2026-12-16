@@ -282,6 +282,43 @@ exec.env-vars = {
 }
 ----
 
+[#border]
+=== Window borders
+
+AeroSpace can draw native, click-through borders around visible windows without external third-party tools.
+
+[source,toml]
+----
+[border]
+    enabled = true
+    width = 4
+    active-color = '#E1E3E4'
+    inactive-color = '#494D64'
+    corner-radius = 9
+----
+
+* `enabled` (`Bool`, default: `false`) — enables or disables native window borders.
+* `width` (`Int` or per-monitor array, default: `4`, must be `>= 0`) — border thickness in points.
+Supports the same per-monitor syntax as `gaps`, e.g.:
++
+[source,toml]
+----
+border.width = [{ monitor.main = 6 }, { monitor."built-in" = 2 }, 4]
+----
+* `active-color` / `inactive-color` (`String`, defaults: `'#E1E3E4'` and `'#494D64'`) — border colors for the focused window and unfocused visible windows.
+Accepted string formats (case-insensitive):
+** `#RGB` (opaque) and `#RGBA`
+** `#RRGGBB` (opaque) and `#RRGGBBAA` (CSS RGBA order)
+** `0xRRGGBB` (opaque) and `0xAARRGGBB` (ARGB order)
+** `'none'` or `'transparent'` to hide borders (for example, set `inactive-color = 'none'` to highlight only the focused window)
+* `corner-radius` (`Int`, default: `9`, must be `>= 0`) — inner corner radius in points (`0` for sharp square corners).
+
+When borders are enabled, AeroSpace reserves `width` points around each tiled window inside its allocated slot (in addition to `gaps`), shrinking tiled windows cleanly so borders do not overlap neighboring tiled windows, outer gaps, the menu bar, or screen edges.
+If an application enforces a larger minimum window size than its inset slot, the border automatically wraps the window's actual frame.
+Floating windows receive borders around their current frame without being resized, and fullscreen, minimized, hidden, and inactive-workspace windows do not show borders.
+
+All `[border]` settings update live on xref:commands.adoc#reload-config[`reload-config`].
+
 [#tree]
 == Tree
 

@@ -31,7 +31,9 @@ struct EnableCommand: Command {
                 }
             }
             await activateMode_nonCancellable(mainModeId)
+            BorderWindowManager.shared.syncBorders()
         } else {
+            BorderWindowManager.shared.hideAll()
             await activateMode_nonCancellable(nil)
         }
         return .succ

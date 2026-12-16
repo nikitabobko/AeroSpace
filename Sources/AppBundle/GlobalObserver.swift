@@ -12,6 +12,7 @@ enum GlobalObserver {
         let notifName = notification.name.rawValue
         Task.startUnstructured { @MainActor in
             if !TrayMenuModel.shared.isEnabled { return }
+            BorderWindowManager.shared.scheduleFastSync()
             if notifName == NSWorkspace.didActivateApplicationNotification.rawValue {
                 scheduleCancellableCompleteRefreshSession(.globalObserver(notifName), optimisticallyPreLayoutWorkspaces: true)
             } else {
@@ -44,6 +45,15 @@ enum GlobalObserver {
         }
     }
 
+    private static func onScreenParametersChanged(_ notification: Notification) {
+        let notifName = notification.name.rawValue
+        Task.startUnstructured { @MainActor in
+            if !TrayMenuModel.shared.isEnabled { return }
+            BorderWindowManager.shared.syncBorders()
+            scheduleCancellableCompleteRefreshSession(.globalObserver(notifName))
+        }
+    }
+
     @MainActor
     static func initObserver() {
         let nc = NSWorkspace.shared.notificationCenter
@@ -53,6 +63,13 @@ enum GlobalObserver {
         nc.addObserver(forName: NSWorkspace.didUnhideApplicationNotification, object: nil, queue: .main, using: onNotif)
         nc.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main, using: onNotif)
         nc.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main, using: onNotif)
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main,
+            using: onScreenParametersChanged,
+        )
 
         NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { _ in
             guard let token: RunSessionGuard = .isServerEnabled else { return }

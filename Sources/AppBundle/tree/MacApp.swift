@@ -159,6 +159,7 @@ final class MacApp: AbstractApp {
                 // Deprecated since #macos14
                 nsApp.activate(options: .activateIgnoringOtherApps)
             }
+            BorderWindowManager.shared.scheduleFastSync()
         } else {
             MacApp.focusJob = withWindowAsync(windowId, .cancellable) { [nsApp] window, job in
                 // Raise firstly to make sure that by the time we activate the app, the window would be already on top
@@ -170,6 +171,11 @@ final class MacApp: AbstractApp {
                     // Deprecated since #macos14
                     nsApp.activate(options: .activateIgnoringOtherApps)
                 }
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        BorderWindowManager.shared.scheduleFastSync()
+                    }
+                }
             }
         }
     }
@@ -179,6 +185,11 @@ final class MacApp: AbstractApp {
         setFrameJobs[windowId] = withWindowAsync(windowId, .cancellable) { [axApp] window, job in
             try disableAnimations(app: axApp.threadGuarded, job) {
                 try setFrame(window, topLeft, size, job)
+            }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    BorderWindowManager.shared.scheduleFastSync()
+                }
             }
         }
     }
