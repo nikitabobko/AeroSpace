@@ -80,6 +80,19 @@ gaps.outer.bottom =     0
 gaps.outer.top =        0
 gaps.outer.right =      0
 
+# Native window borders around visible windows.
+# When enabled, tiled windows are inset by 'width' on each side so borders do not overlap
+# neighboring windows, gaps, the menu bar, or screen edges.
+# See: https://nikitabobko.github.io/AeroSpace/guide#border
+[border]
+    enabled = false
+    # Constant integer or per-monitor array, e.g. [{ monitor.main = 6 }, 4]
+    width = 4
+    # Accepted formats: '#RGB', '#RGBA', '#RRGGBB', '#RRGGBBAA', '0xRRGGBB', '0xAARRGGBB', 'none', 'transparent'
+    active-color = '#E1E3E4'
+    inactive-color = '#494D64'
+    corner-radius = 9
+
 # 'main' binding mode declaration
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 # 'main' binding mode must be always presented

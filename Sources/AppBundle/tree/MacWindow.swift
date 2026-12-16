@@ -116,6 +116,7 @@ final class MacWindow: Window {
                     break
             }
         }
+        BorderWindowManager.shared.scheduleFastSync()
     }
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { try await macApp.getAxTitle(windowId, cm) ?? "" }

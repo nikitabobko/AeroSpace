@@ -106,6 +106,7 @@ expected_app_dylibs=$(cat <<EOF
 	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
 	/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics
 	/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit
+	/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore
 	/System/Library/Frameworks/ServiceManagement.framework/Versions/A/ServiceManagement
 	/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI
 	@rpath/libswiftCompatibilitySpan.dylib

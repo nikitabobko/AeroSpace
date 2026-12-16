@@ -36,9 +36,18 @@ full-screen-api.transition-duration.leave = 0 0
 [#highlight-focused-windows-with-colored-borders]
 == Highlight focused windows with colored borders
 
-To highlight the focused window with colored border you can use link:https://github.com/FelixKratz/JankyBorders[JankyBorders].
+AeroSpace includes built-in xref:./guide.adoc#border[native window borders] configured via the `[border]` section in `aerospace.toml`:
 
-You can also use `after-startup-command` to start JankyBorders together with AeroSpace
+[source,toml]
+----
+[border]
+    enabled = true
+    width = 5
+    active-color = '#E1E3E4'
+    inactive-color = '#494D64'
+----
+
+Alternatively, if you prefer an external border daemon, you can use link:https://github.com/FelixKratz/JankyBorders[JankyBorders] via `after-startup-command`:
 
 [source,toml]
 ----

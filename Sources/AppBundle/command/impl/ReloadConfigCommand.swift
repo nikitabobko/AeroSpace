@@ -57,6 +57,11 @@ struct ReloadConfigResult {
         syncStartAtLogin()
         syncFocusFollowsMouse(config)
         syncConfigFileWatcher()
+        if config.border.enabled {
+            BorderWindowManager.shared.syncBorders()
+        } else {
+            BorderWindowManager.shared.hideAll()
+        }
     }
 
     if warningsAsErrors {
