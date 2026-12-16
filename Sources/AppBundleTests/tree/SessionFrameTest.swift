@@ -39,6 +39,18 @@ struct SessionFrameTest {
         #expect(frame.rect(in: empty) == nil)
     }
 
+    @Test func testInvalidSavedSizeDoesNotBlockNormalUnhide() throws {
+        setUpWorkspacesForTests()
+        let workspace = globalFocus.workspace
+        let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
+        let data = Data(#"{"x":0,"y":0,"width":0,"height":480}"#.utf8)
+        let frame = try JSONDecoder().decode(SessionFrame.self, from: data)
+
+        window.restoreSessionFrame(frame, on: workspace)
+
+        #expect(!window.needsSessionFrameRestore)
+    }
+
     @Test func testParkedWindowDoesNotOverwriteSavedPosition() throws {
         setUpWorkspacesForTests()
         let workspace = Workspace.get(byName: name)

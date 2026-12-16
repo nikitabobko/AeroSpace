@@ -41,7 +41,7 @@ struct SessionLayout: Codable, Equatable, Sendable {
         for workspace in Workspace.all {
             for window in workspace.allLeafWindowsRecursive {
                 guard let identity = identify(window) else { continue }
-                let floating = window.isFloating || window.layoutReason == .macos(prevParentKind: .floatingWindowsContainer)
+                let floating = window.isFloatingInSession
                 entries[window.windowId] = Entry(
                     identity: identity,
                     frame: floating ? window.sessionFrame : nil,
