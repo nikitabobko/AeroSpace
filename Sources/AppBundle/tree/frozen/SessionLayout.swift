@@ -4,9 +4,13 @@ import Common
 // OpaqueWindowId can be reassigned on restart, particularly with native tabs.
 // It is only a local reference within a snapshot. Match the live window separately.
 struct SessionIdentity: Codable, Hashable, Sendable {
+    // periphery:ignore - Used by synthesized Hashable and Codable conformances
     let nativeId: UInt32
+    // periphery:ignore - Used by synthesized Hashable and Codable conformances
     let pid: Int32
+    // periphery:ignore - Used by synthesized Hashable and Codable conformances
     let launched: Date
+    // periphery:ignore - Used by synthesized Hashable and Codable conformances
     let bundle: String?
 
     @MainActor static func identify(_ window: Window) -> Self? {
