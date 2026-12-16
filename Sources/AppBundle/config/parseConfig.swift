@@ -144,6 +144,8 @@ private let configParser: [String: any ParserProtocol<Config>] = [
 
     "experimental-native-tabs": Parser(\.experimentalNativeTabs, parseBool),
     "start-at-login": Parser(\.startAtLogin, parseBool),
+    "restore-layout-on-startup": Parser(\.restoreLayoutOnStartup, parseBool),
+    "layout-autosave-interval": Parser(\.layoutAutosaveInterval, parseLayoutAutosaveInterval),
     "auto-reload-config": Parser(\.autoReloadConfig, parseBool),
     "automatically-unhide-macos-hidden-apps": Parser(\.automaticallyUnhideMacosHiddenApps, parseBool),
     "accordion-padding": Parser(\.accordionPadding, parseInt),
@@ -393,6 +395,14 @@ private func parseStartupRootContainerLayout(_ raw: OrderedJson, _ backtrace: Co
 private func parseLayout(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<Layout> {
     parseString(raw, backtrace)
         .flatMap { $0.parseLayout().toResult(.init(backtrace, "Can't parse layout '\($0)'")) }
+}
+
+private func parseLayoutAutosaveInterval(
+    _ raw: OrderedJson,
+    _ backtrace: ConfigBacktrace,
+) -> ResOrConfigParseDiagnostic<Int> {
+    parseInt(raw, backtrace)
+        .filter(.init(backtrace, "Expected an interval between 1 and 3600 seconds")) { (1 ... 3600).contains($0) }
 }
 
 private func skipParsing<T: Sendable>(_ value: T) -> @Sendable (_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<T> {
