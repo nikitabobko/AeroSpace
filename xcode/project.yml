@@ -14,7 +14,6 @@ configs:
 # https://developer.apple.com/documentation/xcode/build-settings-reference
 settings:
   base:
-    TOOLCHAINS: ${XCODEGEN_TOOLCHAINS}
     SWIFT_VERSION: ${XCODEGEN_SWIFT_VERSION}
     GENERATE_INFOPLIST_FILE: YES
     MARKETING_VERSION: 0.0.0-SNAPSHOT
