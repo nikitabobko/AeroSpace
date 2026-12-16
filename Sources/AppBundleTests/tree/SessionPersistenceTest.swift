@@ -1,0 +1,230 @@
+@testable import AppBundle
+import Common
+import Foundation
+import Testing
+
+@MainActor
+@Suite(.serializedGlobally)
+struct SessionPersistenceTest {
+    private let file = URL.temporaryDirectory.appending(path: UUID().uuidString + "/layout.json")
+
+    init() {
+        setUpWorkspacesForTests()
+        config.restoreLayoutOnStartup = true
+        let workspace = Workspace.get(byName: "1")
+        TestWindow.new(id: 7, parent: workspace.rootTilingContainer)
+        _ = workspace.focusWorkspace()
+    }
+
+    private func cleanUp() {
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+        config.restoreLayoutOnStartup = false
+    }
+
+    private func identify(_ window: Window) -> SessionIdentity? {
+        SessionIdentity(nativeId: UInt32(window.windowId.rawId), pid: 321, launched: Date(timeIntervalSince1970: 123.123456), bundle: nil)
+    }
+
+    private func session(locked: Bool = false) -> SessionPersistence {
+        SessionPersistence(file: file, identify: identify, isLocked: { locked })
+    }
+
+    @Test func testWritesInOrderAndSkipsIdenticalState() async throws {
+        defer { cleanUp() }
+        let writer = SessionWriter(file: file)
+        let first = try #require(SessionLayout.capture(identify: identify))
+        #expect(writer.submit(first))
+        #expect(!writer.submit(first))
+        Workspace.get(byName: "1").rootTilingContainer.layout = .accordion
+        let second = try #require(SessionLayout.capture(identify: identify))
+        #expect(writer.submit(second))
+        writer.drain()
+        #expect(await SessionWriter.read(file) == second)
+        #expect(!writer.submit(second))
+    }
+
+    @Test func testSaveOnQuitAndRestoreOnlyOnce() async throws {
+        defer { cleanUp() }
+        let original = session()
+        original.didScanWindows(complete: true)
+        original.didStart()
+        original.quit() // The ten-second autosave interval hasn't elapsed yet.
+        let saved = try #require(await SessionWriter.read(file))
+        #expect(saved.focusedWorkspace == "1")
+
+        setUpWorkspacesForTests()
+        config.restoreLayoutOnStartup = true
+        let restarted = session()
+        await restarted.prepare()
+        let root = Workspace.get(byName: "9").rootTilingContainer
+        let new = TestWindow.new(id: 15, parent: root)
+        let old = TestWindow.new(id: 7, parent: root)
+        #expect(!restarted.recognizes(new))
+        #expect(restarted.recognizes(old))
+        #expect(restarted.restoreAtStartup([new, old]))
+        #expect(!restarted.recognizes(old))
+        #expect(!restarted.restoreAtStartup([new, old]))
+        #expect(old.nodeWorkspace?.name == "1")
+        #expect(new.nodeWorkspace?.name == "9")
+        #expect(globalFocus.workspace.name == "1")
+    }
+
+    @Test func testAutosaveCombinesRefreshesAndUsesLatestLayout() async throws {
+        defer { cleanUp() }
+        config.layoutAutosaveInterval = 1
+        let store = session()
+        store.didStart()
+        store.didScanWindows(complete: true)
+        for _ in 1 ... 5 {
+            store.beginRefresh()
+            store.endRefresh()
+        }
+        let latest = Workspace.get(byName: "2")
+        TestApp.shared.windows[0].bindAsFloatingWindow(to: latest)
+        _ = latest.focusWorkspace()
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        for _ in 0 ..< 60 {
+            if FileManager.default.fileExists(atPath: file.path) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let saved = try #require(await SessionWriter.read(file))
+        #expect(saved.focusedWorkspace == "2")
+        #expect(saved.windows[7]?.floating == true)
+        _ = Workspace.get(byName: "1").focusWorkspace()
+        store.quit()
+        #expect(await SessionWriter.read(file)?.focusedWorkspace == "1")
+    }
+
+    @Test func testPreservesFileWhenDisabledLockedIncompleteOrEmpty() throws {
+        defer { cleanUp() }
+        let store = session()
+        store.didScanWindows(complete: true)
+        store.didStart()
+        store.quit()
+        let saved = try Data(contentsOf: file)
+        _ = Workspace.get(byName: "2").focusWorkspace()
+        for condition in ["disabled", "lock", "timeout", "refresh", "startup", "empty"] {
+            config.restoreLayoutOnStartup = condition != "disabled"
+            let next = session(locked: condition == "lock")
+            next.didScanWindows(complete: condition != "timeout")
+            if condition != "startup" { next.didStart() }
+            if condition == "refresh" { next.beginRefresh() }
+            if condition == "empty" { TestApp.shared.windows[0].unbindFromParent() }
+            next.quit()
+            #expect(try Data(contentsOf: file) == saved)
+        }
+        #expect(!SessionPersistence.displaysReady([]))
+        #expect(SessionPersistence.displaysReady(globalUnsortedMonitorInfos))
+    }
+
+    @Test(arguments: [true, false]) func testLateWindowDoesNotUndoUserMoves(firstScanComplete: Bool) async {
+        defer { cleanUp() }
+        TestWindow.new(id: 8, parent: Workspace.get(byName: "2").floatingWindowsContainer)
+        let store = session()
+        store.didStart()
+        store.didScanWindows(complete: true)
+        store.quit()
+
+        setUpWorkspacesForTests()
+        config.restoreLayoutOnStartup = true
+        let restored = session()
+        await restored.prepare()
+        let root = Workspace.get(byName: "9").rootTilingContainer
+        let early = TestWindow.new(id: 7, parent: root)
+        restored.didScanWindows(complete: firstScanComplete)
+        #expect(restored.restoreAtStartup([early]))
+        #expect(early.nodeWorkspace?.name == "1")
+        early.bindAsFloatingWindow(to: Workspace.get(byName: "3"))
+        restored.didScanWindows(complete: true)
+        let late = TestWindow.new(id: 8, parent: root)
+        #expect(restored.restoreLateWindow(late))
+        restored.didScanWindows(complete: true)
+        #expect(late.nodeWorkspace?.name == "2")
+        #expect(late.isFloating)
+        #expect(early.nodeWorkspace?.name == "3")
+        #expect(!restored.restoreLateWindow(late))
+    }
+
+    @Test func testQuitBeforeLateWindowArrivesKeepsCompleteSnapshot() async throws {
+        defer { cleanUp() }
+        TestWindow.new(id: 8, parent: Workspace.get(byName: "2").floatingWindowsContainer)
+        let first = session()
+        first.didScanWindows(complete: true)
+        first.didStart()
+        first.quit()
+        let complete = try #require(await SessionWriter.read(file))
+
+        setUpWorkspacesForTests()
+        config.restoreLayoutOnStartup = true
+        let next = session()
+        await next.prepare()
+        let early = TestWindow.new(id: 7, parent: globalFocus.workspace.rootTilingContainer)
+        next.didScanWindows(complete: true)
+        try #require(next.restoreAtStartup([early]))
+        next.didStart()
+        next.quit()
+        #expect(await SessionWriter.read(file) == complete)
+    }
+
+    @Test func testRestoreWaitsForUnlock() async {
+        defer { cleanUp() }
+        let store = session()
+        store.didStart()
+        store.didScanWindows(complete: true)
+        store.quit()
+        @MainActor final class Screen { var locked = true }
+        let screen = Screen()
+        let next = SessionPersistence(file: file, identify: identify, isLocked: { screen.locked })
+        await next.prepare()
+        #expect(!next.restoreAtStartup([]))
+        next.didStart()
+        screen.locked = false
+        let window = TestApp.shared.windows[0]
+        window.bindAsFloatingWindow(to: Workspace.get(byName: "2"))
+        next.didScanWindows(complete: true)
+        #expect(next.canRetry)
+        #expect(next.restoreAtStartup([window]))
+        #expect(window.nodeWorkspace?.name == "1")
+        #expect(!next.canRetry)
+        next.quit()
+    }
+
+    @Test func testTwoScreensCollapseOntoCurrentFocus() throws {
+        defer { cleanUp() }
+        let active = Workspace.get(byName: "1")
+        try #require(TestApp.shared.windows[0].focusWindow())
+        let secondary = Workspace.get(byName: "2")
+        TestWindow.new(id: 9, parent: secondary.rootTilingContainer)
+        let original = try #require(SessionLayout.capture(identify: identify))
+        let external = FrozenMonitor(name: "External", visibleWorkspace: "1", topLeftCorner: .zero, workspaces: [FrozenWorkspace(active)])
+        let laptop = FrozenMonitor(
+            name: mainMonitorInfo.name, visibleWorkspace: "2", topLeftCorner: Point(x: 3200, y: 0),
+            workspaces: [FrozenWorkspace(secondary)],
+        )
+        let snapshot = SessionLayout(version: 1, focusedWorkspace: "1", monitors: [external, laptop], windows: original.windows)
+        try #require(snapshot.restore(TestApp.shared.windows, identify: identify))
+        #expect(mainMonitorInfo.visibleWorkspace === active)
+        #expect(globalFocus.workspace.isVisible)
+        #expect(globalFocus.windowOrNil?.windowId == 7)
+        #expect(secondary.allLeafWindowsRecursive.map(\.windowId) == [9])
+    }
+
+    @Test func testRejectsTruncationNewerVersionsAndDuplicateWorkspaces() async throws {
+        defer { cleanUp() }
+        let original = try #require(SessionLayout.capture(identify: identify))
+        let writer = SessionWriter(file: file)
+        writer.submit(original)
+        writer.drain()
+        try Data("{".utf8).write(to: file)
+        #expect(await SessionWriter.read(file) == nil)
+        for bad in [
+            SessionLayout(version: 2, focusedWorkspace: "1", monitors: original.monitors, windows: original.windows),
+            SessionLayout(version: 1, focusedWorkspace: "1", monitors: original.monitors + original.monitors, windows: original.windows),
+        ] {
+            try JSONEncoder().encode(bad).write(to: file)
+            #expect(await SessionWriter.read(file) == nil)
+            #expect(!bad.restore(TestApp.shared.windows, identify: identify))
+            #expect(TestApp.shared.windows.first?.nodeWorkspace?.name == "1")
+        }
+    }
+}

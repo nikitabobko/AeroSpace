@@ -80,7 +80,17 @@ extension Window {
     @MainActor
     fileprivate func layoutFloatingWindow(_ context: LayoutContext, _ windowRect: Rect?) {
         let workspace = context.workspace
+        if config.restoreLayoutOnStartup && (nodeWorkspace !== workspace || !isFloating || isHiddenInCorner) { return }
+        if needsSessionFrameRestore, let rect = sessionFrame?.rect(in: workspace.workspaceMonitorInfo.visibleRect) {
+            needsSessionFrameRestore = false
+            lastFloatingSize = rect.size
+            setAxFrame(rect.topLeftCorner, rect.size)
+            return
+        }
         let currentMonitor = windowRect?.center.monitorApproximation
+        if config.restoreLayoutOnStartup, let currentMonitor, let windowRect, !isFullscreen {
+            rememberSessionFrame(windowRect, in: currentMonitor.visibleRect)
+        }
         if let currentMonitor, let windowRect, workspace != currentMonitor.visibleWorkspace {
             let windowTopLeftCorner = windowRect.topLeftCorner
             let xProportion = (windowTopLeftCorner.x - currentMonitor.visibleRect.topLeftX) / currentMonitor.visibleRect.width

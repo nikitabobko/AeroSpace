@@ -69,6 +69,7 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
         }
         Button("Quit \(aeroSpaceAppName)") {
             Task.startUnstructured {
+                SessionPersistence.shared.quit()
                 terminationHandler?.beforeTermination()
                 terminateApp()
             }

@@ -1,12 +1,12 @@
 import AppKit
 import Common
 
-enum FrozenTreeNode: Sendable {
+enum FrozenTreeNode: Sendable, Codable, Equatable {
     case container(FrozenContainer)
     case window(FrozenWindow)
 }
 
-struct FrozenContainer: Sendable {
+struct FrozenContainer: Sendable, Codable, Equatable {
     let children: [FrozenTreeNode]
     let childIndicesInMruOrder: [Int]
     let layout: Layout
@@ -36,7 +36,7 @@ struct FrozenContainer: Sendable {
     }
 }
 
-struct FrozenWindow: Sendable {
+struct FrozenWindow: Sendable, Codable, Equatable {
     let id: OpaqueWindowId
     let weight: CGFloat
 

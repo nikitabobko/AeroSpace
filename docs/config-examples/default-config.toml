@@ -13,6 +13,12 @@ after-startup-command = []
 # Start AeroSpace at login
 start-at-login = false
 
+# Save the layout and restore windows that stay open across AeroSpace restarts
+restore-layout-on-startup = false
+
+# Seconds between automatic saves when layout restoration is enabled (1 to 3600)
+layout-autosave-interval = 10
+
 # Automatically reload the config when the config file is saved
 # After setting this to true, reload once manually to start the auto-reloading
 auto-reload-config = false
