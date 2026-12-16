@@ -43,6 +43,18 @@ struct SessionPersistenceTest {
         #expect(!writer.submit(second))
     }
 
+    @Test func testQuitDuringStartupIsFinal() {
+        defer { cleanUp() }
+        let store = session()
+        store.didScanWindows(complete: true)
+
+        store.quit()
+        store.didStart()
+        store.quit()
+
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
     @Test func testSaveOnQuitAndRestoreOnlyOnce() async throws {
         defer { cleanUp() }
         let original = session()
@@ -59,10 +71,10 @@ struct SessionPersistenceTest {
         let root = Workspace.get(byName: "9").rootTilingContainer
         let new = TestWindow.new(id: 15, parent: root)
         let old = TestWindow.new(id: 7, parent: root)
-        #expect(!restarted.recognizes(new))
-        #expect(restarted.recognizes(old))
+        #expect(!restarted.handleDetectedWindow(new))
+        #expect(restarted.handleDetectedWindow(old))
         #expect(restarted.restoreAtStartup([new, old]))
-        #expect(!restarted.recognizes(old))
+        #expect(!restarted.handleDetectedWindow(old))
         #expect(!restarted.restoreAtStartup([new, old]))
         #expect(old.nodeWorkspace?.name == "1")
         #expect(new.nodeWorkspace?.name == "9")
@@ -137,12 +149,12 @@ struct SessionPersistenceTest {
         early.bindAsFloatingWindow(to: Workspace.get(byName: "3"))
         restored.didScanWindows(complete: true)
         let late = TestWindow.new(id: 8, parent: root)
-        #expect(restored.restoreLateWindow(late))
+        #expect(restored.handleDetectedWindow(late))
         restored.didScanWindows(complete: true)
         #expect(late.nodeWorkspace?.name == "2")
         #expect(late.isFloating)
         #expect(early.nodeWorkspace?.name == "3")
-        #expect(!restored.restoreLateWindow(late))
+        #expect(!restored.handleDetectedWindow(late))
     }
 
     @Test func testQuitBeforeLateWindowArrivesKeepsCompleteSnapshot() async throws {

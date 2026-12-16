@@ -21,10 +21,14 @@ import Foundation
         _ = await reloadConfig_nonCancellable()
         unsafe _experimentalNativeTabs = config.experimentalNativeTabs
 
-        await SessionPersistence.shared.prepare()
-        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { SessionPersistence.shared.quit() }
+        let session = SessionPersistence.shared
+        await session.prepare()
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main,
+        ) { _ in
+            MainActor.assumeIsolated { session.quit() }
         }
+
         startUnixSocketServer()
         GlobalObserver.initObserver()
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces
@@ -41,12 +45,12 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            if !SessionPersistence.shared.isRestoring || !SessionPersistence.shared.restoreAtStartup(MacWindow.allWindows) {
+            if !session.isRestoring || !session.restoreAtStartup(MacWindow.allWindows) {
                 smartLayoutAtStartup()
             }
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)
         }
-        SessionPersistence.shared.didStart()
+        session.didStart()
     }
 }
 

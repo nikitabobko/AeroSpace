@@ -12,21 +12,24 @@ final class SessionWriter {
 
     init(file: URL) { self.file = file }
 
-    @concurrent static func read(_ file: URL) async -> SessionLayout? {
-        guard let data = try? Data(contentsOf: file), data.count <= 8 * 1024 * 1024,
-              let layout = try? JSONDecoder().decode(SessionLayout.self, from: data),
-              layout.isValid else { return nil }
+    @concurrent
+    static func read(_ file: URL) async -> SessionLayout? {
+        guard let data = try? Data(contentsOf: file), data.count <= 8 * 1024 * 1024 else { return nil }
+        guard let layout = try? JSONDecoder().decode(SessionLayout.self, from: data), layout.isValid else { return nil }
+
         return layout
     }
 
     @discardableResult
     func submit(_ snapshot: SessionLayout) -> Bool {
         guard snapshot != submitted, snapshot.isValid else { return false }
+
         submitted = snapshot
         queue.async { [file] in
             do {
                 try FileManager.default.createDirectory(
-                    at: file.deletingLastPathComponent(), withIntermediateDirectories: true,
+                    at: file.deletingLastPathComponent(),
+                    withIntermediateDirectories: true,
                     attributes: [.posixPermissions: 0o700],
                 )
                 let data = try JSONEncoder().encode(snapshot)
@@ -50,26 +53,33 @@ final class SessionPersistence {
         file: URL.applicationSupportDirectory.appending(path: "\(aeroSpaceAppName)/layout.json"),
     )
 
+    private enum Phase { case starting, running, stopped }
+
     private let file: URL
     private let writer: SessionWriter
     private let identify: @MainActor (Window) -> SessionIdentity?
     private let isLocked: @MainActor () -> Bool
-    private var pending: SessionLayout?
-    private var late = [SessionIdentity: (workspace: String, entry: SessionLayout.Entry)]()
-    private var acceptLateUntil: ContinuousClock.Instant?
-    var isRestoring: Bool { pending != nil }
-    var canRetry: Bool { started && isRestoring }
+
+    private var phase = Phase.starting
+    private var refreshDepth = 0
+    private var scanComplete = false
+
+    private var pendingLayout: SessionLayout?
+    private var unmatched = [SessionIdentity: (workspace: String, entry: SessionLayout.Entry)]()
+    private var lateWindowDeadline: ContinuousClock.Instant?
+
     private var timer: Task<Void, Never>?
     private var interval = 0
-    private var started = false
-    private var refreshing = 0
-    private var complete = false
-    private var stopped = false
+
+    var isRestoring: Bool { pendingLayout != nil }
+    var canRetry: Bool { phase == .running && isRestoring }
 
     init(
         file: URL,
         identify: @escaping @MainActor (Window) -> SessionIdentity? = SessionIdentity.identify,
-        isLocked: @escaping @MainActor () -> Bool = { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == lockScreenAppBundleId },
+        isLocked: @escaping @MainActor () -> Bool = {
+            NSWorkspace.shared.frontmostApplication?.bundleIdentifier == lockScreenAppBundleId
+        },
     ) {
         self.identify = identify
         self.isLocked = isLocked
@@ -78,45 +88,60 @@ final class SessionPersistence {
     }
 
     private var enabled: Bool {
-        config.restoreLayoutOnStartup && !serverArgs.isReadOnly && TrayMenuModel.shared.isEnabled && !stopped
+        config.restoreLayoutOnStartup && !serverArgs.isReadOnly && TrayMenuModel.shared.isEnabled && phase != .stopped
     }
 
     func prepare() async {
-        if enabled { pending = await SessionWriter.read(file) }
+        guard enabled, let layout = await SessionWriter.read(file) else { return }
+
+        pendingLayout = layout
+        for workspace in layout.monitors.lazy.flatMap(\.workspaces) {
+            for id in workspace.windowIds {
+                guard let entry = layout.windows[id] else { continue }
+                unmatched[entry.identity] = (workspace.name, entry)
+            }
+        }
     }
 
-    func recognizes(_ window: Window) -> Bool {
-        guard let pending, enabled, window.nodeWorkspace != nil, let identity = identify(window) else { return false }
-        return pending.windows.values.contains { $0.identity == identity }
+    private func clearRestoreState() {
+        pendingLayout = nil
+        unmatched.removeAll()
+        lateWindowDeadline = nil
     }
 
     func restoreAtStartup(_ windows: [Window]) -> Bool {
         guard enabled else {
-            pending = nil
+            clearRestoreState()
             return false
         }
-        guard let layout = pending, !isLocked(), Self.displaysReady(globalUnsortedMonitorInfos) else { return false }
-        let restored = layout.restore(windows, identify: identify)
-        // AX can return an empty list even on a successful scan. Allow late
-        // arrivals briefly, without replaying the tree over subsequent user moves.
-        guard restored || complete else { return false }
-        let present = Set(windows.compactMap { identify($0) })
-        for workspace in layout.monitors.flatMap(\.workspaces) {
-            for id in workspace.windowIds {
-                if let entry = layout.windows[id], !present.contains(entry.identity) {
-                    late[entry.identity] = (workspace.name, entry)
-                }
-            }
+
+        guard let layout = pendingLayout, !isLocked(), Self.displaysReady(globalUnsortedMonitorInfos) else {
+            return false
         }
-        if !late.isEmpty { acceptLateUntil = .now + .seconds(30) }
-        pending = nil
+
+        let restored = layout.restore(windows, identify: identify)
+        guard restored || scanComplete else { return false }
+
+        // AX can miss windows even on a successful scan. Keep only the missing
+        // entries so that subsequent arrivals never replay the entire tree.
+        pendingLayout = nil
+        for window in windows {
+            if let identity = identify(window) { unmatched[identity] = nil }
+        }
+        if !unmatched.isEmpty { lateWindowDeadline = .now + .seconds(30) }
+
         return restored
     }
 
-    func restoreLateWindow(_ window: Window) -> Bool {
-        guard !late.isEmpty, enabled, let acceptLateUntil, .now < acceptLateUntil,
-              window.nodeWorkspace != nil, let key = identify(window),
-              let saved = late.removeValue(forKey: key) else { return false }
+    // At startup a match is restored with its workspace. Later, move just this window.
+    func handleDetectedWindow(_ window: Window) -> Bool {
+        guard !unmatched.isEmpty, enabled, window.nodeWorkspace != nil, let identity = identify(window) else {
+            return false
+        }
+
+        if isRestoring { return unmatched[identity] != nil }
+        guard waitingForLateWindows, let saved = unmatched.removeValue(forKey: identity) else { return false }
+
         let workspace = Workspace.get(byName: saved.workspace)
         if saved.entry.floating {
             window.bindAsFloatingWindow(to: workspace)
@@ -124,55 +149,60 @@ final class SessionPersistence {
         } else {
             window.bind(to: workspace.rootTilingContainer, adaptiveWeight: WEIGHT_AUTO, index: INDEX_BIND_LAST)
         }
+
         return true
     }
 
     func didStart() {
-        started = true
-        schedule()
+        guard phase == .starting else { return }
+
+        phase = .running
+        scheduleAutosave()
     }
 
-    func beginRefresh() { refreshing += 1 }
+    func beginRefresh() { refreshDepth += 1 }
 
     func endRefresh() {
-        refreshing -= 1
-        if refreshing == 0 { schedule() }
+        refreshDepth -= 1
+        if refreshDepth == 0 { scheduleAutosave() }
     }
 
     func didScanWindows(complete: Bool) {
-        self.complete = complete
-        if let acceptLateUntil, .now >= acceptLateUntil {
-            late.removeAll()
-            self.acceptLateUntil = nil
+        scanComplete = complete
+        if let lateWindowDeadline, .now >= lateWindowDeadline {
+            clearRestoreState()
         }
     }
 
     private var waitingForLateWindows: Bool {
-        guard let acceptLateUntil else { return false }
-        return !late.isEmpty && .now < acceptLateUntil
+        guard let lateWindowDeadline else { return false }
+        return !unmatched.isEmpty && .now < lateWindowDeadline
     }
 
-    private func schedule() {
-        guard started else { return }
+    private func scheduleAutosave() {
+        guard phase == .running else { return }
+
         let seconds = enabled ? config.layoutAutosaveInterval : 0
-        if seconds == 0 {
-            pending = nil
-            late.removeAll()
-        }
+        if seconds == 0 { clearRestoreState() }
+
         if interval != seconds {
             timer?.cancel()
             timer = nil
             interval = seconds
         }
-        // Throttle rather than debounce: a stream of events must not starve autosave.
+
+        // Keep the first deadline even during a continuous stream of refreshes.
         guard seconds > 0, timer == nil else { return }
+
         timer = Task.startUnstructured { @MainActor [weak self] in
             do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             guard let self else { return }
+
             self.timer = nil
+
             // Retry even if no AX events arrive before the grace period expires.
             if self.waitingForLateWindows {
-                self.schedule()
+                self.scheduleAutosave()
             } else {
                 self.saveIfSafe()
             }
@@ -180,31 +210,40 @@ final class SessionPersistence {
     }
 
     private func saveIfSafe() {
-        guard started, enabled, complete, !isRestoring, !waitingForLateWindows,
-              refreshing == 0, currentlyManipulatedWithMouseWindowId == nil,
-              !isLocked(), Self.displaysReady(globalUnsortedMonitorInfos),
-              let snapshot = SessionLayout.capture(identify: identify) else { return }
+        guard phase == .running, enabled, scanComplete, refreshDepth == 0 else { return }
+        guard !isRestoring, !waitingForLateWindows, currentlyManipulatedWithMouseWindowId == nil else { return }
+        guard !isLocked(), Self.displaysReady(globalUnsortedMonitorInfos) else { return }
+        guard let snapshot = SessionLayout.capture(identify: identify) else { return }
+
         writer.submit(snapshot)
     }
 
     static func displaysReady(_ screens: [MonitorInfo]) -> Bool {
         let monitors = Monitor.all
-        return !screens.isEmpty && monitors.count == screens.count && screens.allSatisfy { screen in
-            screen.visibleRect.width > 0 && screen.visibleRect.height > 0 && monitors.contains { monitor in
+        guard !screens.isEmpty, monitors.count == screens.count else { return false }
+
+        return screens.allSatisfy { screen in
+            guard screen.visibleRect.width > 0, screen.visibleRect.height > 0 else { return false }
+
+            return monitors.contains { monitor in
                 let info = monitor.info
-                return info.name == screen.name && info.rect.topLeftCorner == screen.rect.topLeftCorner &&
-                    info.rect.size == screen.rect.size && info.visibleRect.topLeftCorner == screen.visibleRect.topLeftCorner &&
+                return info.name == screen.name &&
+                    info.rect.topLeftCorner == screen.rect.topLeftCorner &&
+                    info.rect.size == screen.rect.size &&
+                    info.visibleRect.topLeftCorner == screen.visibleRect.topLeftCorner &&
                     info.visibleRect.size == screen.visibleRect.size
             }
         }
     }
 
     func quit() {
-        guard !stopped else { return }
+        guard phase != .stopped else { return }
+
         timer?.cancel()
         timer = nil
         saveIfSafe()
-        stopped = true
+
+        phase = .stopped
         writer.drain()
     }
 }
