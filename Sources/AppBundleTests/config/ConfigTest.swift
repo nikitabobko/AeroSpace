@@ -52,7 +52,9 @@ struct ConfigTest {
     @Test func testLayoutAutosaveIntervalOutOfBounds() {
         for seconds in [-1, 0, 3601] {
             let result = parseConfig("layout-autosave-interval = \(seconds)")
-            assertEquals(result.strErrors, ["[ERROR] layout-autosave-interval: Expected an interval between 1 and 3600 seconds"])
+            assertEquals(result.strErrors, [
+                "[ERROR] layout-autosave-interval: Expected an interval between 1 and 3600 seconds",
+            ])
             assertEquals(result.config.layoutAutosaveInterval, 10)
         }
     }

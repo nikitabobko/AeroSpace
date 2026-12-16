@@ -8,8 +8,14 @@ import Testing
 struct SessionLayoutTest {
     init() { setUpWorkspacesForTests() }
 
-    private func key(_ native: UInt32, pid: Int32 = 8, launch: TimeInterval = 123.25, bundle: String = "test.app") -> SessionIdentity {
-        SessionIdentity(nativeId: native, pid: pid, launched: Date(timeIntervalSinceReferenceDate: launch), bundle: bundle)
+    private func key(
+        _ nativeId: UInt32,
+        pid: Int32 = 8,
+        launch: TimeInterval = 123.25,
+        bundle: String = "test.app",
+    ) -> SessionIdentity {
+        let launched = Date(timeIntervalSinceReferenceDate: launch)
+        return SessionIdentity(nativeId: nativeId, pid: pid, launched: launched, bundle: bundle)
     }
 
     private func identify(_ window: Window) -> SessionIdentity? {
@@ -21,6 +27,7 @@ struct SessionLayoutTest {
         let saved = try JSONDecoder().decode(SessionLayout.self, from: JSONEncoder().encode(captured))
         #expect(saved == captured)
         try #require(saved.isValid)
+
         // Simulate a fresh app process. No window or container is reused across the restart.
         setUpWorkspacesForTests()
         return saved
@@ -64,8 +71,10 @@ struct SessionLayoutTest {
         for id: OpaqueWindowId in [106, 103, 105, 101, 102, 104] {
             TestWindow.new(id: id, parent: startup)
         }
+
         let restored = saved.restore(TestApp.shared.windows) { key(UInt32($0.windowId.rawId) - 100) }
         try #require(restored)
+
         #expect(startup.children.isEmpty)
         let root = Workspace.getOrCreate(byName: "1").rootTilingContainer
         assertEquals(root.layoutDescription, .h_tiles([.window(101), .v_accordion([.window(102), .window(103)])]))
@@ -102,7 +111,9 @@ struct SessionLayoutTest {
             TestWindow.new(id: id, parent: startup)
         }
         let newWindow = TestWindow.new(id: 9, parent: startup)
+
         try #require(saved.restore(TestApp.shared.windows, identify: identify))
+
         let root = Workspace.getOrCreate(byName: "1").rootTilingContainer
         assertEquals(root.layoutDescription, .h_tiles([.window(1), .window(3)]))
         #expect(root.children.map { $0.hWeight } == [640, 1280])
@@ -169,6 +180,7 @@ struct SessionLayoutTest {
         let popups = macosPopupWindowsContainer
         let popup = TestWindow.new(id: 6, parent: popups)
         defer { popup.unbindFromParent() }
+
         let restored = saved.restore(TestApp.shared.windows) { window in
             switch window.windowId.rawId {
                 case 1: key(1, pid: 9)
@@ -179,6 +191,7 @@ struct SessionLayoutTest {
             }
         }
         try #require(restored)
+
         assertEquals(Workspace.getOrCreate(byName: "1").rootTilingContainer.layoutDescription, .h_tiles([.window(5)]))
         assertEquals(startup.layoutDescription, .h_tiles([.window(1), .window(2), .window(3), .window(4)]))
         #expect(popup.parent === popups)
