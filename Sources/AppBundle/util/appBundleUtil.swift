@@ -46,7 +46,11 @@ private struct AppServerTerminationHandler: TerminationHandler {
             window.macApp.setAxFrameForTermination(window.windowId, point, windowSize)
         }
         // After restoring the windows because the tree may be broken during die, and saving it may die again
-        savePersistedWorld(isDie: isDie)
+        if isDie || !config.restoreLayoutOnStartup {
+            savePersistedWorld(isDie: isDie)
+        } else {
+            SessionPersistence.shared.quit()
+        }
         if isDebug {
             let semaphore = DispatchSemaphore(value: 0)
             // Use Task.detached to avoid inheriting @MainActor.

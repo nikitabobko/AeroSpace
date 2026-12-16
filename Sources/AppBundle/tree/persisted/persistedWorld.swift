@@ -137,7 +137,22 @@ struct PersistedWindowId: Codable, Hashable, Sendable {
     try? FileManager.default.removeItem(at: persistedWorldUrl)
     guard let world = (try? JSONDecoder().decode(PersistedWorld.self, from: data))?.takeIf({ $0.version == PersistedWorld.currentVersion && $0.loginSessionId == currentLoginSessionId() })
     else { return nil }
-    if world.isDie && !askToRestorePersistedWorldAfterDie() { return nil }
+    return world
+}
+
+@MainActor
+func prepareStartupLayout(
+    _ world: PersistedWorld?,
+    session: SessionPersistence,
+    confirmAfterCrash: @MainActor () -> Bool = askToRestorePersistedWorldAfterDie,
+) async -> PersistedWorld? {
+    // A one-shot snapshot takes precedence over an older autosave, even if the user declines recovery.
+    guard let world else {
+        await session.prepare()
+        return nil
+    }
+
+    if world.isDie && !confirmAfterCrash() { return nil }
     return world
 }
 

@@ -18,6 +18,8 @@ struct ConfigTest {
     @Test func testEmptyConfig() {
         let result = parseConfig("")
         assertEquals(result.errors, [])
+        assertFalse(result.config.restoreLayoutOnStartup)
+        assertEquals(result.config.layoutAutosaveInterval, 10)
         assertTrue(result.allowReloadConfig)
         assertEquals(result.warnings.count, 1)
         assertTrue(result.strWarnings.first?.starts(with: "[WARNING] The current 'config-version = 1' is outdated.") == true)
@@ -28,6 +30,46 @@ struct ConfigTest {
         let result = parseConfig(toml)
         assertEquals(result.errors, [])
         assertEquals(result.warnings, [])
+        assertFalse(result.config.restoreLayoutOnStartup)
+        assertEquals(result.config.layoutAutosaveInterval, 10)
+    }
+
+    @Test func testRestoreLayoutOnStartup() {
+        for seconds in [1, 3600] {
+            let result = parseConfig(
+                """
+                config-version = 2
+                restore-layout-on-startup = true
+                layout-autosave-interval = \(seconds)
+                """,
+            )
+            assertEquals(result.errors, [])
+            assertTrue(result.config.restoreLayoutOnStartup)
+            assertEquals(result.config.layoutAutosaveInterval, seconds)
+        }
+    }
+
+    @Test func testLayoutAutosaveIntervalOutOfBounds() {
+        for seconds in [-1, 0, 3601] {
+            let result = parseConfig("layout-autosave-interval = \(seconds)")
+            assertEquals(result.strErrors, ["[ERROR] layout-autosave-interval: Expected an interval between 1 and 3600 seconds"])
+            assertEquals(result.config.layoutAutosaveInterval, 10)
+        }
+    }
+
+    @Test func testLayoutRestoreOptionTypes() {
+        let result = parseConfig(
+            """
+            restore-layout-on-startup = 'true'
+            layout-autosave-interval = '10'
+            """,
+        )
+        assertEquals(result.strErrors, [
+            "[ERROR] layout-autosave-interval: Expected type is 'Int'. But actual type is 'String'",
+            "[ERROR] restore-layout-on-startup: Expected type is 'Bool'. But actual type is 'String'",
+        ])
+        assertFalse(result.config.restoreLayoutOnStartup)
+        assertEquals(result.config.layoutAutosaveInterval, 10)
     }
 
     @Test func testConfigVersionOutOfBounds() {

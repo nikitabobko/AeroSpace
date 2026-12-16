@@ -254,6 +254,33 @@ after-startup-command = [
 ]
 ----
 
+[#restore-layout-on-startup]
+=== Automatically save the layout while AeroSpace is running
+
+AeroSpace saves the window tree on quit by default.
+Set `restore-layout-on-startup = true` to save periodic snapshots with floating window positions and workspace focus.
+Only windows that stay open across the restart can return to their previous workspaces.
+AeroSpace won't relaunch applications or reopen closed windows.
+
+[source,toml]
+----
+restore-layout-on-startup = true
+layout-autosave-interval = 10
+----
+
+Periodic saving is off by default.
+When enabled, `layout-autosave-interval` sets the number of seconds between automatic saves.
+The default is 10 seconds. You can use any whole number from 1 to 3600.
+AeroSpace writes a changed layout to `~/Library/Application Support/AeroSpace/layout.json` and flushes it on normal quit.
+If there is a standard snapshot from a previous quit or crash, AeroSpace handles it before considering autosaves.
+Declining crash recovery skips both snapshots for that startup.
+When restoring an autosave, a saved window takes priority over `on-window-detected` rules.
+New windows still use those rules. The first launch with this setting enabled creates the initial snapshot.
+If macOS reports a window late, AeroSpace waits up to 30 seconds before replacing the previous snapshot.
+A late window can return to its workspace without recovering its exact position in a split.
+The file contains workspace and display names, window and process identifiers, app bundle IDs,
+launch times and layout data. Window titles are excluded.
+
 [#exec-env-vars]
 === exec-* Environment Variables
 
