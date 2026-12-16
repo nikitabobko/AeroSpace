@@ -26,6 +26,18 @@ struct SessionLayoutTest {
         return saved
     }
 
+    @Test func testDecodesVersionOneWindowIdentity() throws {
+        // A round trip alone would miss a change to the keys or the date encoding.
+        let json = #"{"nativeId":23,"pid":42,"launched":123.25,"bundle":"test.app"}"#
+
+        let identity = try JSONDecoder().decode(SessionIdentity.self, from: Data(json.utf8))
+
+        #expect(identity.nativeId == 23)
+        #expect(identity.pid == 42)
+        #expect(identity.launched == Date(timeIntervalSinceReferenceDate: 123.25))
+        #expect(identity.bundle == "test.app")
+    }
+
     @Test func testRestoresTreeWeightsFocusAndFloatingFrameWithNewOpaqueIDs() throws {
         let first = Workspace.get(byName: "1").rootTilingContainer
         TestWindow.new(id: 1, parent: first, adaptiveWeight: 2000)
