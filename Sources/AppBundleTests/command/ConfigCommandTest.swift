@@ -1,7 +1,6 @@
 @testable import AppBundle
 import Common
 import Foundation
-import HotKey
 import Testing
 
 @MainActor
@@ -52,8 +51,8 @@ struct ConfigCommandTest {
 
     @Test func testMajorKeys() async {
         config.modes = [
-            "main": Mode(bindings: [:]),
-            "service": Mode(bindings: [:]),
+            "main": Mode(bindings: []),
+            "service": Mode(bindings: []),
         ]
         let result = await parseCommand("config --major-keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -66,8 +65,11 @@ struct ConfigCommandTest {
 
     @Test func testAllKeys() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
-        config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
+        let binding = HotkeyBinding(
+            hotkey: Hotkey(modifiers: .maskAlternate, key: .keyCode(keyNotationToKeyCode["h"]!, symbol: "h")),
+            commands: command,
+        )
+        config.modes = ["main": Mode(bindings: [binding])]
 
         let result = await parseCommand("config --all-keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -90,7 +92,7 @@ struct ConfigCommandTest {
     }
 
     @Test func testGetRoot_keys() async {
-        config.modes = ["main": Mode(bindings: [:])]
+        config.modes = ["main": Mode(bindings: [])]
         let result = await parseCommand("config --get . --keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -98,7 +100,7 @@ struct ConfigCommandTest {
     }
 
     @Test func testGetRoot_json() async {
-        config.modes = ["main": Mode(bindings: [:])]
+        config.modes = ["main": Mode(bindings: [])]
         let expectedMap: ConfigMapValue = .map(["mode": .map(["main": .map(["binding": .map([:])])])])
         let expectedJson = JSONEncoder.aeroSpaceDefault.encodeToString(expectedMap)
 
@@ -109,7 +111,7 @@ struct ConfigCommandTest {
     }
 
     @Test func testGetRoot_keysJson() async {
-        config.modes = ["main": Mode(bindings: [:])]
+        config.modes = ["main": Mode(bindings: [])]
         // --keys converts the map into an array of string-scalar keys, which is then JSON-encoded.
         let expected = JSONEncoder.aeroSpaceDefault.encodeToString(
             ConfigMapValue.array([.scalar(.string("mode"))]),
@@ -123,8 +125,8 @@ struct ConfigCommandTest {
 
     @Test func testGetMode_keys_sortedOutput() async {
         config.modes = [
-            "main": Mode(bindings: [:]),
-            "service": Mode(bindings: [:]),
+            "main": Mode(bindings: []),
+            "service": Mode(bindings: []),
         ]
         let result = await parseCommand("config --get mode --keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -135,8 +137,11 @@ struct ConfigCommandTest {
 
     @Test func testGetScalar() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
-        config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
+        let binding = HotkeyBinding(
+            hotkey: Hotkey(modifiers: .maskAlternate, key: .keyCode(keyNotationToKeyCode["h"]!, symbol: "h")),
+            commands: command,
+        )
+        config.modes = ["main": Mode(bindings: [binding])]
 
         let result = await parseCommand("config --get mode.main.binding.alt-h").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -146,8 +151,11 @@ struct ConfigCommandTest {
 
     @Test func testGetScalar_keys_fails() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
-        config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
+        let binding = HotkeyBinding(
+            hotkey: Hotkey(modifiers: .maskAlternate, key: .keyCode(keyNotationToKeyCode["h"]!, symbol: "h")),
+            commands: command,
+        )
+        config.modes = ["main": Mode(bindings: [binding])]
 
         let result = await parseCommand("config --get mode.main.binding.alt-h --keys").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
@@ -158,8 +166,11 @@ struct ConfigCommandTest {
 
     @Test func testGetScalar_dereference_fails() async {
         let command = parseCommand("focus left").cmdOrDie
-        let binding = HotkeyBinding(.option, .h, command)
-        config.modes = ["main": Mode(bindings: [binding.descriptionWithKeyCode: binding])]
+        let binding = HotkeyBinding(
+            hotkey: Hotkey(modifiers: .maskAlternate, key: .keyCode(keyNotationToKeyCode["h"]!, symbol: "h")),
+            commands: command,
+        )
+        config.modes = ["main": Mode(bindings: [binding])]
 
         let result = await parseCommand("config --get mode.main.binding.alt-h.foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
