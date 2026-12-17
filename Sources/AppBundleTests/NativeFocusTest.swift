@@ -14,6 +14,7 @@ struct NativeFocusTest {
             try performPublicNativeFocus(
                 job: job,
                 setMain: { actions.append("setMain") },
+                setFocused: { actions.append("setFocused") },
                 raise: { actions.append("raise") },
                 activate: { actions.append("activate") },
             )
@@ -33,12 +34,33 @@ struct NativeFocusTest {
                     actions.append("setMain")
                     job.cancel()
                 },
+                setFocused: { actions.append("setFocused") },
                 raise: { actions.append("raise") },
                 activate: { actions.append("activate") },
             )
         }
 
         assertEquals(actions, ["setMain"])
+    }
+
+    @Test func testPublicFocusCancellationDuringSetFocusedSkipsRaiseAndActivate() {
+        let job = RunLoopJob(.cancellable)
+        var actions: [String] = []
+
+        assertCancellation {
+            try performPublicNativeFocus(
+                job: job,
+                setMain: { actions.append("setMain") },
+                setFocused: {
+                    actions.append("setFocused")
+                    job.cancel()
+                },
+                raise: { actions.append("raise") },
+                activate: { actions.append("activate") },
+            )
+        }
+
+        assertEquals(actions, ["setMain", "setFocused"])
     }
 
     @Test func testPublicFocusCancellationDuringRaiseSkipsActivate() {
@@ -49,6 +71,7 @@ struct NativeFocusTest {
             try performPublicNativeFocus(
                 job: job,
                 setMain: { actions.append("setMain") },
+                setFocused: { actions.append("setFocused") },
                 raise: {
                     actions.append("raise")
                     job.cancel()
@@ -57,7 +80,7 @@ struct NativeFocusTest {
             )
         }
 
-        assertEquals(actions, ["setMain", "raise"])
+        assertEquals(actions, ["setMain", "setFocused", "raise"])
     }
 
     @Test func testUncancelledPublicFocusRunsActionsInOrder() throws {
@@ -67,11 +90,12 @@ struct NativeFocusTest {
         try performPublicNativeFocus(
             job: job,
             setMain: { actions.append("setMain") },
+            setFocused: { actions.append("setFocused") },
             raise: { actions.append("raise") },
             activate: { actions.append("activate") },
         )
 
-        assertEquals(actions, ["setMain", "raise", "activate"])
+        assertEquals(actions, ["setMain", "setFocused", "raise", "activate"])
     }
 
     @Test func testSupersededPublicFocusStopsAndReplacementCompletes() throws {
@@ -86,6 +110,7 @@ struct NativeFocusTest {
                     actions.append("first.setMain")
                     firstJob.cancel()
                 },
+                setFocused: { actions.append("first.setFocused") },
                 raise: { actions.append("first.raise") },
                 activate: { actions.append("first.activate") },
             )
@@ -94,11 +119,12 @@ struct NativeFocusTest {
         try performPublicNativeFocus(
             job: secondJob,
             setMain: { actions.append("second.setMain") },
+            setFocused: { actions.append("second.setFocused") },
             raise: { actions.append("second.raise") },
             activate: { actions.append("second.activate") },
         )
 
-        assertEquals(actions, ["first.setMain", "second.setMain", "second.raise", "second.activate"])
+        assertEquals(actions, ["first.setMain", "second.setMain", "second.setFocused", "second.raise", "second.activate"])
     }
 
     @Test func testNonCancellablePublicFocusRunsActionsAfterCancel() throws {
@@ -109,12 +135,13 @@ struct NativeFocusTest {
         try performPublicNativeFocus(
             job: job,
             setMain: { actions.append("setMain") },
+            setFocused: { actions.append("setFocused") },
             raise: { actions.append("raise") },
             activate: { actions.append("activate") },
         )
 
         assertFalse(job.isCancelled)
-        assertEquals(actions, ["setMain", "raise", "activate"])
+        assertEquals(actions, ["setMain", "setFocused", "raise", "activate"])
     }
 
     @Test func testFastNativeFocusOnSingleMonitorUnchanged() {

@@ -164,6 +164,7 @@ final class MacApp: AbstractApp {
                 try performPublicNativeFocus(
                     job: job,
                     setMain: { window.set(Ax.isMainAttr, true) },
+                    setFocused: { window.set(Ax.isFocused, true) },
                     raise: { AXUIElementPerformAction(window, kAXRaiseAction as CFString) },
                     activate: { activateApp(nsApp) },
                 )
@@ -583,12 +584,15 @@ func shouldUseFastNativeFocus(
 func performPublicNativeFocus(
     job: RunLoopJob,
     setMain: () -> (),
+    setFocused: () -> (),
     raise: () -> (),
     activate: () -> (),
 ) throws {
     try job.checkCancellation()
     setMain()
     // AX calls can block while another focus request cancels this job.
+    try job.checkCancellation()
+    setFocused()
     try job.checkCancellation()
     raise()
     try job.checkCancellation()
