@@ -1,5 +1,6 @@
 import AppKit
 import Common
+import os
 
 // Potential alternative implementation
 // https://github.com/swiftlang/swift-evolution/blob/main/proposals/0392-custom-actor-executors.md
@@ -18,6 +19,11 @@ final class MacApp: AbstractApp {
     private var setFrameJobs: [OpaqueWindowId: RunLoopJob] = [:]
     private var windowIdMapping = BiDictionary<OpaqueWindowId, UInt32>()
     @MainActor private static var focusJob: RunLoopJob? = nil
+    @MainActor private static var initialFocusJobInFlightLock: OSAllocatedUnfairLock<Bool>? = nil
+    @MainActor private static var focusVerificationTask: Task<Void, Never>? = nil
+    @MainActor static var isInitialFocusJobInFlight: Bool {
+        focusJob?.isCancelled != true && (initialFocusJobInFlightLock?.withLock { $0 } ?? false)
+    }
 
     /*conforms*/ var name: String? { nsApp.localizedName }
     /*conforms*/ var execPath: String? { nsApp.executableURL?.path }
@@ -139,32 +145,133 @@ final class MacApp: AbstractApp {
         return try await MacWindow.getOrRegister(windowId: getOrRegisterOpaqueWindowId(nativeWindowId), macApp: self)
     }
 
+    private func getFocusedNativeWindowId(_ cm: CancellationMode) async throws -> UInt32? {
+        try await thread?.runInLoop(cm) { [axApp] _ in
+            axApp.threadGuarded.getIndividual(Ax.focusedWindowAttr).valueOrNil()?.windowId
+        }
+    }
+
     @MainActor func nativeFocus(_ windowId: OpaqueWindowId) {
         if serverArgs.isReadOnly { return }
         MacApp.focusJob?.cancel()
+        MacApp.initialFocusJobInFlightLock = nil
+        MacApp.focusVerificationTask?.cancel()
+        MacApp.focusVerificationTask = nil
+        NativeFocusReboundGuard.shared.clear()
         // Performance optimization. If possible avoid doing AX requests
         // (important for apps which are slow at responding even such basic AX requests. E.g. Godot)
+        //
         // Beware of the macOS bug: https://github.com/nikitabobko/AeroSpace/issues/101
-        if (!NSScreen.screensHaveSeparateSpaces || globalUnsortedMonitorInfos.count == 1) &&
-            (lastFocusedNativeWindowOpaqueId == windowId || windowsCount == 1)
-        {
-            if #available(macOS 14, *) {
-                nsApp.activate()
-            } else {
-                // Deprecated since #macos14
-                nsApp.activate(options: .activateIgnoringOtherApps)
-            }
+        // On multi-monitor setups, even with "Displays have separate Spaces" disabled, an app's own
+        // key window can drift across monitors (or remain on an off-screen window on another monitor)
+        // relative to AeroSpace's last observation. Only single-window apps can safely skip per-window
+        // targeting across monitors when "Displays have separate Spaces" is off.
+        let isMultiMonitor = globalUnsortedMonitorInfos.count > 1
+        if shouldUseFastNativeFocus(
+            screensHaveSeparateSpaces: NSScreen.screensHaveSeparateSpaces,
+            isMultiMonitor: isMultiMonitor,
+            windowsCount: windowsCount,
+            isLastFocusedWindow: lastFocusedNativeWindowOpaqueId == windowId,
+        ) {
+            activateApp(nsApp)
         } else {
-            MacApp.focusJob = withWindowAsync(windowId, .cancellable) { [nsApp] window, job in
+            let inFlightLock = OSAllocatedUnfairLock(initialState: true)
+            let job = withWindowAsync(windowId, .cancellable, onComplete: {
+                inFlightLock.withLock { $0 = false }
+            }) { [nsApp] window, job in
                 // Raise firstly to make sure that by the time we activate the app, the window would be already on top
-                window.set(Ax.isMainAttr, true)
-                AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-                if #available(macOS 14, *) {
-                    nsApp.activate()
-                } else {
-                    // Deprecated since #macos14
-                    nsApp.activate(options: .activateIgnoringOtherApps)
+                try performPublicNativeFocus(
+                    job: job,
+                    setMain: { window.set(Ax.isMainAttr, true) },
+                    setFocused: { window.set(Ax.isFocused, true) },
+                    raise: { AXUIElementPerformAction(window, kAXRaiseAction as CFString) },
+                    activate: { activateApp(nsApp) },
+                )
+            }
+            MacApp.focusJob = job
+            if !job.isCancelled {
+                MacApp.initialFocusJobInFlightLock = inFlightLock
+                if shouldArmNativeFocusReboundGuard(isMultiMonitor: isMultiMonitor, windowsCount: windowsCount) {
+                    let knownWindowIds: Set<OpaqueWindowId>? = windowsCount > 0
+                        ? MacWindow.allWindows.filter { $0.app.pid == pid }.map(\.windowId).toSet()
+                        : nil
+                    NativeFocusReboundGuard.shared.arm(
+                        targetWindowId: windowId,
+                        pid: pid,
+                        knownWindowIds: knownWindowIds,
+                    )
+                    scheduleFocusVerification(for: windowId)
                 }
+            }
+        }
+    }
+
+    @MainActor func reassertWindowFocus(_ windowId: OpaqueWindowId) {
+        if serverArgs.isReadOnly { return }
+        MacApp.focusJob?.cancel()
+        MacApp.initialFocusJobInFlightLock = nil
+        MacApp.focusJob = withWindowAsync(windowId, .cancellable) { window, job in
+            // Skip destroyed windows (e.g. closed via Cmd-W before refresh GC removes them).
+            if case .res(nil) = window.containingNativeWindowId() { return }
+            // Target app is already frontmost, so omit activateApp() to avoid triggering another
+            // LaunchServices SETFRONT activation cycle that could restore its old key window again.
+            try performPublicNativeFocus(
+                job: job,
+                setMain: { window.set(Ax.isMainAttr, true) },
+                setFocused: { window.set(Ax.isFocused, true) },
+                raise: { AXUIElementPerformAction(window, kAXRaiseAction as CFString) },
+                activate: {},
+            )
+        }
+    }
+
+    @MainActor private func scheduleFocusVerification(for windowId: OpaqueWindowId) {
+        MacApp.focusVerificationTask = Task.startUnstructured { @MainActor [weak self] in
+            try? await Task.sleep(for: NativeFocusReboundGuard.defaultVerificationDelay)
+            guard let self, !Task.isCancelled else { return }
+
+            if NativeFocusReboundGuard.shared.isPending(targetWindowId: windowId, pid: self.pid) {
+                if globalFocus.windowOrNil?.windowId != windowId {
+                    NativeFocusReboundGuard.shared.clear()
+                    return
+                }
+                if NSWorkspace.shared.frontmostApplication?.processIdentifier == self.pid,
+                   let targetNativeId = self.nativeWindowId(of: windowId),
+                   let landedNativeId = try? await self.getFocusedNativeWindowId(.cancellable),
+                   !Task.isCancelled,
+                   landedNativeId != targetNativeId
+                {
+                    let landedOpaqueId = self.opaqueWindowId(of: landedNativeId)
+                    let isPopup = landedOpaqueId.flatMap { Window.get(byId: $0)?.parent is MacosPopupWindowsContainer } == true
+                    if !isPopup,
+                       NativeFocusReboundGuard.shared.consumeReassertionIfPending(
+                           targetWindowId: windowId,
+                           pid: self.pid,
+                           observedSiblingWindowId: landedOpaqueId,
+                           globalFocusedWindowId: globalFocus.windowOrNil?.windowId,
+                           isTargetWindowAliveAndVisible: NativeFocusReboundGuard.isTargetWindowAliveAndVisible,
+                           isMouseButtonDown: NativeFocusReboundGuard.isAnyMouseButtonDown,
+                       )
+                    {
+                        self.reassertWindowFocus(windowId)
+                    }
+                }
+            }
+
+            guard let deadline = NativeFocusReboundGuard.shared.deadline(forTargetWindowId: windowId, pid: self.pid) else {
+                return
+            }
+            let targetWake = deadline + NativeFocusReboundGuard.defaultPostDeadlineRefreshDelay
+            let remaining = ContinuousClock.now.duration(to: targetWake)
+            if remaining > .zero {
+                try? await Task.sleep(for: remaining)
+            }
+            guard !Task.isCancelled else { return }
+            if NativeFocusReboundGuard.shared.consumePostDeadlineRefreshIfNeeded(
+                targetWindowId: windowId,
+                pid: self.pid,
+            ) {
+                scheduleCancellableCompleteRefreshSession(.ax(kAXFocusedWindowChangedNotification))
             }
         }
     }
@@ -441,9 +548,15 @@ final class MacApp: AbstractApp {
         }
     }
 
-    private func withWindowAsync(_ windowId: OpaqueWindowId, _ cm: CancellationMode, _ body: @Sendable @escaping (AXUIElement, RunLoopJob) throws -> ()) -> RunLoopJob {
+    private func withWindowAsync(
+        _ windowId: OpaqueWindowId,
+        _ cm: CancellationMode,
+        onComplete: (@Sendable () -> ())? = nil,
+        _ body: @Sendable @escaping (AXUIElement, RunLoopJob) throws -> (),
+    ) -> RunLoopJob {
         guard let nativeWindowId = nativeWindowId(of: windowId) else { return .cancelled }
         return thread?.runInLoopAsync(job: RunLoopJob(cm)) { [windows] job in
+            defer { onComplete?() }
             guard let window = windows.threadGuarded[nativeWindowId] else { return }
             try? body(window.ax, job)
         } ?? .cancelled
@@ -556,4 +669,49 @@ private func disableAnimations<T>(app: AXUIElement, _ job: RunLoopJob, _ body: (
     }
     try job.checkCancellation()
     return try body()
+}
+
+private func activateApp(_ nsApp: NSRunningApplication) {
+    if #available(macOS 14, *) {
+        nsApp.activate()
+    } else {
+        // Deprecated since #macos14
+        nsApp.activate(options: .activateIgnoringOtherApps)
+    }
+}
+
+func shouldUseFastNativeFocus(
+    screensHaveSeparateSpaces: Bool,
+    isMultiMonitor: Bool,
+    windowsCount: Int,
+    isLastFocusedWindow: Bool,
+) -> Bool {
+    guard !screensHaveSeparateSpaces || !isMultiMonitor else { return false }
+    if windowsCount == 1 { return true }
+    return !isMultiMonitor && isLastFocusedWindow
+}
+
+func shouldArmNativeFocusReboundGuard(
+    isMultiMonitor: Bool,
+    windowsCount: Int,
+) -> Bool {
+    isMultiMonitor && windowsCount != 1
+}
+
+func performPublicNativeFocus(
+    job: RunLoopJob,
+    setMain: () -> (),
+    setFocused: () -> (),
+    raise: () -> (),
+    activate: () -> (),
+) throws {
+    try job.checkCancellation()
+    setMain()
+    // AX calls can block while another focus request cancels this job.
+    try job.checkCancellation()
+    setFocused()
+    try job.checkCancellation()
+    raise()
+    try job.checkCancellation()
+    activate()
 }
