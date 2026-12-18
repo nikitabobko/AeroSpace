@@ -24,6 +24,8 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
 }
 
 @MainActor func gcMonitors(_ monitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
+    // NSScreen.screens can be empty for a moment during display reconfiguration. Keep the last known monitors
+    if monitorInfos.isEmpty { return }
     var newMonitorPoints = monitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
     var oldPointToMonitor = pointToMonitor
@@ -97,9 +99,10 @@ extension MonitorInfo {
             return existing
         }
         gcMonitors() // If monitor configuration changed
-        // Normally, recursion should happen only once more because we must take the value from the cache
-        // (Unless, monitor configuration data race happens)
-        return self.toMonitorOrRearrangeMonitors()
+        // Normally, the value must be in the cache now. Unless NSScreen.screens changed (or became empty) after self was created.
+        // Fall back to the closest known monitor in that case
+        return pointToMonitor[rect.topLeftCorner]
+            ?? pointToMonitor.values.minBy { ($0.info.rect.topLeftCorner - rect.topLeftCorner).vectorLength }.orDie("No monitors")
     }
 
     @MainActor func setVisibleWorkspace(_ workspace: Workspace) -> Bool { // todo revisit this API (new name: setVisibleWorkspace)
