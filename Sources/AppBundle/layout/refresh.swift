@@ -72,6 +72,7 @@ func runLightSession<T>(
         updateFocusCache(nativeFocused)
         let focusBefore = globalFocus.windowOrNil
 
+        if case .socketServer = event { gcMonitors() }
         await refreshModel_nonCancellable()
         let result = try await body()
         await refreshModel_nonCancellable()

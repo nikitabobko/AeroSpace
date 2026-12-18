@@ -23,8 +23,8 @@ final class Monitor: TreeNode, NonLeafTreeNodeObject {
     @MainActor static var all: [Monitor] { Array(pointToMonitor.values) }
 }
 
-@MainActor private func rearrangeMonitors() {
-    var newMonitorPoints = globalUnsortedMonitorInfos.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
+@MainActor private func rearrangeMonitors(_ snapshot: [MonitorInfo]) {
+    var newMonitorPoints = snapshot.grouped(by: { $0.rect.topLeftCorner }).mapValues { $0.singleOrNil().orDie() }
 
     var oldPointToMonitor = pointToMonitor
     pointToMonitor = [:]
@@ -96,7 +96,7 @@ extension MonitorInfo {
         if let existing = pointToMonitor[rect.topLeftCorner] {
             return existing
         }
-        rearrangeMonitors() // If monitor configuration changed
+        rearrangeMonitors(globalUnsortedMonitorInfos) // If monitor configuration changed
         // Normally, recursion should happen only once more because we must take the value from the cache
         // (Unless, monitor configuration data race happens)
         return self.toMonitorOrRearrangeMonitors()
@@ -112,8 +112,15 @@ extension MonitorInfo {
     }
 }
 
-@MainActor func gcMonitors() {
-    if pointToMonitor.count != globalUnsortedMonitorInfos.count {
-        rearrangeMonitors()
+@MainActor func gcMonitors(_ monitorInfos: [MonitorInfo] = globalUnsortedMonitorInfos) {
+    guard !monitorInfos.isEmpty else { return }
+    if pointToMonitor.count != monitorInfos.count ||
+        monitorInfos.contains(where: { pointToMonitor[$0.rect.topLeftCorner] == nil })
+    {
+        rearrangeMonitors(monitorInfos)
+    } else {
+        for info in monitorInfos {
+            pointToMonitor[info.rect.topLeftCorner].orDie()._info = info
+        }
     }
 }
