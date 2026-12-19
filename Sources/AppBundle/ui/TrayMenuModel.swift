@@ -9,7 +9,8 @@ public final class TrayMenuModel: ObservableObject {
     @Published var trayText: String = ""
     @Published var trayItems: [TrayItem] = []
     /// Is "layouting" enabled
-    @Published var isEnabled: Bool = true
+    @Published var enabledState: EnabledState = .on
+    var isEnabled: Bool { enabledState == .on }
     @Published var workspaces: [WorkspaceViewModel] = []
     @Published var experimentalUISettings: ExperimentalUISettings = ExperimentalUISettings()
     @Published var sponsorshipMessage: String = sponsorshipPrompts.randomElement().orDie()
@@ -18,6 +19,12 @@ public final class TrayMenuModel: ObservableObject {
         didSet { axPermissionStatusPoll?.cancel() }
     }
     var axPermissionStatusPoll: Task<Void, Never>? = nil
+}
+
+enum EnabledState: Equatable {
+    /// keepWindowsHidden: don't place windows of invisible workspaces to the visible area of the screen
+    case off(keepWindowsHidden: Bool)
+    case on
 }
 
 enum AxPermissionStatus: Equatable {

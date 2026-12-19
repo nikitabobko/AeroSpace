@@ -23,9 +23,9 @@ let echo_help_generated = """
     USAGE: echo [-h|--help] [--stderr] [--window-id <window-id>] -- <string>...
     """
 let enable_help_generated = """
-    USAGE: enable [-h|--help] toggle
+    USAGE: enable [-h|--help] toggle [--keep-windows-hidden]
        OR: enable [-h|--help] on [--fail-if-noop]
-       OR: enable [-h|--help] off [--fail-if-noop]
+       OR: enable [-h|--help] off [--fail-if-noop] [--keep-windows-hidden]
     """
 let eval_help_generated = """
     USAGE: eval [-h|--help] [--stdin] [--] <aerospace-shell-expr>

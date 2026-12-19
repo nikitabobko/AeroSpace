@@ -154,7 +154,8 @@ enum OptimalHideCorner {
 
 @MainActor
 private func layoutWorkspaces() async throws {
-    if !TrayMenuModel.shared.isEnabled {
+    if case .off(let keepWindowsHidden) = TrayMenuModel.shared.enabledState {
+        if keepWindowsHidden { return } // Leave windows of invisible workspaces hidden in the corner
         for workspace in Workspace.all {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
             try await workspace.layoutWorkspace() // Unhide tiling windows from corner
