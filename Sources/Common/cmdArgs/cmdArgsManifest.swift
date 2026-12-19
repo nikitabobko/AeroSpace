@@ -123,7 +123,7 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
                 // deprecated
                 result["move-workspace-to-display"] = SubCommandParser(MoveWorkspaceToMonitorCmdArgs.init)
             case .reloadConfig:
-                result[kind.rawValue] = SubCommandParser(ReloadConfigCmdArgs.init)
+                result[kind.rawValue] = SubCommandParser(parseReloadConfigCmdArgs)
             case .resize:
                 result[kind.rawValue] = SubCommandParser(parseResizeCmdArgs)
             case .runCallback:

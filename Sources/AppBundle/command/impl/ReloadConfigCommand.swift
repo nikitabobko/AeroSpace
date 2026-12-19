@@ -27,7 +27,7 @@ struct ReloadConfigResult {
     args: ReloadConfigCmdArgs = ReloadConfigCmdArgs(rawArgs: []),
     forceConfigUrl: URL? = nil,
 ) async -> ReloadConfigResult {
-    let result = readConfig(forceConfigUrl: forceConfigUrl)
+    let result = readConfig(forceConfigUrl: args.configPath.map { URL(filePath: $0) } ?? forceConfigUrl)
     let parseResult = result.parseConfigResult
     let warningsAsErrors = args.warningsAsErrors
 

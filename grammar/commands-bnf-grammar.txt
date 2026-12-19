@@ -72,7 +72,7 @@ aerospace -h;
     | move-workspace-to-monitor [--wrap-around] (left|down|up|right|next|prev) [--wrap-around]
     | move-workspace-to-monitor [--wrap-around] <monitor_pattern>... [--wrap-around]
 
-    | reload-config [--no-gui | --dry-run]...
+    | reload-config [--no-gui | --dry-run | --config-path <path>]...
 
     | resize [--window-id <window_id>] (smart|smart-opposite|width|height) [+|-]<number> [--window-id <window_id>]
 
@@ -148,6 +148,7 @@ aerospace -h;
     | --app-bundle-id <app_bundle_id>
     ;
 <output_format> ::= {{{ true }}};
+<path> ::= {{{ true }}};
 
 <app_bundle_id> ::= {{{ aerospace list-apps --format '%{app-bundle-id}%{tab}%{app-name}' }}};
 <pid> ::= {{{ aerospace list-apps --format '%{app-pid}%{tab}%{app-name}' }}};
