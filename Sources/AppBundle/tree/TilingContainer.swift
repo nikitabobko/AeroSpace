@@ -5,6 +5,8 @@ final class TilingContainer: TreeNode, NonLeafTreeNodeObject { // todo consider 
     fileprivate var _orientation: Orientation
     private var _layout: Layout
     var lifeStatus: TilingContainerLifeStatus = .alive // todo tighten its visibility
+    /// See: macosFullscreenPlaceholder.swift
+    weak var macosFullscreenPlaceholderOwner: Window? = nil
 
     var orientation: Orientation { _orientation }
     var layout: Layout {

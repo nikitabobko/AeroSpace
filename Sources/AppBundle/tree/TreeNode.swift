@@ -80,8 +80,10 @@ open class TreeNode: Equatable, AeroAny {
         if adaptiveWeight == WEIGHT_AUTO {
             switch relation {
                 case .tiling(let newParent):
-                    let newParentInhabitedChildren = newParent.inhabitedChildren
-                    let siblings = newParentInhabitedChildren.isEmpty ? newParent.children : newParentInhabitedChildren
+                    let inhabitedOrFullscreen = newParent.children.filter {
+                        $0.tilingTreeNodeCasesOrDie().isInhabited || $0.containsActiveMacosFullscreenPlaceholderRecursive
+                    }
+                    let siblings = inhabitedOrFullscreen.isEmpty ? newParent.children : inhabitedOrFullscreen
                     self.adaptiveWeight = CGFloat(siblings.sumOfDouble { $0.getWeight(newParent.orientation) }).div(siblings.count) ?? 1
                 case .floatingWindow, .macosNativeFullscreenWindow,
                      .rootTilingContainer, .macosNativeMinimizedWindow,
@@ -100,6 +102,15 @@ open class TreeNode: Equatable, AeroAny {
         //    last appeared window, is not necessarily the one that has the focus)
         markAsMostRecentChild()
         return result
+    }
+
+    /// Takes the place that has just been freed by another node.
+    /// Compared to 'bind', the parent may be a not alive TilingContainer, because the number of its children doesn't change.
+    /// normalizeContainers will derive the correct lifeStatus
+    @MainActor
+    func bindInPlace(_ data: BindingData) {
+        (data.parent as? TilingContainer)?.lifeStatus = .alive
+        bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
     }
 
     private func unbindIfBound() -> BindingData? {

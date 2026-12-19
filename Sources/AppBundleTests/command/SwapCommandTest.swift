@@ -121,6 +121,23 @@ struct SwapCommandTest {
         assertEquals(globalFocus.windowOrNil?.windowId, 1)
     }
 
+    @Test func testSwap_insideMustBeFlattenedContainer() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 2, parent: $0).lifeStatus = .invisible
+                assertEquals(TestWindow.new(id: 3, parent: $0).focusWindow(), true)
+            }
+        }
+        workspace.normalizeContainers()
+
+        await parseCommand("swap left").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(workspace.rootTilingContainer.layoutDescription,
+                     .h_tiles([.window(3), .v_tiles([.window(2), .window(1)])]))
+    }
+
     @Test func testSwap_DirectionalWrapping() async {
         let root = Workspace.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)

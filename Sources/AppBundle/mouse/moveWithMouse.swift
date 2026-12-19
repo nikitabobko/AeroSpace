@@ -90,8 +90,8 @@ func swapWindows(mruDominant window1: Window, _ window2: Window) {
     let binding2 = window2.unbindFromParent()
     let binding1 = window1.unbindFromParent()
 
-    window2.bind(to: binding1.parent, adaptiveWeight: binding1.adaptiveWeight, index: binding1.index)
-    window1.bind(to: binding2.parent, adaptiveWeight: binding2.adaptiveWeight, index: binding2.index)
+    window2.bindInPlace(binding1)
+    window1.bindInPlace(binding2)
 }
 
 extension Point {

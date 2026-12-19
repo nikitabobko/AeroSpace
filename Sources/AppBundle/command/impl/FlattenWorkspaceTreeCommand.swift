@@ -8,9 +8,12 @@ struct FlattenWorkspaceTreeCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         let workspace = target.workspace
-        let windows = workspace.rootTilingContainer.allLeafWindowsRecursive
-        for window in windows {
-            window.bind(to: workspace.rootTilingContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        let root = workspace.rootTilingContainer
+        let children = root.inhabitedChildren.isEmpty ? root.children : root.inhabitedChildren
+        let totalWeight = CGFloat(children.sumOfDouble { $0.getWeight(root.orientation) })
+        let equalWeight = totalWeight / CGFloat(max(1, root.allInhabitedLeafWindowsRecursive.count))
+        for window in root.allLeafWindowsRecursive {
+            window.bind(to: root, adaptiveWeight: equalWeight, index: INDEX_BIND_LAST)
         }
         return .succ
     }
