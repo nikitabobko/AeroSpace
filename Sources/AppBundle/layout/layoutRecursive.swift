@@ -122,10 +122,12 @@ extension TilingContainer {
 
         guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
             .div(inhabitedChildren.count) else { return }
+        for child in children { // Including tombstones. Otherwise, sizes drift when tombstones come back to life
+            child.setWeight(orientation, child.getWeight(orientation) + delta)
+        }
 
         let lastIndex = inhabitedChildren.indices.last
         for (i, child) in inhabitedChildren.enumerated() {
-            child.setWeight(orientation, child.getWeight(orientation) + delta)
             let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
             // Gaps. Consider 4 cases:
             // 1. Multiple children. Layout first child
