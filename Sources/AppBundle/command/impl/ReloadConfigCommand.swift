@@ -64,6 +64,10 @@ struct ReloadConfigResult {
         warnings = []
     }
 
+    if !args.dryRun {
+        broadcastEvent(.configReloaded(ok: errors.isEmpty))
+    }
+
     return ReloadConfigResult(
         isOk: errors.isEmpty,
         stdout: errors.joined(separator: "\n\n"),

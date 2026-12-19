@@ -111,6 +111,7 @@ func refreshModel_nonCancellable() async {
     } else {
         Workspace.garbageCollectUnusedWorkspaces()
         Workspace.forceAssignWorkspaces()
+        checkOnMonitorsChanged()
         await checkOnFocusChangedCallbacks_nonCancellable()
         normalizeContainers()
     }
