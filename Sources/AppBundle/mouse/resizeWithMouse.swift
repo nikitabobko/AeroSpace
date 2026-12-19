@@ -91,9 +91,13 @@ extension TreeNode {
     @MainActor
     fileprivate func getWeightBeforeResize(_ orientation: Orientation) -> CGFloat {
         let currentWeight = getWeight(orientation) // Check assertions
-        return getUserData(key: adaptiveWeightBeforeResizeWithMouseKey)
-            ?? (lastAppliedLayoutVirtualRect?.getDimension(orientation) ?? currentWeight)
-            .also { putUserData(key: adaptiveWeightBeforeResizeWithMouseKey, data: $0) }
+        if let cached = getUserData(key: adaptiveWeightBeforeResizeWithMouseKey) { return cached }
+        // The virtual hit area excludes any reserved half, but the divider moves the entire tile.
+        let weight = (self as? Window)?.tilePlacement[orientation] != nil
+            ? currentWeight
+            : lastAppliedLayoutVirtualRect?.getDimension(orientation) ?? currentWeight
+        putUserData(key: adaptiveWeightBeforeResizeWithMouseKey, data: weight)
+        return weight
     }
 
     fileprivate func resetResizeWeightBeforeResizeRecursive() {
