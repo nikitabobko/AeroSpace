@@ -80,8 +80,10 @@ open class TreeNode: Equatable, AeroAny {
         if adaptiveWeight == WEIGHT_AUTO {
             switch relation {
                 case .tiling(let newParent):
-                    let newParentInhabitedChildren = newParent.inhabitedChildren
-                    let siblings = newParentInhabitedChildren.isEmpty ? newParent.children : newParentInhabitedChildren
+                    let inhabitedOrFullscreen = newParent.children.filter {
+                        $0.tilingTreeNodeCasesOrDie().isInhabited || $0.containsActiveMacosFullscreenPlaceholderRecursive
+                    }
+                    let siblings = inhabitedOrFullscreen.isEmpty ? newParent.children : inhabitedOrFullscreen
                     self.adaptiveWeight = CGFloat(siblings.sumOfDouble { $0.getWeight(newParent.orientation) }).div(siblings.count) ?? 1
                 case .floatingWindow, .macosNativeFullscreenWindow,
                      .rootTilingContainer, .macosNativeMinimizedWindow,
