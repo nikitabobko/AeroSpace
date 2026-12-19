@@ -176,6 +176,13 @@ extension FormatVar {
                     case .monitorAppKitNsScreenScreensId: .success(.int(m.monitorAppKitNsScreenScreensId))
                     case .monitorName: .success(.string(m.name))
                     case .monitorIsMain: .success(.bool(m.isMain))
+                    case .monitorVendorId: .success(.int(Int64(m.vendorId)))
+                    case .monitorModelId: .success(.int(Int64(m.modelId)))
+                    case .monitorSerialNumber: .success(.int(Int64(m.serialNumber)))
+                    case .monitorX: .success(.int(Int64(m.rect.topLeftX.rounded())))
+                    case .monitorY: .success(.int(Int64(m.rect.topLeftY.rounded())))
+                    case .monitorWidth: .success(.int(Int64(m.rect.width.rounded())))
+                    case .monitorHeight: .success(.int(Int64(m.rect.height.rounded())))
                 }
             case (.app(let a), .app(let f)):
                 return switch f {
