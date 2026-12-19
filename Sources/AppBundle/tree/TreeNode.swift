@@ -102,6 +102,15 @@ open class TreeNode: Equatable, AeroAny {
         return result
     }
 
+    /// Takes the place that has just been freed by another node.
+    /// Compared to 'bind', the parent may be a not alive TilingContainer, because the number of its children doesn't change.
+    /// normalizeContainers will derive the correct lifeStatus
+    @MainActor
+    func bindInPlace(_ data: BindingData) {
+        (data.parent as? TilingContainer)?.lifeStatus = .alive
+        bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
+    }
+
     private func unbindIfBound() -> BindingData? {
         guard let _parent else { return nil }
 

@@ -123,6 +123,27 @@ struct FocusCommandTest {
         assertEquals(globalFocus.windowOrNil?.windowId, 3)
     }
 
+    @Test func testFocusOverFloatingWindows_aboveMustBeFlattenedContainer() async {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.get(byName: name)
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0).lastAppliedLayoutVirtualRect = Rect(topLeftX: 0, topLeftY: 0, width: 100, height: 100)
+            let right = Rect(topLeftX: 100, topLeftY: 0, width: 100, height: 100)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                $0.lastAppliedLayoutVirtualRect = right
+                TestWindow.new(id: 2, parent: $0).lifeStatus = .invisible
+                TestWindow.new(id: 3, parent: $0).lastAppliedLayoutVirtualRect = right
+                assertEquals($0.children[1].allLeafWindowsRecursive.singleOrNil()?.focusWindow(), true)
+            }
+        }
+        TestWindow.new(id: 4, parent: workspace.floatingWindowsContainer, rect: Rect(topLeftX: 170, topLeftY: 40, width: 20, height: 20))
+        workspace.normalizeContainers()
+
+        assertEquals(globalFocus.windowOrNil?.windowId, 3)
+        await parseCommand("focus right").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        assertEquals(globalFocus.windowOrNil?.windowId, 4)
+    }
+
     @Test func testFocusAlongTheContainerOrientation() async {
         Workspace.get(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)

@@ -34,8 +34,7 @@ extension TilingContainer {
         } else if let child = children.singleOrNil(), config.enableNormalizationFlattenContainers {
             child.unbindFromParent()
             let mru = parent?.mostRecentChild
-            let previousBinding = unbindFromParent() // Kill the current node
-            child.bind(to: previousBinding.parent, adaptiveWeight: previousBinding.adaptiveWeight, index: previousBinding.index)
+            child.bindInPlace(unbindFromParent()) // Kill the current node
             (child as? TilingContainer)?.unbindEmptyAndFlattenContainersRecursive()
             if mru != self {
                 mru?.markAsMostRecentChild()

@@ -147,13 +147,13 @@ struct FocusCommand: Command {
                 .findWindowRecursively(in: workspace.rootTilingContainer, virtual: true, fullscreenCoversAll: false)
             {
                 guard let targetCenter = target.lastAppliedLayoutVirtualRect?.center else { return nil }
-                guard let _tilingParent = target.parent as? TilingContainer else { return nil }
+                guard let (_tilingParent, targetIndex) = target.nearestAliveTilingParent() else { return nil }
                 tilingParent = _tilingParent
                 index = switch tilingParent.layout {
                     case .tiles:
                         center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
-                            ? target.ownIndex(in: .all).orDie() + 1
-                            : target.ownIndex(in: .all).orDie()
+                            ? targetIndex + 1
+                            : targetIndex
                     case .accordion:
                         center.getProjection(tilingParent.orientation) >= targetCenter.getProjection(tilingParent.orientation)
                             ? tilingParent.children.count

@@ -107,6 +107,29 @@ struct TreeNodeTest {
         )
     }
 
+    @Test func testNormalizeContainers_flattenInsideMustBeFlattenedContainer() {
+        config.enableNormalizationFlattenContainers = true
+        let workspace = Workspace.get(byName: name)
+        var window4: TestWindow!
+        workspace.rootTilingContainer.apply {
+            TestWindow.new(id: 1, parent: $0)
+            TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
+                TestWindow.new(id: 2, parent: $0).lifeStatus = .invisible
+                TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
+                    TestWindow.new(id: 3, parent: $0)
+                    window4 = TestWindow.new(id: 4, parent: $0)
+                }
+            }
+        }
+        workspace.normalizeContainers()
+        window4.unbindFromParent()
+        workspace.normalizeContainers()
+        assertEquals(
+            workspace.rootTilingContainer.layoutDescription,
+            .h_tiles([.window(1), .v_tiles([.window(2), .window(3)])]),
+        )
+    }
+
     @Test func testNormalizeContainers_removeEffectivelyEmpty() {
         let workspace = Workspace.get(byName: name)
         workspace.rootTilingContainer.apply {
