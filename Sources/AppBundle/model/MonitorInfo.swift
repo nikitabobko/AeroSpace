@@ -7,6 +7,9 @@ private struct MonitorInfoImpl {
     let rect: Rect
     let visibleRect: Rect
     let isMain: Bool
+    let vendorId: UInt32
+    let modelId: UInt32
+    let serialNumber: UInt32
 }
 
 extension MonitorInfoImpl: MonitorInfo {
@@ -24,6 +27,12 @@ protocol MonitorInfo: AeroAny {
     var width: CGFloat { get }
     var height: CGFloat { get }
     var isMain: Bool { get }
+    /// CGDisplayVendorNumber
+    var vendorId: UInt32 { get }
+    /// CGDisplayModelNumber
+    var modelId: UInt32 { get }
+    /// CGDisplaySerialNumber. 0 if the display doesn't report it. Not unique: identical displays can report the same value
+    var serialNumber: UInt32 { get }
 }
 
 final class LazyMonitorInfo: MonitorInfo {
@@ -44,6 +53,10 @@ final class LazyMonitorInfo: MonitorInfo {
         self.screen = screen
         self.isMain = isMain
     }
+
+    var vendorId: UInt32 { screen.displayId.map(CGDisplayVendorNumber) ?? 0 }
+    var modelId: UInt32 { screen.displayId.map(CGDisplayModelNumber) ?? 0 }
+    var serialNumber: UInt32 { screen.displayId.map(CGDisplaySerialNumber) ?? 0 }
 
     var rect: Rect {
         _rect ?? screen.rect.also { _rect = $0 }
@@ -66,7 +79,14 @@ extension NSScreen {
             rect: rect,
             visibleRect: visibleRect,
             isMain: isMainScreen,
+            vendorId: displayId.map(CGDisplayVendorNumber) ?? 0,
+            modelId: displayId.map(CGDisplayModelNumber) ?? 0,
+            serialNumber: displayId.map(CGDisplaySerialNumber) ?? 0,
         )
+    }
+
+    fileprivate var displayId: CGDirectDisplayID? {
+        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
     fileprivate var isMainScreen: Bool {
@@ -92,6 +112,9 @@ private let testMonitorInfo = MonitorInfoImpl(
     rect: testMonitorInfoRect,
     visibleRect: testMonitorInfoRect,
     isMain: true,
+    vendorId: 1,
+    modelId: 2,
+    serialNumber: 3,
 )
 
 var mainMonitorInfo: MonitorInfo {
