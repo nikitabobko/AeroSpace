@@ -188,7 +188,7 @@ private func layoutWorkspaces() async throws {
     }
 
     // to reduce flicker, first unhide visible workspaces, then hide invisible ones
-    try await monitors.mapConcurrentlyOnMain(.cancellable) { monitor in
+    _ = try await monitors.mapConcurrentlyOnMain(.cancellable) { monitor in
         let workspace = monitor.visibleWorkspace
         workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!
         try await workspace.layoutWorkspace()
