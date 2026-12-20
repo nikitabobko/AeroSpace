@@ -34,6 +34,19 @@ enum KnownBundleId: String, Equatable {
     case vscode = "com.microsoft.VSCode"
     case vscodium = "com.vscodium"
 
+    /// Not a real bundle id. Wine processes have none, see `new(bundleId:execName:)`
+    case wine = "aerospace.wine-without-bundle-id"
+
+    /// Wine apps (CrossOver, Game Porting Toolkit, Whisky and other Wine builds) don't have a bundle id.
+    /// Recognize them by the name of the Wine loader executable instead
+    static func new(bundleId: String?, execName: String?) -> KnownBundleId? {
+        if let bundleId { return KnownBundleId(rawValue: bundleId) }
+        return switch execName {
+            case "wine", "wine64", "wine-preloader", "wine64-preloader", "wineloader": .wine
+            default: nil
+        }
+    }
+
     var isFirefox: Bool {
         self == .mozillaFirefox
             || self == .mozillaFirefoxDeveloperEdition

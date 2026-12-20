@@ -148,6 +148,17 @@ extension AxUiElementMock {
             if button == nil { return .res(false) }
         }
 
+        // Wine gives Win32 windows that draw their own title bar (Steam, game launchers, borderless
+        // games) the AXUnknown subrole and no titlebar buttons, so they would be treated as popups.
+        // Wine popups (menus) are untitled. Don't rely on AXMain/AXFocused: an open Steam menu is
+        // both the focused and the main window of its app
+        if id == .wine {
+            guard case .res(let subrole) = getIndividual(Ax.subroleAttr) else { return .timeout }
+            if subrole == kAXUnknownSubrole {
+                return getIndividual(Ax.titleAttr).map { !($0 ?? "").isEmpty }
+            }
+        }
+
         if activationPolicy == .accessory {
             guard case .res(let closeButton) = getIndividual(Ax.closeButtonAttr) else { return .timeout }
             if closeButton == nil && id != .steam { return .res(false) }
