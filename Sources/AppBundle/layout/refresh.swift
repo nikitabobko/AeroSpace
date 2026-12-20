@@ -203,7 +203,7 @@ private func layoutWorkspaces() async throws {
         // Each window is backed by an independent application AX run loop. Avoid making a slow
         // application block parking windows belonging to other applications.
         let windows = workspace.allLeafWindowsRecursive.map { $0 as! MacWindow } // todo as!
-        try await windows.mapConcurrentlyOnMain(.cancellable) { window in
+        _ = try await windows.mapConcurrentlyOnMain(.cancellable) { window in
             try await window.hideInCorner(corner)
         }
     }
