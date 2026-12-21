@@ -169,6 +169,7 @@ final class MacWindow: Window {
                 let onePixelOffset = macApp.appId == .zoom ? .zero : Point(x: 1, y: 1)
                 p = nodeMonitorInfo.visibleRect.bottomRightCorner - onePixelOffset
         }
+        if try await isAlreadyInCorner(p, appId: macApp.appId) { return }
         setAxFrame(p, nil)
     }
 
@@ -218,6 +219,15 @@ final class MacWindow: Window {
 }
 
 extension Window {
+    @MainActor
+    func isAlreadyInCorner(_ target: Point, appId: KnownBundleId?) async throws -> Bool {
+        guard appId == .iphoneMirroring, let rect = try await getAxRect(.cancellable) else { return false }
+        // iPhone Mirroring settles 17 pt horizontally and 75 pt vertically from the requested corner on macOS 27.3.
+        // Fighting that adjustment triggers a new refresh on every move (#545).
+        let delta = rect.topLeftCorner - target
+        return abs(delta.x) <= 24 && abs(delta.y) <= 96
+    }
+
     @MainActor
     func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false) async throws -> ResOrTimeout<Void> {
         let data: ResOrTimeout<BindingData> = forceTile
