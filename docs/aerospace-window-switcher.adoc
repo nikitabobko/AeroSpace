@@ -1,0 +1,30 @@
+= aerospace-window-switcher(1)
+include::util/man-attributes.adoc[]
+// tag::purpose[]
+:manpurpose: Toggle the interactive window switcher popup
+// end::purpose[]
+:manname: aerospace-window-switcher
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace window-switcher [-h|--help]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}.
+Displays a searchable list of all open windows grouped by workspace. Type to filter by app, title, or workspace, press `Enter` to focus the selected window, or press `Cmd+1`–`Cmd+9` to jump directly.
+// end::body[]
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

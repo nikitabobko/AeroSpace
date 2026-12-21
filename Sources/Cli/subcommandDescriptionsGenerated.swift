@@ -44,6 +44,7 @@ let subcommandDescriptions = [
     ["  trigger-binding", "Trigger AeroSpace binding as if it was pressed by user"],
     ["  true", "Return true value"],
     ["  volume", "Manipulate volume"],
+    ["  window-switcher", "Toggle the interactive window switcher popup"],
     ["  workspace-back-and-forth", "Switch between the focused workspace and previously focused workspace back and forth"],
     ["  workspace", "Focus the specified workspace"],
 ]

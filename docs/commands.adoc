@@ -309,6 +309,13 @@ include::./aerospace-volume.adoc[tags=synopsis]
 include::./aerospace-volume.adoc[tags=purpose]
 include::./aerospace-volume.adoc[tags=body]
 
+== window-switcher
+----
+include::./aerospace-window-switcher.adoc[tags=synopsis]
+----
+include::./aerospace-window-switcher.adoc[tags=purpose]
+include::./aerospace-window-switcher.adoc[tags=body]
+
 == workspace
 ----
 include::aerospace-workspace.adoc[tags=synopsis]
