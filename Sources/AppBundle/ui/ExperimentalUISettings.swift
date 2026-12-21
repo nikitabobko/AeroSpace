@@ -13,6 +13,15 @@ struct ExperimentalUISettings {
             UserDefaults.standard.synchronize()
         }
     }
+    var restoreSessionState: Bool {
+        get {
+            UserDefaults.standard.object(forKey: ExperimentalUISettingsItems.restoreSessionState.rawValue) as? Bool ?? true
+        }
+        set {
+            UserDefaults.standard.setValue(newValue, forKey: ExperimentalUISettingsItems.restoreSessionState.rawValue)
+            UserDefaults.standard.synchronize()
+        }
+    }
 }
 
 enum MenuBarStyle: String, CaseIterable, Identifiable, Equatable, Hashable {
@@ -35,6 +44,7 @@ enum MenuBarStyle: String, CaseIterable, Identifiable, Equatable, Hashable {
 
 enum ExperimentalUISettingsItems: String {
     case displayStyle
+    case restoreSessionState
 }
 
 @MainActor
@@ -44,6 +54,18 @@ func getExperimentalUISettingsMenu(viewModel: TrayMenuModel) -> some View {
         Text("Menu bar style (macOS 14 or later):")
         ForEach(MenuBarStyle.allCases, id: \.id) { style in
             MenuBarStyleButton(style: style, color: color).environmentObject(viewModel)
+        }
+        Divider()
+        Toggle(isOn: Binding(
+            get: { viewModel.experimentalUISettings.restoreSessionState },
+            set: { newValue in
+                viewModel.experimentalUISettings.restoreSessionState = newValue
+                if newValue {
+                    SessionStateStore.shared.saveCurrentStateSync()
+                }
+            },
+        )) {
+            Text("Save & restore layout on restart")
         }
     } label: {
         Text("Experimental UI Settings (No stability guarantees)")
