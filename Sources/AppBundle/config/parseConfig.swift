@@ -155,6 +155,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
     modeConfigRootKey: Parser(\.modes, skipParsing(Config().modes)), // Parsed manually
 
     "gaps": Parser(\.gaps, parseGaps),
+    "single-window-max-aspect-ratio": Parser(\.singleWindowMaxAspectRatio, parseSingleWindowMaxAspectRatio),
     "focus-follows-mouse": Parser(\.focusFollowsMouse, parseFocusFollowsMouse),
     "workspace-to-monitor-force-assignment": Parser(\.workspaceToMonitorForceAssignment, parseWorkspaceToMonitorAssignment),
     "on-window-detected": Parser(\.onWindowDetected, parseOnWindowDetectedArray),
@@ -414,6 +415,16 @@ private func parseArrayOfStrings(_ raw: OrderedJson, _ backtrace: ConfigBacktrac
                 parseString(elem, backtrace + .index(index))
             }
         }
+}
+
+private func parseSingleWindowMaxAspectRatio(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<AspectRatio?> {
+    parseString(raw, backtrace).flatMap { str in
+        let parts = str.split(whereSeparator: { $0 == ":" || $0 == " " }).map { Double($0) ?? 0 }
+        guard parts.count == 2, parts.allSatisfy({ $0 > 0 && $0.isFinite }) else {
+            return .failure(.init(backtrace, "Expected format 'WIDTH:HEIGHT' (e.g. '16:9')"))
+        }
+        return .success(AspectRatio(width: parts[0], height: parts[1]))
+    }
 }
 
 private func parseDefaultContainerOrientation(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<DefaultContainerOrientation> {

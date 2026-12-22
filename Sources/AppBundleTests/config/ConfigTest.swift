@@ -221,6 +221,21 @@ struct ConfigTest {
         )
     }
 
+    @Test func testParseSingleWindowMaxAspectRatio() {
+        assertEquals(parseConfig("").config.singleWindowMaxAspectRatio, nil)
+        for raw in ["16:9", "16 9", "16 : 9"] {
+            let result = parseConfig("single-window-max-aspect-ratio = '\(raw)'")
+            assertEquals(result.errors, [])
+            assertEquals(result.config.singleWindowMaxAspectRatio, AspectRatio(width: 16, height: 9))
+        }
+        for raw in ["", "16", "16:0", "-16:9", "16:9:1", "16:9:foo", "16:inf", "foo:bar"] {
+            assertEquals(
+                parseConfig("single-window-max-aspect-ratio = '\(raw)'").strErrors,
+                ["[ERROR] single-window-max-aspect-ratio: Expected format 'WIDTH:HEIGHT' (e.g. '16:9')"],
+            )
+        }
+    }
+
     @Test func testConfigParseError() {
         assertFalse(parseConfig("true").allowReloadConfig)
         assertEquals(
