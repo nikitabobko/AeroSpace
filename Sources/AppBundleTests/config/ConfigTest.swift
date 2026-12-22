@@ -236,6 +236,15 @@ struct ConfigTest {
         }
     }
 
+    @Test func testParseApplyAspectToAccordion() {
+        assertEquals(parseConfig("").config.applyAspectToAccordion, .all)
+        assertEquals(parseConfig("apply-aspect-to-accordion = 'vertical'").config.applyAspectToAccordion, .vertical)
+        assertEquals(
+            parseConfig("apply-aspect-to-accordion = 'foo'").strErrors,
+            ["[ERROR] apply-aspect-to-accordion: Expected 'vertical', 'horizontal', 'all', or 'none'"],
+        )
+    }
+
     @Test func testConfigParseError() {
         assertFalse(parseConfig("true").allowReloadConfig)
         assertEquals(

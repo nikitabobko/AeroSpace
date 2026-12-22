@@ -156,6 +156,7 @@ private let configParser: [String: any ParserProtocol<Config>] = [
 
     "gaps": Parser(\.gaps, parseGaps),
     "single-window-max-aspect-ratio": Parser(\.singleWindowMaxAspectRatio, parseSingleWindowMaxAspectRatio),
+    "apply-aspect-to-accordion": Parser(\.applyAspectToAccordion, parseApplyAspectOrientation),
     "focus-follows-mouse": Parser(\.focusFollowsMouse, parseFocusFollowsMouse),
     "workspace-to-monitor-force-assignment": Parser(\.workspaceToMonitorForceAssignment, parseWorkspaceToMonitorAssignment),
     "on-window-detected": Parser(\.onWindowDetected, parseOnWindowDetectedArray),
@@ -424,6 +425,13 @@ private func parseSingleWindowMaxAspectRatio(_ raw: OrderedJson, _ backtrace: Co
             return .failure(.init(backtrace, "Expected format 'WIDTH:HEIGHT' (e.g. '16:9')"))
         }
         return .success(AspectRatio(width: parts[0], height: parts[1]))
+    }
+}
+
+private func parseApplyAspectOrientation(_ raw: OrderedJson, _ backtrace: ConfigBacktrace) -> ResOrConfigParseDiagnostic<ApplyAspectOrientation> {
+    parseString(raw, backtrace).flatMap {
+        ApplyAspectOrientation(rawValue: $0)
+            .toResult(.init(backtrace, "Expected 'vertical', 'horizontal', 'all', or 'none'"))
     }
 }
 

@@ -35,7 +35,9 @@ private func shouldApplyMaxAspectRatio(to container: TilingContainer) -> Bool {
             case .tilingContainer(let child): shouldApplyMaxAspectRatio(to: child)
         }
     }
-    return false
+    return container.layout == .accordion
+        && config.applyAspectToAccordion.matches(container.orientation)
+        && children.allSatisfy { if case .window = $0 { true } else { false } }
 }
 
 extension TreeNode {

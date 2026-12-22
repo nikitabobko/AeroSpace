@@ -11,6 +11,7 @@ struct SingleWindowMaxAspectRatioTest {
 
     init() {
         setUpWorkspacesForTests()
+        config.accordionPadding = 0
         config.singleWindowMaxAspectRatio = AspectRatio(width: 1, height: 1)
         root = Workspace.getOrCreate(byName: name).rootTilingContainer
     }
@@ -54,9 +55,41 @@ struct SingleWindowMaxAspectRatioTest {
         assertEquals(try await layoutAndGetRect(window2).width, 960)
     }
 
+    @Test func testAccordion() async throws {
+        root.layout = .accordion // horizontal
+        let window = TestWindow.new(id: 1, parent: root)
+        TestWindow.new(id: 2, parent: root)
+        for orientation in [ApplyAspectOrientation.all, .horizontal] {
+            config.applyAspectToAccordion = orientation
+            try await assertCapped(window)
+        }
+        for orientation in [ApplyAspectOrientation.none, .vertical] {
+            config.applyAspectToAccordion = orientation
+            try await assertNotCapped(window)
+        }
+    }
+
     @Test func testInvisibleSiblingIsIgnored() async throws {
         let w = TestWindow.new(id: 1, parent: root)
         TestWindow.new(id: 2, parent: root).lifeStatus = .invisible
+        try await assertCapped(w)
+    }
+
+    @Test func testAccordionNextToInvisibleWindow() async throws {
+        let acc = TilingContainer(parent: root, adaptiveWeight: 1, .v, .accordion, index: INDEX_BIND_LAST)
+        let w = TestWindow.new(id: 1, parent: acc)
+        TestWindow.new(id: 2, parent: acc)
+        TestWindow.new(id: 3, parent: root).lifeStatus = .invisible
+        try await assertCapped(w)
+    }
+
+    @Test func testAccordionWithInvisibleContainer() async throws {
+        root.layout = .accordion
+        let w = TestWindow.new(id: 1, parent: root)
+        TestWindow.new(id: 2, parent: root)
+        let dead = TilingContainer.newVTiles(parent: root, adaptiveWeight: 1, index: INDEX_BIND_LAST)
+        TestWindow.new(id: 3, parent: dead).lifeStatus = .invisible
+        dead.lifeStatus = .deadOrInvisible
         try await assertCapped(w)
     }
 
