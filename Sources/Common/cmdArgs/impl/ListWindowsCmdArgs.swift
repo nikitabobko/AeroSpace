@@ -205,6 +205,13 @@ public enum FormatVar: RawRepresentable, Equatable, CaseIterable, Sendable {
         case monitorAppKitNsScreenScreensId = "monitor-appkit-nsscreen-screens-id"
         case monitorName = "monitor-name"
         case monitorIsMain = "monitor-is-main"
+        case monitorVendorId = "monitor-vendor-id"
+        case monitorModelId = "monitor-model-id"
+        case monitorSerialNumber = "monitor-serial-number"
+        case monitorX = "monitor-x"
+        case monitorY = "monitor-y"
+        case monitorWidth = "monitor-width"
+        case monitorHeight = "monitor-height"
     }
 }
 
