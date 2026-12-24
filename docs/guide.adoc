@@ -232,8 +232,8 @@ If `config-version` is lower than the highest possible, xref:./commands.adoc#rel
 
 By specifying `config-version = 2`, you opt-in to the following behavior:
 
-* You unlock the possibility to specify `persistent-workspaces` config option in your config explicitly.
-* The fallback value of `persistent-workspaces` becomes an empty array
+* You unlock the possibility to specify <<persistent-workspaces,`persistent-workspaces`>> config option in your config explicitly.
+* The fallback value of <<persistent-workspaces,`persistent-workspaces`>> becomes an empty array
 (In `config-version = 1`, the fallback value of `persistent-workspaces` was inferred from the right hand side of your keyboard bindings. It's proved to be error-prone)
 
 [#after-startup-command]
@@ -454,6 +454,77 @@ That means, that if AeroSpace crashes badly you will still be able to manually "
 
 If you want to minimize the visibility of hidden windows, it's recommended to place Dock in the bottom (and additionally turn automatic hiding on)
 ====
+
+[#persistent-workspaces]
+=== Persistent workspaces and phantom workspaces
+
+The `persistent-workspaces` config option is a list of workspace names that should stay alive even when they contain no windows and are invisible:
+
+[source,toml]
+----
+config-version = 2
+persistent-workspaces = ["1", "2", "3"]
+----
+
+A workspace that is kept alive preserves its state: monitor assignment and the layout of its <<tree,root container>>.
+In `config-version = 2`, the fallback value of `persistent-workspaces` is an empty array.
+In `config-version = 1`, the option cannot be specified explicitly.
+Instead, the list of persistent workspaces is inferred from your bindings
+(`alt-1 = 'workspace 1'` makes the `1` workspace persistent, but `alt-1 = 'exec-and-forget aerospace workspace 1'` doesn't)
+and from <<assign-workspaces-to-monitors,`workspace-to-monitor-force-assignment`>>.
+
+The workspaces that `persistent-workspaces` doesn't keep alive are called <<phantom-workspaces,phantom workspaces>>.
+
+[#phantom-workspaces]
+==== Phantom workspaces
+
+Workspaces that aren't listed in the `persistent-workspaces` config option are called *phantom* workspaces.
+A phantom workspace exists only as long as you use it.
+It's destroyed once it contains no windows and it's neither visible nor focused.
+
+When a monitor needs a new workspace to show
+(e.g. you connect a new monitor, or you move the visible workspace of the monitor to another monitor),
+AeroSpace shows one of the invisible workspaces that are assigned to the monitor.
+If there is no such workspace, AeroSpace creates a new empty workspace named after the smallest number that isn't taken by other workspaces (`1`, `2`, `3`, ...).
+The created workspace is always phantom.
+
+If you keep a list of `persistent-workspaces`, the most common way to run into a phantom workspace is to connect a new monitor.
+If you have no workspace assigned to the newly connected monitor, AeroSpace creates a phantom workspace for the monitor.
+Such a workspace is easy to recognize: it has a numeric name that you have never configured, e.g. `10`.
+
+AeroSpace doesn't move one of your existing workspaces to the new monitor on purpose.
+Which particular workspace should be moved? There is no good answer to this question.
+The workspace to monitor assignment is supposed to be explicit and predictable:
+if you didn't move the workspace to another monitor yourself then it shouldn't move.
+
+If you don't want to see a phantom workspace on the new monitor,
+move one of your own workspaces to the monitor with xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor],
+or <<assign-workspaces-to-monitors,assign a workspace to the monitor>> upfront.
+The phantom workspace then disappears by itself.
+
+In `config-version = 2`, the workspace that you assign must also be listed in `persistent-workspaces`.
+Otherwise, it's destroyed while it's empty, so it doesn't exist by the time you connect the monitor,
+and AeroSpace creates a phantom workspace for the monitor anyway.
+(In `config-version = 1`, `workspace-to-monitor-force-assignment` makes the workspace persistent automatically)
+
+[#make-all-workspaces-phantom]
+==== Make all workspaces phantom
+
+If you prefer workspaces to be fully dynamic (as they are in i3), assign an empty array to `persistent-workspaces`:
+
+[source,toml]
+----
+config-version = 2
+persistent-workspaces = []
+----
+
+Now workspaces are created when you switch to them, and they are destroyed as soon as you leave them empty.
+The menu of the AeroSpace tray icon, xref:commands.adoc#list-workspaces[list-workspaces] and
+xref:commands.adoc#workspace[`workspace (next|prev)`] only see the workspaces that are visible or contain windows.
+
+Keep in mind that a destroyed workspace doesn't preserve its monitor assignment and the layout of its <<tree,root container>>.
+
+xref:./goodies.adoc#i3-like-config[i3 like config] is a complete config sample that makes all workspaces phantom.
 
 === Proper monitor arrangement
 
@@ -731,6 +802,8 @@ When you switch to a workspace:
 . AeroSpace focuses the workspace
 
 You can move workspace to a different monitor with xref:commands.adoc#move-workspace-to-monitor[move-workspace-to-monitor] command.
+
+If a workspace that you have never configured shows up on a newly connected monitor, see <<phantom-workspaces>>.
 
 The idea of making pool of workspaces shared is based on [#observation]*the observation* that most users have a limited set of workspaces on their secondary monitors.
 Secondary monitors are frequently dedicated to specific tasks (browser, shell), or for monitoring various activities such as logs and dashboards.
