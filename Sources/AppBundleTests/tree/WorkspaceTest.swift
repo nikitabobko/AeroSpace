@@ -1,4 +1,5 @@
 @testable import AppBundle
+import Combine
 import Testing
 
 @MainActor
@@ -38,5 +39,19 @@ struct WorkspaceTest {
         #expect(Workspace.getOrCreate(byName: "a").focusWorkspace())
         updateTrayText()
         #expect(mainMonitorInfo.visibleWorkspace === globalFocus.workspace)
+    }
+
+    @Test func testUpdateTrayTextPublishesOnlyChanges() {
+        updateTrayText()
+        var notifications = 0
+        let subscription = TrayMenuModel.shared.objectWillChange.sink { notifications += 1 }
+        defer { subscription.cancel() }
+
+        updateTrayText()
+        #expect(notifications == 0)
+
+        #expect(Workspace.getOrCreate(byName: "other").focusWorkspace())
+        updateTrayText()
+        #expect(notifications > 0)
     }
 }
