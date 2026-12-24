@@ -28,7 +28,7 @@ final class AxSubscription {
         _ ax: AXUIElement,
         _ job: RunLoopJob,
         _ handlerToNotifKeyMapping: HandlerToNotifKeyMapping,
-    ) throws -> Result<[AxSubscription], AxErrorBox> {
+    ) throws -> Res<[AxSubscription], AxErrorBox> {
         var result: [AxSubscription] = []
         var visitedNotifKeys: Set<String> = []
         for unsafe (handler, notifKeys) in unsafe handlerToNotifKeyMapping {

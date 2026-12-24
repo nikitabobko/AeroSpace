@@ -8,7 +8,7 @@ struct TestCommand: Command {
     func run(_ env: CmdEnv, _ io: CmdIo) async -> ConditionalExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
 
-        let lhs: Result<Primitive, InterVarExpansionError>
+        let lhs: Res<Primitive, InterVarExpansionError>
         switch target.windowOrNil {
             case let window?:
                 guard let window = try? await WindowWithPrefetchedTitle.resolveWindow(window, for: args.lhs.val, .nonCancellable) else { return .fail(io.err(bugPrompt())) }
@@ -32,7 +32,7 @@ struct TestCommand: Command {
             Interpolation variable: \(args.lhs.val.rawValue.singleQuoted) has a type of \(lhsType). The \(lhsType) type is not compatible with \(args.infixOperator.val.rawValue.singleQuoted) operator.
             """
 
-        let result: Result<Bool, String> = switch (lhs, infixOperator) {
+        let result: Res<Bool, String> = switch (lhs, infixOperator) {
             case (.bool(let lhs), .equals):
                 Bool(rhs).toResult("Can't convert String \(rhs.singleQuoted) to Bool").map { rhs in lhs == rhs }
             case (.bool, .matchesRegex):

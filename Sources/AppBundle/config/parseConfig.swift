@@ -74,7 +74,7 @@ struct ConfigParseDiagnostic: Error, Equatable {
     }
 }
 
-typealias ResOrConfigParseDiagnostic<T> = Result<T, ConfigParseDiagnostic>
+typealias ResOrConfigParseDiagnostic<T> = Res<T, ConfigParseDiagnostic>
 
 extension ParserProtocol {
     func transformRawConfig(_ raw: S,

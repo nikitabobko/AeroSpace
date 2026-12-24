@@ -3,9 +3,9 @@ import Common
 import Foundation
 import Testing
 
-private func assertPrimitive(_ actual: Result<Primitive, InterVarExpansionError>, _ expected: Primitive, sourceLocation: SourceLocation = #_sourceLocation) {
+private func assertPrimitive(_ actual: Res<Primitive, InterVarExpansionError>, _ expected: Primitive, sourceLocation: SourceLocation = #_sourceLocation) {
     switch actual {
-        case .failure: failExpectedActual("Result.success(\(expected.toString()))", actual, sourceLocation: sourceLocation)
+        case .failure: failExpectedActual("Res.success(\(expected.toString()))", actual, sourceLocation: sourceLocation)
         case .success(let primitive):
             if primitive.kind != expected.kind || primitive.toString() != expected.toString() {
                 failExpectedActual("\(expected.kind.rawValue)(\(expected.toString()))", "\(primitive.kind.rawValue)(\(primitive.toString()))", sourceLocation: sourceLocation)

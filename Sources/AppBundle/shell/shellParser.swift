@@ -23,7 +23,7 @@ extension String {
 }
 
 func parseShell(_ tokens: [LexerToken]) -> ResOrStr<Shell<[String]>> {
-    Result { () throws(String) in
+    Res { () throws(String) in
         switch tokens.singleOrNil() {
             case let single? where single.payload == .end:
                 return .empty

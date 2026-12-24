@@ -1,6 +1,6 @@
 import Foundation
 
-public typealias ResOrStr<T> = Result<T, String>
+public typealias ResOrStr<T> = Res<T, String>
 // Make it possible to use String in Result. todo migrate to self written Result monad
 extension String: @retroactive LocalizedError {
     public var errorDescription: String? { self }
@@ -76,7 +76,7 @@ extension [[String]] {
 
 
 extension String {
-    public func interpolate(with variables: [String: String]) -> Result<String, [String]> {
+    public func interpolate(with variables: [String: String]) -> Res<String, [String]> {
         rawInterpolationTokens(interpolationChar: "$")
             .mapError { [$0] }
             .flatMap { tokens in
@@ -95,7 +95,7 @@ extension String {
     public func interpolationTokens<T>(
         interpolationChar: Character,
         ofInterVarType type: T.Type,
-    ) -> Result<[InterToken<T>], String> where T: Sendable, T: Equatable, T: CaseIterable, T: RawRepresentable, T.RawValue == String {
+    ) -> Res<[InterToken<T>], String> where T: Sendable, T: Equatable, T: CaseIterable, T: RawRepresentable, T.RawValue == String {
         rawInterpolationTokens(interpolationChar: interpolationChar).flatMap { rawTokens in
             var result: [InterToken<T>] = []
             for token in rawTokens {
@@ -113,7 +113,7 @@ extension String {
         }
     }
 
-    func rawInterpolationTokens(interpolationChar: Character) -> Result<[RawStringInterToken], String> {
+    func rawInterpolationTokens(interpolationChar: Character) -> Res<[RawStringInterToken], String> {
         var mode: InterpolationParserState = .stringLiteral(currLiteral: "")
         var result: [RawStringInterToken] = []
         for char: Character? in (Array(self) + [nil]) {

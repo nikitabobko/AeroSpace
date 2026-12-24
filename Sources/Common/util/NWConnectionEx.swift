@@ -3,7 +3,7 @@ import Foundation
 
 extension NWConnection {
     public func writeAtomic(_ msg: Codable, _ encoder: JSONEncoder = JSONEncoder()) async -> ((), error: NWError?) {
-        let payload = Result { try encoder.encode(msg) }.getOrDie()
+        let payload = Res { try encoder.encode(msg) }.getOrDie()
         var data = withUnsafeBytes(of: UInt32(payload.count)) { pointer in unsafe Data.init(pointer) }
         check(data.count == 4)
         data.append(payload)
@@ -58,13 +58,13 @@ extension NWConnection {
         case customError(String)
     }
 
-    private func read(bytes size: Int) async -> Result<Data, NWError> {
+    private func read(bytes size: Int) async -> Res<Data, NWError> {
         var data = Data(capacity: size)
         while data.count < size {
             let remaining = size - data.count
-            let chunk: Result<Data, NWError> = await withCheckedContinuation { cont in
+            let chunk: Res<Data, NWError> = await withCheckedContinuation { cont in
                 receive(minimumIncompleteLength: remaining, maximumLength: remaining) { data, context, isComplete, error in
-                    cont.resume(returning: error.map(Result.failure) ?? Result.success(data ?? Data()))
+                    cont.resume(returning: error.map(Res.failure) ?? Res.success(data ?? Data()))
                 }
             }
             switch chunk {
@@ -87,7 +87,7 @@ extension NWConnection {
         }
     }
 
-    public func readUInt32() async -> Result<UInt32, NWError> {
+    public func readUInt32() async -> Res<UInt32, NWError> {
         await read(bytes: 4).map { data in
             unsafe data.withUnsafeBytes { pointer in unsafe pointer.load(as: UInt32.self) }
         }
@@ -101,7 +101,7 @@ extension NWConnection {
         }
     }
 
-    public func readNonAtomic() async -> Result<Data, NWError> {
+    public func readNonAtomic() async -> Res<Data, NWError> {
         switch await readUInt32() {
             case .success(let count):
                 return await read(bytes: Int(count))

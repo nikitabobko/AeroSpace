@@ -28,7 +28,7 @@ struct ConfigCommand: Command {
 }
 
 extension String {
-    fileprivate func toKeyPath() -> Result<[String], String> {
+    fileprivate func toKeyPath() -> Res<[String], String> {
         if self == "." { return .success([]) }
         if isEmpty { return .failure("Invalid empty key") }
         if self.contains("..") { return .failure("Invalid key '\(self)'") }
@@ -63,7 +63,7 @@ extension String {
                 let msg = "Complicated objects can be printed only with --json flag. Alternatively, you can try to inspect keys of the object with --keys flag"
                 return .fail(io.err(msg))
             case .array(let array):
-                let plainArray: Result<[String], String> = array.mapAllOrFailure {
+                let plainArray: Res<[String], String> = array.mapAllOrFailure {
                     switch $0 {
                         case .scalar(let scalar): .success(scalar.describe)
                         default: .failure("Printing array of non-string objects is supported only with --json flag." +
@@ -79,7 +79,7 @@ extension String {
 }
 
 extension ConfigMapValue {
-    func find(keyPath: StrArrSlice) -> Result<ConfigMapValue, String> {
+    func find(keyPath: StrArrSlice) -> Res<ConfigMapValue, String> {
         if let key = keyPath.first {
             switch self {
                 case .scalar(let scalar):

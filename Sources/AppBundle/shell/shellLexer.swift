@@ -2,7 +2,7 @@ import Common
 
 extension String {
     public func shellLexerTokens() -> ResOrStr<[LexerToken]> {
-        Result { () throws(String) in try _shellLexerTokens(self) }
+        Res { () throws(String) in try _shellLexerTokens(self) }
     }
 }
 

@@ -2,6 +2,21 @@ public enum Res<Success, Failure> {
     case success(Success)
     case failure(Failure)
 
+    public init(catching body: () throws(Failure) -> Success) where Failure: Error {
+        do {
+            self = .success(try body())
+        } catch {
+            self = .failure(error)
+        }
+    }
+
+    public func get() throws(Failure) -> Success where Failure: Error {
+        switch self {
+            case .success(let it): return it
+            case .failure(let err): throw err
+        }
+    }
+
     public func map<NewSuccess>(_ transform: (Success) throws -> NewSuccess) rethrows -> Res<NewSuccess, Failure> {
         switch self {
             case .success(let it): .success(try transform(it))

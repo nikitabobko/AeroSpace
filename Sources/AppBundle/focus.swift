@@ -189,6 +189,6 @@ extension Workspace {
                 environment[AEROSPACE_WINDOW_ID] = w.windowId.description
         }
         process.environment = environment
-        _ = Result { try process.run() }
+        _ = Res { try process.run() }
     }
 }

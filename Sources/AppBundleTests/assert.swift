@@ -40,22 +40,22 @@ func assertEquals<T>(_ actual: T, _ expected: T, additionalMsg: String? = nil, s
 }
 
 
-func assertSucc<T>(_ actual: Result<T, some Any>, sourceLocation: SourceLocation = #_sourceLocation) {
+func assertSucc<T>(_ actual: Res<T, some Any>, sourceLocation: SourceLocation = #_sourceLocation) {
     switch actual {
-        case .failure: failExpectedActual("Result.success", actual, sourceLocation: sourceLocation)
+        case .failure: failExpectedActual("Res.success", actual, sourceLocation: sourceLocation)
         case .success: break
     }
 }
 
-func assertSucc<T>(_ actual: Result<T, some Any>, _ expected: T, sourceLocation: SourceLocation = #_sourceLocation) where T: Equatable {
+func assertSucc<T>(_ actual: Res<T, some Any>, _ expected: T, sourceLocation: SourceLocation = #_sourceLocation) where T: Equatable {
     switch actual {
-        case .failure: failExpectedActual("Result.success", actual, sourceLocation: sourceLocation)
+        case .failure: failExpectedActual("Res.success", actual, sourceLocation: sourceLocation)
         case .success(let actual): assertEquals(actual, expected, sourceLocation: sourceLocation)
     }
 }
-func assertFail<F>(_ actual: Result<some Any, F>, _ expected: F? = nil, sourceLocation: SourceLocation = #_sourceLocation) where F: Equatable {
+func assertFail<F>(_ actual: Res<some Any, F>, _ expected: F? = nil, sourceLocation: SourceLocation = #_sourceLocation) where F: Equatable {
     switch actual {
-        case .success: failExpectedActual("Result.failure", actual, sourceLocation: sourceLocation)
+        case .success: failExpectedActual("Res.failure", actual, sourceLocation: sourceLocation)
         case .failure(let actual):
             if let expected {
                 assertEquals(actual, expected, sourceLocation: sourceLocation)

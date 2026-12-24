@@ -1,6 +1,6 @@
 // periphery:ignore:all
-extension Result {
-    public init(catching body: () async throws(Failure) -> Success) async {
+extension Res {
+    public init(catching body: () async throws(Failure) -> Success) async where Failure: Error {
         do {
             self = .success(try await body())
         } catch {
@@ -69,7 +69,7 @@ extension Result {
     }
 }
 
-extension Result {
+extension Res where Failure: Error {
     @discardableResult
     public func getOrDie(_ msgPrefix: String = "", fileId: MyFileId = #myFileId) -> Success {
         switch self {

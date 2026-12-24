@@ -6,7 +6,7 @@ func startUnixSocketServer() {
     try? FileManager.default.removeItem(atPath: socketPath)
     let params = NWParameters.tcp
     params.requiredLocalEndpoint = .unix(path: socketPath)
-    let listener = Result { try NWListener(using: params) }.getOrDie()
+    let listener = Res { try NWListener(using: params) }.getOrDie()
     listener.newConnectionHandler = { connection in
         Task.startUnstructured {
             defer { connection.cancel() }
@@ -86,7 +86,7 @@ private func newConnection(_ connection: NWConnection) async { // todo add exit 
                 continue
             case .cmd(let command):
                 var answer: ServerAnswer =
-                    await Result {
+                    await Res {
                         try await runLightSession(.socketServer(command.args), token) { () throws in
                             let env = CmdEnv.init(
                                 windowId: request.windowId.flattenOptional(),

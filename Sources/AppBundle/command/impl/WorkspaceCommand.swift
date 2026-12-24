@@ -40,7 +40,7 @@ struct WorkspaceCommand: Command {
 }
 
 @MainActor func getNextPrevWorkspace(current: Workspace, isNext: Bool, wrapAround: Bool, stdin: String?, target: LiveFocus) -> ResOrStr<Workspace> {
-    Result { () throws(String) in
+    Res { () throws(String) in
         let stdinWorkspaces: [WorkspaceName] = try stdin?.split(whereSeparator: \.isWhitespace)
             .map { String($0).trim() }
             .filter { !$0.isEmpty }
