@@ -100,8 +100,12 @@ extension Workspace {
 
     /// The dead window must be already unbound
     @MainActor func restoreFocusAfterWindowDeath() -> LiveFocus {
-        let newFocus = toLiveFocus()
+        // The dead window is not necessarily the one that had the focus. Keep the focus in that case. MRU can't be trusted
+        // here because the dead window became the most recent one when it was bound, even if it never got focused
+        let focus = globalFocus
+        let newFocus = focus.workspace == self ? focus : toLiveFocus()
         _ = setFocus(to: newFocus)
+        newFocus.windowOrNil?.markAsMostRecentChild() // setFocus doesn't restore MRU if the focus didn't change
         return newFocus
     }
 }
