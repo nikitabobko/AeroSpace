@@ -7,6 +7,7 @@ enum KnownBundleId: String, Equatable {
     case chrome = "com.google.Chrome"
     case cleanshotx = "pl.maketheweb.cleanshotx"
     case codex = "com.openai.codex"
+    case dew = "com.dewbrowser.macos"
     case emacs = "org.gnu.Emacs"
     case finder = "com.apple.finder"
     case ghostty = "com.mitchellh.ghostty"
