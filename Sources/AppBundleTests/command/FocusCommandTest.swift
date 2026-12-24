@@ -63,7 +63,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFailIfFullscreen() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isFullscreen = true
@@ -76,7 +76,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFailIfMacosNativeFullscreen() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isMacosFullscreenForTest = true
@@ -90,7 +90,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFailIfFullscreenAllowsRegularWindows() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -102,7 +102,7 @@ struct FocusCommandTest {
 
     @Test func testFocus() {
         assertEquals(globalFocus.windowOrNil, nil)
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
             TestWindow.new(id: 3, parent: $0)
@@ -112,7 +112,7 @@ struct FocusCommandTest {
 
     @Test func testFocusOverFloatingWindows() async {
         assertEquals(globalFocus.windowOrNil, nil)
-        Workspace.get(byName: name).floatingWindowsContainer.apply {
+        Workspace.getOrCreate(byName: name).floatingWindowsContainer.apply {
             TestWindow.new(id: 1, parent: $0, rect: Rect(topLeftX: 0, topLeftY: 0, width: 100, height: 100))
             assertEquals(TestWindow.new(id: 2, parent: $0, rect: Rect(topLeftX: 10, topLeftY: 10, width: 100, height: 100)).focusWindow(), true)
             TestWindow.new(id: 3, parent: $0, rect: Rect(topLeftX: 20, topLeftY: 20, width: 100, height: 100))
@@ -124,7 +124,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusAlongTheContainerOrientation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -135,7 +135,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusAcrossTheContainerOrientation() async {
-        Workspace.get(byName: name).apply {
+        Workspace.getOrCreate(byName: name).apply {
             TestWindow.new(id: 1, parent: $0.rootTilingContainer)
             TestWindow.new(id: 2, parent: $0.rootTilingContainer)
             assertEquals($0.focusWorkspace(), true)
@@ -149,7 +149,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusNoWrapping() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -160,7 +160,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusWrapping() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -171,7 +171,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusFindMruLeaf() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         var startWindow: Window!
         var window2: Window!
         var window3: Window!
@@ -205,7 +205,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusOutsideOfTheContainer() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -217,7 +217,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusOutsideOfTheContainer2() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -229,7 +229,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusDfsRelative() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -258,7 +258,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusSkipsTombstones() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -321,7 +321,7 @@ struct FocusCommandTest {
     }
 
     @Test func testFocusDfsRelativeWrapping() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }

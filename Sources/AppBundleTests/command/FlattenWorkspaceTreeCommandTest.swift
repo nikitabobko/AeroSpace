@@ -8,7 +8,7 @@ struct FlattenWorkspaceTreeCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testSimple() async {
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             $0.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0)
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {

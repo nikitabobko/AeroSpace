@@ -8,7 +8,7 @@ struct JoinWithCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testMoveIn() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -26,7 +26,7 @@ struct JoinWithCommandTest {
 
     @Test func testJoinWithContainer_movesIntoContainer() async {
         var window3: Window!
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -50,7 +50,7 @@ struct JoinWithCommandTest {
 
     @Test func testJoinWithContainer_fromNestedWindow() async {
         var window4: Window!
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
                     TestWindow.new(id: 1, parent: $0)
@@ -75,7 +75,7 @@ struct JoinWithCommandTest {
     }
 
     @Test func testJoinWithMustBeFlattenedContainerOfWindow_joinsWithWindow() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TestWindow.new(id: 2, parent: $0).lifeStatus = .dead

@@ -50,7 +50,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunPlainNoWindow() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -58,7 +58,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunMultipleArgs() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- foo bar baz").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -66,7 +66,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunStderr() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo --stderr -- foo").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, [])
@@ -74,7 +74,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunWindowInterpolation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
         let result = await parseCommand("echo -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -84,7 +84,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunWindowInterpolationNoWindow() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stdout, [])
@@ -92,7 +92,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunWorkspaceInterpolation() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
         let result = await parseCommand("echo -- '%{workspace}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -100,7 +100,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunMixedLiteralAndInterpolation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 42, parent: $0).focusWindow(), true)
         }
         let result = await parseCommand("echo -- 'id: %{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
@@ -110,7 +110,7 @@ struct EchoCommandTest {
     }
 
     @Test func testRunStderrWithInterpolation() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 5, parent: $0).focusWindow(), true)
         }
         let result = await parseCommand("echo --stderr -- '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)

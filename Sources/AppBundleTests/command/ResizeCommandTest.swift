@@ -30,7 +30,7 @@ struct ResizeCommandTest {
         var window1: Window!
         var window2: Window!
         var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -48,7 +48,7 @@ struct ResizeCommandTest {
         var window1: Window!
         var window2: Window!
         var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -66,7 +66,7 @@ struct ResizeCommandTest {
         var window1: Window!
         var window2: Window!
         var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -86,7 +86,7 @@ struct ResizeCommandTest {
         var window3: Window!
         var invisibleWindow: Window!
         var deadContainer: TilingContainer!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             invisibleWindow = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4).apply { $0.lifeStatus = .invisible }
             window2 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 4)
@@ -112,7 +112,7 @@ struct ResizeCommandTest {
         var window2: Window!
         var window3: Window!
         var mustBeFlattened: TilingContainer!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             mustBeFlattened = TilingContainer.newHTiles(parent: $0, adaptiveWeight: 4).apply {
                 TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4).lifeStatus = .dead
@@ -135,7 +135,7 @@ struct ResizeCommandTest {
     @Test func testSingleInhabitedChildParent_failsCleanly() async {
         var window1: Window!
         var invisibleWindow: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
             invisibleWindow = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4).apply { $0.lifeStatus = .invisible }
         }
@@ -151,7 +151,7 @@ struct ResizeCommandTest {
         // Root is horizontal; height must locate the nested vertical tile container.
         var window1: Window!
         var window2: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
@@ -172,7 +172,7 @@ struct ResizeCommandTest {
         var window1: Window!
         var window2: Window!
         var sibling: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
                 window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4)
                 window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
@@ -196,7 +196,7 @@ struct ResizeCommandTest {
         var verticalContainer: TilingContainer!
         var sibling: Window!
         var inner: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             verticalContainer = TilingContainer.newVTiles(parent: $0, adaptiveWeight: 4).apply {
                 inner = TestWindow.new(id: 1, parent: $0)
                 TestWindow.new(id: 2, parent: $0)
@@ -213,7 +213,7 @@ struct ResizeCommandTest {
 
     @Test func testHeight_noVerticalAncestor_returnsFail() async {
         // Root is horizontal; with no vertical container present, height has nothing to resize.
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -224,7 +224,7 @@ struct ResizeCommandTest {
 
     @Test func testSingleChildParent_failsCleanly() async {
         // The root has only one tiling child; dividing the diff across 0 siblings must fail.
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0, adaptiveWeight: 4).focusWindow(), true)
         }
 

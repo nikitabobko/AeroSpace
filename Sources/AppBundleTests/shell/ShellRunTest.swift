@@ -8,7 +8,7 @@ struct ShellRunTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testOrFirstSucceeds_shortCircuits() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("true || workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -16,7 +16,7 @@ struct ShellRunTest {
     }
 
     @Test func testOrFirstFails_runsNext() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("false || workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -29,7 +29,7 @@ struct ShellRunTest {
     }
 
     @Test func testOrChainStopsOnFirstSuccess() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("false || workspace b || workspace c").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -37,7 +37,7 @@ struct ShellRunTest {
     }
 
     @Test func testAndFirstFails_shortCircuits() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("false && workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 1)
@@ -45,7 +45,7 @@ struct ShellRunTest {
     }
 
     @Test func testAndAllSucceed_returnsZero() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("true && workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -53,7 +53,7 @@ struct ShellRunTest {
     }
 
     @Test func testAndChainStopsOnFirstFailure() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace b && false && workspace c").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 1)
@@ -66,7 +66,7 @@ struct ShellRunTest {
     }
 
     @Test func testSeqRunsAllRegardlessOfExitCode() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("false; workspace b").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -88,7 +88,7 @@ struct ShellRunTest {
     }
 
     @Test func testPipeForwardsStdoutAsStdin() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("echo -- a b c | workspace --stdin next").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -120,7 +120,7 @@ struct ShellRunTest {
     }
 
     @Test func testPipeForwardsOriginalStdin() async {
-        assertTrue(Workspace.get(byName: "a").focusWorkspace())
+        assertTrue(Workspace.getOrCreate(byName: "a").focusWorkspace())
 
         let result = await parseCommand("workspace --stdin next | echo -- done")
             .cmdOrDie.run(.defaultEnv, CmdStdin("a\nb\nc\n"))

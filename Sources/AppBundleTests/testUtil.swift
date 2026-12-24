@@ -60,7 +60,7 @@ func setUpWorkspacesForTests() {
             child.unbindFromParent()
         }
     }
-    check(Workspace.get(byName: "setUpWorkspacesForTests").focusWorkspace())
+    check(Workspace.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
     Workspace.garbageCollectUnusedWorkspaces()
     check(globalFocus.workspace.isEffectivelyEmpty)
     check(globalFocus.workspace === Workspace.all.singleOrNil(), Workspace.all.map(\.description).joined(separator: ", "))

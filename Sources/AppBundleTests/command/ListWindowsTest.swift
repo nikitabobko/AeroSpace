@@ -51,7 +51,7 @@ struct ListWindowsTest {
     }
 
     @Test func testFormat() {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let windows = [
                 AeroObj.window(.forTest(window: TestWindow.new(id: 2, parent: $0), title: "non-empty")),
                 AeroObj.window(.forTest(window: TestWindow.new(id: 1, parent: $0), title: "")),
@@ -59,7 +59,7 @@ struct ListWindowsTest {
             assertSucc(windows.format([.interVar(.formatVar(.window(.windowTitle)))]), ["non-empty", ""])
         }
 
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let windows = [
                 AeroObj.window(.forTest(window: TestWindow.new(id: 2, parent: $0), title: "non-empty")),
                 AeroObj.window(.forTest(window: TestWindow.new(id: 10, parent: $0), title: "")),
@@ -67,7 +67,7 @@ struct ListWindowsTest {
             assertSucc(windows.format([.interVar(.formatVar(.window(.windowId))), .interVar(.plainInterVar(.rightPadding)), .interVar(.formatVar(.window(.windowTitle)))]), ["2 non-empty", "10"])
         }
 
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let windows = [
                 AeroObj.window(.forTest(window: TestWindow.new(id: 2, parent: $0), title: "title1")),
                 AeroObj.window(.forTest(window: TestWindow.new(id: 10, parent: $0), title: "title2")),
@@ -84,7 +84,7 @@ struct ListWindowsTest {
     }
 
     @Test func testRunFocusedHappy() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -95,8 +95,8 @@ struct ListWindowsTest {
     }
 
     @Test func testRunAll() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-windows --all --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -104,21 +104,21 @@ struct ListWindowsTest {
     }
 
     @Test func testRunCount() async {
-        let workspace = Workspace.get(byName: "a")
+        let workspace = Workspace.getOrCreate(byName: "a")
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
-        TestWindow.new(id: 3, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 3, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-windows --all --count").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["3"])
     }
 
     @Test func testRunAllSkipsTombstones() async {
-        let workspace = Workspace.get(byName: "a")
+        let workspace = Workspace.getOrCreate(byName: "a")
         TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         TestWindow.new(id: 2, parent: workspace.rootTilingContainer).lifeStatus = .dead
         TestWindow.new(id: 3, parent: workspace.rootTilingContainer).lifeStatus = .invisible
-        TestWindow.new(id: 4, parent: Workspace.get(byName: "b").rootTilingContainer).lifeStatus = .invisible
+        TestWindow.new(id: 4, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer).lifeStatus = .invisible
 
         let list = await parseCommand("list-windows --all --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(list.exitCode.rawValue, 0)
@@ -130,7 +130,7 @@ struct ListWindowsTest {
     }
 
     @Test func testRunJson() async {
-        TestWindow.new(id: 7, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 7, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-windows --all --format '%{window-id}' --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let expected = JSONEncoder.aeroSpaceDefault.encodeToString([["window-id": 7]])
         assertEquals(result.exitCode.rawValue, 0)
@@ -138,17 +138,17 @@ struct ListWindowsTest {
     }
 
     @Test func testRunFilterByWorkspaceName() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-windows --workspace a --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["1"])
     }
 
     @Test func testRunFilterByWorkspaceFocused() async {
-        let workspaceA = Workspace.get(byName: "a")
+        let workspaceA = Workspace.getOrCreate(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         assertEquals(workspaceA.focusWorkspace(), true)
         let result = await parseCommand("list-windows --workspace focused --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -156,9 +156,9 @@ struct ListWindowsTest {
     }
 
     @Test func testRunFilterByWorkspaceVisible() async {
-        let workspaceA = Workspace.get(byName: "a")
+        let workspaceA = Workspace.getOrCreate(byName: "a")
         TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         assertEquals(workspaceA.focusWorkspace(), true)
         let result = await parseCommand("list-windows --workspace visible --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
@@ -166,14 +166,14 @@ struct ListWindowsTest {
     }
 
     @Test func testRunFilterByMonitor() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-windows --monitor focused --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["1"])
     }
 
     @Test func testRunInvalidMonitor() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-windows --monitor 99 --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 2)
         assertEquals(result.stdout, [])
@@ -181,7 +181,7 @@ struct ListWindowsTest {
     }
 
     @Test func testRunFilterByPid() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let matching = await parseCommand("list-windows --monitor all --pid 0 --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(matching.exitCode.rawValue, 0)
         assertEquals(matching.stdout, ["1"])
@@ -192,7 +192,7 @@ struct ListWindowsTest {
     }
 
     @Test func testRunFilterByAppBundleId() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let matching = await parseCommand("list-windows --monitor all --app-bundle-id bobko.AeroSpace.test-app --format '%{window-id}'").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(matching.exitCode.rawValue, 0)
         assertEquals(matching.stdout, ["1"])

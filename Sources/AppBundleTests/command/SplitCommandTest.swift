@@ -8,7 +8,7 @@ struct SplitCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testSplit() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -23,7 +23,7 @@ struct SplitCommandTest {
     }
 
     @Test func testSplit_onlyTombstoneSiblings_changesOrientationInstead() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
         }
@@ -33,7 +33,7 @@ struct SplitCommandTest {
     }
 
     @Test func testSplitOppositeOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -48,7 +48,7 @@ struct SplitCommandTest {
     }
 
     @Test func testChangeOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             }
@@ -65,7 +65,7 @@ struct SplitCommandTest {
     }
 
     @Test func testToggleOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             }

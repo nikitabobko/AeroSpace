@@ -8,7 +8,7 @@ struct OnWindowDetectedTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testMatcherCommandReceivesDetectedWindowId() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let focused = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         let detected = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -24,7 +24,7 @@ struct OnWindowDetectedTest {
     }
 
     @Test func testRunCommandReceivesDetectedWindowIdInEnv() async {
-        let workspaceA = Workspace.get(byName: "a")
+        let workspaceA = Workspace.getOrCreate(byName: "a")
         let focused = TestWindow.new(id: 1, parent: workspaceA.rootTilingContainer)
         let detected = TestWindow.new(id: 2, parent: workspaceA.rootTilingContainer)
         assertEquals(focused.focusWindow(), true)
@@ -39,7 +39,7 @@ struct OnWindowDetectedTest {
 
         await runOnWindowDetected(ifConventional: detected) // todo: tryOnWindowDetected must not be called manually in tests
 
-        assertEquals((Workspace.get(byName: "b").rootTilingContainer.children.singleOrNil() as? Window)?.windowId, 2)
+        assertEquals((Workspace.getOrCreate(byName: "b").rootTilingContainer.children.singleOrNil() as? Window)?.windowId, 2)
         assertEquals((workspaceA.rootTilingContainer.children.singleOrNil() as? Window)?.windowId, 1)
     }
 }

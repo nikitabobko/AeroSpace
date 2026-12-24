@@ -13,7 +13,7 @@ struct MoveCommandTest {
     }
 
     @Test func testFailIfFullscreen() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isFullscreen = true
@@ -26,7 +26,7 @@ struct MoveCommandTest {
     }
 
     @Test func testFailIfMacosNativeFullscreen() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let window = TestWindow.new(id: 1, parent: $0)
             assertEquals(window.focusWindow(), true)
             window.isMacosFullscreenForTest = true
@@ -39,7 +39,7 @@ struct MoveCommandTest {
     }
 
     @Test func testFailIfFullscreenAllowsRegularWindows() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -50,7 +50,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMove_swapWindows() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -60,7 +60,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMove_swapWindows_skipsTombstones() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
             TestWindow.new(id: 3, parent: $0)
@@ -74,7 +74,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMoveInto_skipsTombstones() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TestWindow.new(id: 2, parent: $0).lifeStatus = .dead
@@ -98,7 +98,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMoveInto_deepTargetInsideMustBeFlattenedContainer_bindsOutsideOfIt() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TestWindow.new(id: 2, parent: $0)
@@ -126,7 +126,7 @@ struct MoveCommandTest {
     @Test func testMoveInto_skipsMustBeFlattenedContainers() async {
         config.enableNormalizationFlattenContainers = true
 
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             // Same orientation as the root. Without tombstones it would have been flattened
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -144,7 +144,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMoveOut_skipsMustBeFlattenedContainers() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             // Same orientation as the root. Without tombstones it would have been flattened
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -169,7 +169,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMoveOut_whenOnlyTombstoneSiblings() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
                 TestWindow.new(id: 2, parent: $0)
@@ -182,7 +182,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMoveInto_findTopMostContainerWithRightOrientation() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -209,7 +209,7 @@ struct MoveCommandTest {
 
     @Test func testMove_mru() async {
         var window3: Window!
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -240,7 +240,7 @@ struct MoveCommandTest {
     }
 
     @Test func testSwap_preserveWeight() async {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer
         let window1 = TestWindow.new(id: 1, parent: root, adaptiveWeight: 1)
         let window2 = TestWindow.new(id: 2, parent: root, adaptiveWeight: 2)
         _ = window2.focusWindow()
@@ -253,7 +253,7 @@ struct MoveCommandTest {
     @Test func testMoveIn_newWeight() async {
         var window1: Window!
         var window2: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0, adaptiveWeight: 1)
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -270,7 +270,7 @@ struct MoveCommandTest {
     }
 
     @Test func testCreateImplicitContainer() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -291,7 +291,7 @@ struct MoveCommandTest {
     }
 
     @Test func testStop_onRootNode() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -309,7 +309,7 @@ struct MoveCommandTest {
     }
 
     @Test func testStop_onRootNode_withOppositeOrientation() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -327,7 +327,7 @@ struct MoveCommandTest {
     }
 
     @Test func testStop_onRootNode_whenNoBoundary() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -345,7 +345,7 @@ struct MoveCommandTest {
     }
 
     @Test func testStop_onInnerNode() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -365,7 +365,7 @@ struct MoveCommandTest {
     }
 
     @Test func testFail() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
@@ -383,7 +383,7 @@ struct MoveCommandTest {
     }
 
     @Test func testMoveOut() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -409,7 +409,7 @@ struct MoveCommandTest {
     @Test func testMoveOutWithNormalization_right() async {
         config.enableNormalizationFlattenContainers = true
 
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             TestWindow.new(id: 1, parent: $0.rootTilingContainer)
             assertEquals(TestWindow.new(id: 2, parent: $0.rootTilingContainer).focusWindow(), true)
         }
@@ -428,7 +428,7 @@ struct MoveCommandTest {
     @Test func testMoveOutWithNormalization_left() async {
         config.enableNormalizationFlattenContainers = true
 
-        let workspace = Workspace.get(byName: name).apply {
+        let workspace = Workspace.getOrCreate(byName: name).apply {
             assertEquals(TestWindow.new(id: 1, parent: $0.rootTilingContainer).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0.rootTilingContainer)
         }
