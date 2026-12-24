@@ -8,14 +8,20 @@ let signposter = OSSignposter(subsystem: aeroSpaceAppId, category: .pointsOfInte
 let myPid = NSRunningApplication.current.processIdentifier
 let lockScreenAppBundleId = "com.apple.loginwindow" // #lockscreen
 
-func interceptTermination(_ _signal: Int32) {
-    signal(_signal, { (signal: Int32) in
-        check(Thread.current.isMainThread)
-        Task.startUnstructured { @MainActor in
+@MainActor private var terminationSignalSources: [DispatchSourceSignal] = []
+
+@MainActor
+func interceptTermination(_ sig: Int32) {
+    signal(sig, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+    source.setEventHandler {
+        MainActor.assumeIsolated {
             terminationHandler?.beforeTermination()
-            exit(signal)
+            exit(sig)
         }
-    } as sig_t)
+    }
+    source.resume()
+    terminationSignalSources.append(source)
 }
 
 @MainActor
