@@ -97,6 +97,13 @@ extension Workspace {
             LiveFocus(windowOrNil: nil, workspace: self) // emptyWorkspace
         }
     }
+
+    /// The dead window must be already unbound
+    @MainActor func restoreFocusAfterWindowDeath() -> LiveFocus {
+        let newFocus = toLiveFocus()
+        _ = setFocus(to: newFocus)
+        return newFocus
+    }
 }
 
 @MainActor private var _lastKnownFocus: FrozenFocus = _focus
