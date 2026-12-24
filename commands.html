@@ -545,20 +545,21 @@ pre.pygments .tok-il { color: #666 } /* Literal.Number.Integer.Long */
 <li><a href="#move-node-to-monitor">29. move-node-to-monitor</a></li>
 <li><a href="#move-node-to-workspace">30. move-node-to-workspace</a></li>
 <li><a href="#move-workspace-to-monitor">31. move-workspace-to-monitor</a></li>
-<li><a href="#reload-config">32. reload-config</a></li>
-<li><a href="#resize">33. resize</a></li>
-<li><a href="#run-callback">34. run-callback</a></li>
-<li><a href="#split">35. split</a></li>
-<li><a href="#subscribe">36. subscribe</a></li>
-<li><a href="#swap">37. swap</a></li>
-<li><a href="#test">38. test</a></li>
-<li><a href="#test-not">39. test-not</a></li>
-<li><a href="#summon-workspace">40. summon-workspace</a></li>
-<li><a href="#trigger-binding">41. trigger-binding</a></li>
-<li><a href="#true">42. true</a></li>
-<li><a href="#volume">43. volume</a></li>
-<li><a href="#workspace">44. workspace</a></li>
-<li><a href="#workspace-back-and-forth">45. workspace-back-and-forth</a></li>
+<li><a href="#quit-server">32. quit-server</a></li>
+<li><a href="#reload-config">33. reload-config</a></li>
+<li><a href="#resize">34. resize</a></li>
+<li><a href="#run-callback">35. run-callback</a></li>
+<li><a href="#split">36. split</a></li>
+<li><a href="#subscribe">37. subscribe</a></li>
+<li><a href="#swap">38. swap</a></li>
+<li><a href="#test">39. test</a></li>
+<li><a href="#test-not">40. test-not</a></li>
+<li><a href="#summon-workspace">41. summon-workspace</a></li>
+<li><a href="#trigger-binding">42. trigger-binding</a></li>
+<li><a href="#true">43. true</a></li>
+<li><a href="#volume">44. volume</a></li>
+<li><a href="#workspace">45. workspace</a></li>
+<li><a href="#workspace-back-and-forth">46. workspace-back-and-forth</a></li>
 </ul>
 </div>
 </div>
@@ -2746,7 +2747,38 @@ Monitor patterns follow the same format as in <code>workspace-to-monitor-force-a
 </div>
 </div>
 <div class="sect1">
-<h2 id="reload-config"><a class="anchor" href="#reload-config"></a><a class="link" href="#reload-config">32. reload-config</a></h2>
+<h2 id="quit-server"><a class="anchor" href="#quit-server"></a><a class="link" href="#quit-server">32. quit-server</a></h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="nowrap">quit-server [-h|--help]</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Quit AeroSpace.app</p>
+</div>
+<div class="paragraph">
+<p>The effect is the same as clicking "Quit AeroSpace" in the menu bar.
+All windows of inactive workspaces are made visible again before AeroSpace.app quits.</p>
+</div>
+<div class="paragraph">
+<p>The command works even if AeroSpace is disabled with <code>aerospace enable off</code>.</p>
+</div>
+<div class="paragraph lead">
+<p><strong>OPTIONS</strong></p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1">-h, --help</dt>
+<dd>
+<p>Print help</p>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="reload-config"><a class="anchor" href="#reload-config"></a><a class="link" href="#reload-config">33. reload-config</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -2804,7 +2836,7 @@ With <code>--warnings-as-errors</code>, warnings are treated like errors: writte
 </div>
 </div>
 <div class="sect1">
-<h2 id="resize"><a class="anchor" href="#resize"></a><a class="link" href="#resize">33. resize</a></h2>
+<h2 id="resize"><a class="anchor" href="#resize"></a><a class="link" href="#resize">34. resize</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -2869,7 +2901,7 @@ The flag takes precedence over <code>AEROSPACE_WINDOW_ID</code> and <code>AEROSP
 </div>
 </div>
 <div class="sect1">
-<h2 id="run-callback"><a class="anchor" href="#run-callback"></a><a class="link" href="#run-callback">34. run-callback</a></h2>
+<h2 id="run-callback"><a class="anchor" href="#run-callback"></a><a class="link" href="#run-callback">35. run-callback</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -2950,7 +2982,7 @@ Mutually exclusive with <code>--for-every-window</code>.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="split"><a class="anchor" href="#split"></a><a class="link" href="#split">35. split</a></h2>
+<h2 id="split"><a class="anchor" href="#split"></a><a class="link" href="#split">36. split</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3016,7 +3048,7 @@ The flag takes precedence over <code>AEROSPACE_WINDOW_ID</code> and <code>AEROSP
 </div>
 </div>
 <div class="sect1">
-<h2 id="subscribe"><a class="anchor" href="#subscribe"></a><a class="link" href="#subscribe">36. subscribe</a></h2>
+<h2 id="subscribe"><a class="anchor" href="#subscribe"></a><a class="link" href="#subscribe">37. subscribe</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3103,7 +3135,7 @@ The connection remains open until terminated (e.g., via Ctrl+C).</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="swap"><a class="anchor" href="#swap"></a><a class="link" href="#swap">37. swap</a></h2>
+<h2 id="swap"><a class="anchor" href="#swap"></a><a class="link" href="#swap">38. swap</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3160,7 +3192,7 @@ By default, this command does not change the focused window.</p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="test"><a class="anchor" href="#test"></a><a class="link" href="#test">38. test</a></h2>
+<h2 id="test"><a class="anchor" href="#test"></a><a class="link" href="#test">39. test</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3323,7 +3355,7 @@ For instance, when <code>&lt;rhs&gt;</code> type doesn&#8217;t match <code>&lt;l
 </div>
 </div>
 <div class="sect1">
-<h2 id="test-not"><a class="anchor" href="#test-not"></a><a class="link" href="#test-not">39. test-not</a></h2>
+<h2 id="test-not"><a class="anchor" href="#test-not"></a><a class="link" href="#test-not">40. test-not</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3341,7 +3373,7 @@ Please refer to the <code>test</code> subcomman documentation for more informati
 </div>
 </div>
 <div class="sect1">
-<h2 id="summon-workspace"><a class="anchor" href="#summon-workspace"></a><a class="link" href="#summon-workspace">40. summon-workspace</a></h2>
+<h2 id="summon-workspace"><a class="anchor" href="#summon-workspace"></a><a class="link" href="#summon-workspace">41. summon-workspace</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3386,7 +3418,7 @@ In single monitor setup the command is identical to <code>workspace</code> comma
 </div>
 </div>
 <div class="sect1">
-<h2 id="trigger-binding"><a class="anchor" href="#trigger-binding"></a><a class="link" href="#trigger-binding">41. trigger-binding</a></h2>
+<h2 id="trigger-binding"><a class="anchor" href="#trigger-binding"></a><a class="link" href="#trigger-binding">42. trigger-binding</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3444,7 +3476,7 @@ In single monitor setup the command is identical to <code>workspace</code> comma
 </div>
 </div>
 <div class="sect1">
-<h2 id="true"><a class="anchor" href="#true"></a><a class="link" href="#true">42. true</a></h2>
+<h2 id="true"><a class="anchor" href="#true"></a><a class="link" href="#true">43. true</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3489,7 +3521,7 @@ In single monitor setup the command is identical to <code>workspace</code> comma
 </div>
 </div>
 <div class="sect1">
-<h2 id="volume"><a class="anchor" href="#volume"></a><a class="link" href="#volume">43. volume</a></h2>
+<h2 id="volume"><a class="anchor" href="#volume"></a><a class="link" href="#volume">44. volume</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3538,7 +3570,7 @@ volume [-h|--help] set &lt;number&gt; [--no-gui]</pre>
 </div>
 </div>
 <div class="sect1">
-<h2 id="workspace"><a class="anchor" href="#workspace"></a><a class="link" href="#workspace">44. workspace</a></h2>
+<h2 id="workspace"><a class="anchor" href="#workspace"></a><a class="link" href="#workspace">45. workspace</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3628,7 +3660,7 @@ Incompatible with <code>--stdin</code></p>
 </div>
 </div>
 <div class="sect1">
-<h2 id="workspace-back-and-forth"><a class="anchor" href="#workspace-back-and-forth"></a><a class="link" href="#workspace-back-and-forth">45. workspace-back-and-forth</a></h2>
+<h2 id="workspace-back-and-forth"><a class="anchor" href="#workspace-back-and-forth"></a><a class="link" href="#workspace-back-and-forth">46. workspace-back-and-forth</a></h2>
 <div class="sectionbody">
 <div class="listingblock">
 <div class="content">
@@ -3652,7 +3684,7 @@ They are created and destroyed on the fly.</p>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-12-15 13:53:22 +0100
+Last updated 2026-12-24 22:13:06 +0100
 </div>
 </div>
 <style>
