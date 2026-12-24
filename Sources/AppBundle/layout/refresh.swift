@@ -36,9 +36,12 @@ func runHeavyCompleteRefreshSession(
         try await $refreshSessionEvent.withValue(event) {
             let nativeFocused = try await getNativeFocusedWindow(.cancellable)
             if let nativeFocused { try await debugWindowsIfRecording(nativeFocused, .cancellable) }
+            // updateFocusCache reveals a focused window's workspace, so inspect visibility first.
+            let shouldOptimisticallyPreLayout =
+                optimisticallyPreLayoutWorkspaces && (nativeFocused?.nodeWorkspace.map { !$0.isVisible } ?? true)
             updateFocusCache(nativeFocused)
 
-            if shouldLayoutWorkspaces && optimisticallyPreLayoutWorkspaces { try await layoutWorkspaces() }
+            if shouldLayoutWorkspaces && shouldOptimisticallyPreLayout { try await layoutWorkspaces() }
 
             await refreshModel_nonCancellable()
             try await refresh()
