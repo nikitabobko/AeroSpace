@@ -243,6 +243,23 @@ include::config-examples/i3-like-config-example.toml[]
 
 link:https://github.com/magicmark/spacelist[Spacelist] is a terminal UI application that provides a searchable interface to view all open windows organized by workspace. You can hit enter on a selected application to switch to that workspace.
 
+[#aerostrip]
+== AeroStrip
+
+link:https://github.com/dex157/aerostrip[AeroStrip] shows a card for every non-empty workspace in a strip at the edge of the screen, in the spirit of Stage Manager. Click a card to switch to its workspace.
+Drag a window onto a card to move it to that workspace, or drag it out of a card to bring it to the current workspace.
+
+Start it together with AeroSpace and leave room for the strip:
+
+.~/.aerospace.toml
+[source,toml]
+----
+after-startup-command = ['exec-and-forget open -a AeroStrip']
+
+[gaps]
+outer.right = 140
+----
+
 [#popular-apps-ids]
 == List of Apple application IDs
 
