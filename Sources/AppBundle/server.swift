@@ -69,7 +69,7 @@ private func newConnection(_ connection: NWConnection) async { // todo add exit 
             continue
         }
         let parsedCmd = parseCommand(request.args)
-        guard let token: RunSessionGuard = await .isServerEnabled(orIsEnableCommand: parsedCmd.cmdOrNil) else {
+        guard let token: RunSessionGuard = await .isServerEnabled(orIsAllowedWhenDisabled: parsedCmd.cmdOrNil) else {
             await answerToClient(
                 exitCode: EXIT_CODE_TWO,
                 stderr: "\(aeroSpaceAppName) server is disabled and doesn't accept commands. " +
@@ -85,12 +85,14 @@ private func newConnection(_ connection: NWConnection) async { // todo add exit 
                 await answerToClient(exitCode: err.exitCode, stderr: err.msg)
                 continue
             case .cmd(let command):
+                let quitServerRequest = QuitServerRequest()
                 var answer: ServerAnswer =
                     await Res {
                         try await runLightSession(.socketServer(command.args), token) { () throws in
                             let env = CmdEnv.init(
                                 windowId: request.windowId.flattenOptional(),
                                 workspaceName: request.workspace.flattenOptional(),
+                                quitServerRequestRef: quitServerRequest,
                             )
                             let cmdResult = await command.run(env, CmdStdin(request.stdin))
                             return ServerAnswer(
@@ -112,6 +114,7 @@ private func newConnection(_ connection: NWConnection) async { // todo add exit 
                     answer.stderr += "\n\nAeroSpace client has sent incomplete JSON request. 'windowId' or/and 'workspace' fields are missing. Please forward your AEROSPACE_WINDOW_ID and AEROSPACE_WORKSPACE environment variables to these JSON fields. If the appropriate environment variables are empty, pass explicit 'null' in the JSON."
                 }
                 await answerToClient(answer)
+                await MainActor.run { if quitServerRequest.isRequested { quitApp() } }
                 continue
         }
     }

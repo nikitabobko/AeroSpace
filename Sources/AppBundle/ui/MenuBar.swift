@@ -79,10 +79,7 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
             Divider()
         }
         Button("Quit \(aeroSpaceAppName)") {
-            Task.startUnstructured {
-                terminationHandler?.beforeTermination()
-                terminateApp()
-            }
+            Task.startUnstructured { quitApp() }
         }.keyboardShortcut("Q", modifiers: .command)
     } label: {
         switch (viewModel.axPermissionStatus, viewModel.isEnabled) {

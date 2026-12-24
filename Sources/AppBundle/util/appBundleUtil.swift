@@ -65,6 +65,10 @@ func terminateApp() -> Never {
         let script = "while /bin/kill -0 \"$0\" 2> /dev/null; do /bin/sleep 0.1; done; exec /usr/bin/open \"$1\""
         _ = try? Process.run(URL(filePath: "/bin/sh"), arguments: ["-c", script, String(myPid), bundle.path])
     }
+    quitApp()
+}
+
+@MainActor func quitApp() -> Never {
     terminationHandler?.beforeTermination()
     terminateApp()
 }

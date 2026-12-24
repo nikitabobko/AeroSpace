@@ -95,8 +95,8 @@ enum RunSessionGuard: Sendable {
     @MainActor
     static var isServerEnabled: Self? { TrayMenuModel.shared.isEnabled ? forceRun : nil }
     @MainActor
-    static func isServerEnabled(orIsEnableCommand command: (any Command)?) -> Self? {
-        command is EnableCommand ? .forceRun : .isServerEnabled
+    static func isServerEnabled(orIsAllowedWhenDisabled command: (any Command)?) -> Self? {
+        command is EnableCommand || command is QuitServerCommand ? .forceRun : .isServerEnabled
     }
     @MainActor
     static func checkServerIsEnabledOrDie(fileId: MyFileId = #myFileId) -> Self {
