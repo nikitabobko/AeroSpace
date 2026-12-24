@@ -21,7 +21,7 @@ struct PersistedWorldTest {
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
-        let encoded = try encoder.encode(PersistedWorld())
+        let encoded = try encoder.encode(PersistedWorld(isDie: false))
         let decoded = try JSONDecoder().decode(PersistedWorld.self, from: encoded)
         assertEquals(try encoder.encode(decoded), encoded)
     }
@@ -40,7 +40,7 @@ struct PersistedWorldTest {
         let b = Workspace.getOrCreate(byName: "b").apply {
             TestWindow.new(id: 5, parent: $0.rootTilingContainer)
         }
-        let world = PersistedWorld()
+        let world = PersistedWorld(isDie: false)
         let expectedA = a.layoutDescription
         let expectedB = b.layoutDescription
 
@@ -63,7 +63,7 @@ struct PersistedWorldTest {
                 TestWindow.new(id: 3, parent: $0)
             }
         }
-        let world = PersistedWorld()
+        let world = PersistedWorld(isDie: false)
 
         let startup = Workspace.getOrCreate(byName: "startup")
         Window.get(byId: 1).orDie().bind(to: startup.rootTilingContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)

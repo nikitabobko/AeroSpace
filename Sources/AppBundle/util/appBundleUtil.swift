@@ -23,7 +23,7 @@ private func interceptTermination(_ sig: Int32) {
 func initTerminationHandler() {
     unsafe _terminationHandler = AppServerTerminationHandler()
     NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
-        MainActor.assumeIsolated { terminationHandler?.beforeTermination() }
+        MainActor.assumeIsolated { terminationHandler?.beforeTermination(isDie: false) }
     }
     interceptTermination(SIGTERM)
     interceptTermination(SIGINT)
@@ -31,8 +31,7 @@ func initTerminationHandler() {
 
 private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
-    func beforeTermination() {
-        savePersistedWorld()
+    func beforeTermination(isDie: Bool) {
         // Make all windows fullscreen before Quit
         for window in MacWindow.allWindowsMap.values {
             // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
@@ -46,6 +45,8 @@ private struct AppServerTerminationHandler: TerminationHandler {
             )
             window.macApp.setAxFrameForTermination(window.windowId, point, windowSize)
         }
+        // After restoring the windows because the tree may be broken during die, and saving it may die again
+        savePersistedWorld(isDie: isDie)
         if isDebug {
             let semaphore = DispatchSemaphore(value: 0)
             // Use Task.detached to avoid inheriting @MainActor.

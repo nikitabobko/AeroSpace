@@ -13,5 +13,5 @@ public var experimentalNativeTabs: Bool { unsafe _experimentalNativeTabs == true
 
 public protocol TerminationHandler: Sendable {
     @MainActor
-    func beforeTermination()
+    func beforeTermination(isDie: Bool)
 }

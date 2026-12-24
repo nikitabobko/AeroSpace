@@ -19,6 +19,7 @@ import Foundation
         _ = await reloadConfig_nonCancellable()
         unsafe _experimentalNativeTabs = config.experimentalNativeTabs
 
+        let persistedWorld = loadPersistedWorld()
         startUnixSocketServer()
         GlobalObserver.initObserver()
         Workspace.garbageCollectUnusedWorkspaces() // init workspaces
@@ -35,7 +36,9 @@ import Foundation
             layoutWorkspaces: false,
         )
         try await runLightSession(.startup, .forceRun) {
-            if try await !restorePersistedWorld() {
+            if let persistedWorld {
+                try await persistedWorld.restore()
+            } else {
                 smartLayoutAtStartup()
             }
             _ = await config.afterStartupCommand.run(.defaultEnv, .emptyStdin)

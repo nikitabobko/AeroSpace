@@ -9,11 +9,13 @@ struct PersistedWorld: AeroAny, Codable, Sendable {
 
     let version: Int
     let loginSessionId: SecuritySessionId?
+    let isDie: Bool
     let monitors: [PersistedMonitor]
 
-    @MainActor init() {
+    @MainActor init(isDie: Bool) {
         version = Self.currentVersion
         loginSessionId = currentLoginSessionId()
+        self.isDie = isDie
         monitors = Monitor.all.map(PersistedMonitor.init)
     }
 }
@@ -125,18 +127,33 @@ struct PersistedWindowId: Codable, Hashable, Sendable {
     ((node.parent as? TilingContainer)?.orientation).map { node.getWeight($0) }
 }
 
-@MainActor func savePersistedWorld() {
-    guard let data = try? JSONEncoder().encode(PersistedWorld()) else { return }
+@MainActor func savePersistedWorld(isDie: Bool) {
+    guard let data = try? JSONEncoder().encode(PersistedWorld(isDie: isDie)) else { return }
     try? data.write(to: persistedWorldUrl, options: .atomic)
 }
 
-@MainActor func restorePersistedWorld() async throws -> Bool {
-    defer { try? FileManager.default.removeItem(at: persistedWorldUrl) }
-    guard let data = try? Data(contentsOf: persistedWorldUrl),
-          let world = (try? JSONDecoder().decode(PersistedWorld.self, from: data))?.takeIf({ $0.version == PersistedWorld.currentVersion && $0.loginSessionId == currentLoginSessionId() })
-    else { return false }
-    try await world.restore()
-    return true
+@MainActor func loadPersistedWorld() -> PersistedWorld? {
+    guard let data = try? Data(contentsOf: persistedWorldUrl) else { return nil }
+    try? FileManager.default.removeItem(at: persistedWorldUrl)
+    guard let world = (try? JSONDecoder().decode(PersistedWorld.self, from: data))?.takeIf({ $0.version == PersistedWorld.currentVersion && $0.loginSessionId == currentLoginSessionId() })
+    else { return nil }
+    if world.isDie && !askToRestorePersistedWorldAfterDie() { return nil }
+    return world
+}
+
+@MainActor private func askToRestorePersistedWorldAfterDie() -> Bool {
+    let alert = NSAlert()
+    alert.messageText = "\(aeroSpaceAppName) crashed. Restore the window layout from before the crash?"
+    alert.informativeText = "If the crash was caused by the layout, restoring it may cause the crash again."
+    alert.addButton(withTitle: "Restore")
+    alert.addButton(withTitle: "Don't Restore")
+    if #available(macOS 14, *) {
+        NSApp.activate()
+    } else {
+        // Deprecated since #macos14
+        NSApp.activate(ignoringOtherApps: true)
+    }
+    return alert.runModal() == .alertFirstButtonReturn
 }
 
 extension PersistedWorld {
