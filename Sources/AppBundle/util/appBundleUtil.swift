@@ -58,6 +58,17 @@ func terminateApp() -> Never {
     die("Unreachable code")
 }
 
+@MainActor func restartApp() -> Never {
+    let bundle = Bundle.main.bundleURL
+    if bundle.pathExtension == "app" {
+        // `open` merely activates the app if it's still running. Wait for this process to exit first
+        let script = "while /bin/kill -0 \"$0\" 2> /dev/null; do /bin/sleep 0.1; done; exec /usr/bin/open \"$1\""
+        _ = try? Process.run(URL(filePath: "/bin/sh"), arguments: ["-c", script, String(myPid), bundle.path])
+    }
+    terminationHandler?.beforeTermination()
+    terminateApp()
+}
+
 extension String {
     func copyToClipboard() {
         let pasteboard = NSPasteboard.general

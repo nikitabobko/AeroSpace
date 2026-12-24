@@ -14,14 +14,13 @@ final class AxSubscription {
         self.ax = ax
     }
 
-    private func subscribe(_ key: String) throws -> Bool {
+    private func subscribe(_ key: String) -> AXError {
         axThreadToken.checkEquals(axTaskLocalAppThreadToken)
-        if AXObserverAddNotification(obs, ax, key as CFString, nil) == .success {
+        let error = AXObserverAddNotification(obs, ax, key as CFString, nil)
+        if error == .success {
             notifKeys.insert(key)
-            return true
-        } else {
-            return false
         }
+        return error
     }
 
     static func bulkSubscribe(
@@ -29,22 +28,27 @@ final class AxSubscription {
         _ ax: AXUIElement,
         _ job: RunLoopJob,
         _ handlerToNotifKeyMapping: HandlerToNotifKeyMapping,
-    ) throws -> [AxSubscription] {
+    ) throws -> Result<[AxSubscription], AxErrorBox> {
         var result: [AxSubscription] = []
         var visitedNotifKeys: Set<String> = []
         for unsafe (handler, notifKeys) in unsafe handlerToNotifKeyMapping {
             try job.checkCancellation()
-            guard let obs = unsafe AXObserver.new(nsApp.processIdentifier, handler) else { return [] }
+            let obs: AXObserver
+            switch unsafe AXObserver.new(nsApp.processIdentifier, handler) {
+                case .success(let it): obs = it
+                case .failure(let error): return .failure(error)
+            }
             let subscription = AxSubscription(obs: obs, ax: ax)
             for key: String in notifKeys {
                 try job.checkCancellation()
                 assert(visitedNotifKeys.insert(key).inserted)
-                if try !subscription.subscribe(key) { return [] }
+                let error = subscription.subscribe(key)
+                if error != .success { return .failure(AxErrorBox(raw: error)) }
             }
             CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(obs), .defaultMode)
             result.append(subscription)
         }
-        return result
+        return .success(result)
     }
 
     deinit {

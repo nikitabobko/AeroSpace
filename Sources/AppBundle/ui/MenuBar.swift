@@ -13,6 +13,17 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
         Divider()
 
         if viewModel.axPermissionStatus == .granted {
+            if viewModel.isAxApiDisabled {
+                Button {
+                    restartApp()
+                } label: {
+                    Label(
+                        "\(aeroSpaceAppName) lost macOS accessibility permission, likely due to an update. Restart...",
+                        systemImage: "exclamationmark.triangle.fill",
+                    )
+                }
+                Divider()
+            }
             if let token: RunSessionGuard = .isServerEnabled, viewModel.lastReloadConfigContainedWarnings {
                 Button {
                     Task.startUnstructured {

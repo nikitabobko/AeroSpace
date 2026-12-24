@@ -509,8 +509,16 @@ extension ResOrTimeout: Sendable where T: Sendable {}
 extension ResOrTimeout: Equatable where T: Equatable {}
 
 extension AXObserver {
-    static func new(_ pid: pid_t, _ handler: AXObserverCallback) -> AXObserver? {
+    static func new(_ pid: pid_t, _ handler: AXObserverCallback) -> Result<AXObserver, AxErrorBox> {
         var observer: AXObserver? = nil
-        return unsafe AXObserverCreate(pid, handler, &observer) == .success ? observer : nil
+        return switch unsafe AXObserverCreate(pid, handler, &observer) {
+            case .success: observer.map(Result.success) ?? .failure(AxErrorBox(raw: .failure))
+            case let error: .failure(AxErrorBox(raw: error))
+        }
     }
+}
+
+// todo migrate to self written Result monad
+struct AxErrorBox: Error, Equatable {
+    let raw: AXError
 }

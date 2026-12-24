@@ -1,7 +1,8 @@
 import Foundation
 
 public typealias ResOrStr<T> = Result<T, String>
-extension String: @retroactive LocalizedError { // Make it possible to use String in Result. todo migrate to self written Result monad
+// Make it possible to use String in Result. todo migrate to self written Result monad
+extension String: @retroactive LocalizedError {
     public var errorDescription: String? { self }
 }
 
