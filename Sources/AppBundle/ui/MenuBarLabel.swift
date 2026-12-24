@@ -153,6 +153,7 @@ struct MenuBarLabel: View {
                     .font(.system(.largeTitle))
                     .bold()
                     .padding(.horizontal, itemBorderSize * 2)
+                    .frame(minWidth: itemSize)
                     .frame(height: itemSize)
                 if item.isActive {
                     ZStack {
