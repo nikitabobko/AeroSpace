@@ -77,6 +77,11 @@ extension AxUiElementMock {
         // - flameshot? https://github.com/nikitabobko/AeroSpace/issues/112
         // - Drata Agent https://github.com/nikitabobko/AeroSpace/issues/134
         guard case .res(let isFullscreenButtonEnabled) = isButtonEnabled(Ax.fullscreenButtonAttr) else { return .timeout }
+        // Helium has the same fullscreen button race as Chrome (see below).
+        // Modal sheets disable Helium's parent close button; keep those parents floating.
+        if !isFullscreenButtonEnabled && id == .helium {
+            return isButtonEnabled(Ax.closeButtonAttr).map { !$0 }
+        }
         if !isFullscreenButtonEnabled &&
             id != .gimp && // Gimp doesn't show fullscreen button
 
