@@ -28,7 +28,7 @@ final class AxSubscription {
         _ ax: AXUIElement,
         _ job: RunLoopJob,
         _ handlerToNotifKeyMapping: HandlerToNotifKeyMapping,
-    ) throws -> Res<[AxSubscription], AxErrorBox> {
+    ) throws -> Res<[AxSubscription], AXError> {
         var result: [AxSubscription] = []
         var visitedNotifKeys: Set<String> = []
         for unsafe (handler, notifKeys) in unsafe handlerToNotifKeyMapping {
@@ -43,7 +43,7 @@ final class AxSubscription {
                 try job.checkCancellation()
                 assert(visitedNotifKeys.insert(key).inserted)
                 let error = subscription.subscribe(key)
-                if error != .success { return .failure(AxErrorBox(raw: error)) }
+                if error != .success { return .failure(error) }
             }
             CFRunLoopAddSource(CFRunLoopGetCurrent(), AXObserverGetRunLoopSource(obs), .defaultMode)
             result.append(subscription)

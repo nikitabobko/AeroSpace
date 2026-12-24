@@ -2,11 +2,11 @@ import Common
 
 extension String {
     public func shellLexerTokens() -> ResOrStr<[LexerToken]> {
-        Res { () throws(String) in try _shellLexerTokens(self) }
+        Res { () throws(StrError) in try _shellLexerTokens(self) }.mapError(\.msg)
     }
 }
 
-private func _shellLexerTokens(_ str: String) throws(String) -> [LexerToken] {
+private func _shellLexerTokens(_ str: String) throws(StrError) -> [LexerToken] {
     var result: [LexerToken] = []
     var word: String = ""
     var state: State = .skipWhitespaces
@@ -15,9 +15,9 @@ private func _shellLexerTokens(_ str: String) throws(String) -> [LexerToken] {
     var wordLocation = Location(line: 1, column: 1)
     let array: [Char] = locateChars(Array(str + " ")) // synthetic trailing space to flush the last word
 
-    func flushWord(_ wordKind: WordKind) throws(String) {
+    func flushWord(_ wordKind: WordKind) throws(StrError) {
         if wordKind == .bare, word != "~=", let reservedChar = word.first(where: { reservedChars.contains($0) }) {
-            throw "\(wordLocation): Bare word '\(word)' contains reserved character: \(reservedChar). Please quote the bare word if you want to use the character."
+            throw StrError("\(wordLocation): Bare word '\(word)' contains reserved character: \(reservedChar). Please quote the bare word if you want to use the character.")
         }
         if wordKind == .quoted || !word.isEmpty {
             result.append(.init(wordLocation, .word(word)))
@@ -44,7 +44,7 @@ private func _shellLexerTokens(_ str: String) throws(String) -> [LexerToken] {
                 while let next = array.getOrNil(atIndex: index), next.value != "\n" { index += 1 }
             case (.backslash, "\n"): state = .skipWhitespaces
             case (.backslash, _) where char.value.isWhitespace: break
-            case (.backslash, _): throw "\(char.location): backslash can be followed only by whitespaces, newlines and comments, but it is followed by \(char.value.description.singleQuoted)."
+            case (.backslash, _): throw StrError("\(char.location): backslash can be followed only by whitespaces, newlines and comments, but it is followed by \(char.value.description.singleQuoted).")
 
             // All the remaining states below: .skipWhitespaces, .bareWord, or .rightAfterQuotedWord
 
@@ -66,7 +66,7 @@ private func _shellLexerTokens(_ str: String) throws(String) -> [LexerToken] {
                 try flushWord(.bare)
                 result.append(.init(char.location, .pipe))
             case (_, "\\") where array.getOrNil(atIndex: index)?.value == "#":
-                throw "\(char.location): Please put a space between backslash and a comment start"
+                throw StrError("\(char.location): Please put a space between backslash and a comment start")
             case (_, "\\"):
                 try flushWord(.bare)
                 state = .backslash
@@ -87,9 +87,9 @@ private func _shellLexerTokens(_ str: String) throws(String) -> [LexerToken] {
                 state = .quotedWord(quoteChar: char.value)
                 wordLocation = char.location
             case _ where char.value.isQuote:
-                throw "\(char.location): Please put a space in front of the quote character."
+                throw StrError("\(char.location): Please put a space in front of the quote character.")
             case (.rightAfterQuotedWord, _):
-                throw "\(char.location): Please put a space after closing quote."
+                throw StrError("\(char.location): Please put a space after closing quote.")
 
             case (.skipWhitespaces, _) where !char.value.isWhitespace: // Start bare word
                 state = .bareWord
@@ -107,13 +107,13 @@ private func _shellLexerTokens(_ str: String) throws(String) -> [LexerToken] {
     switch state {
         case .comment, .skipWhitespaces, .rightAfterQuotedWord, .backslash, .bareWord: break
         case .quotedWord(let quoteChar):
-            throw "\(endLocation): Last quote \(quoteChar) isn't closed."
+            throw StrError("\(endLocation): Last quote \(quoteChar) isn't closed.")
     }
     result.append(.init(endLocation, .end))
     let binaryOperators: [LexerToken.Payload?] = [.and, .or, .pipe]
     for (index, token) in result.enumerated() {
         if token.payload == .newline && binaryOperators.contains(result.getOrNil(atIndex: index + 1)?.payload) {
-            throw "\(token.location): Please escape newline with backslash character."
+            throw StrError("\(token.location): Please escape newline with backslash character.")
         }
     }
     return result

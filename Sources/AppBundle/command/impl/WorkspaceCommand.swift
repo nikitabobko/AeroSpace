@@ -40,7 +40,7 @@ struct WorkspaceCommand: Command {
 }
 
 @MainActor func getNextPrevWorkspace(current: Workspace, isNext: Bool, wrapAround: Bool, stdin: String?, target: LiveFocus) -> ResOrStr<Workspace> {
-    Res { () throws(String) in
+    Res { () throws(StrError) in
         let stdinWorkspaces: [WorkspaceName] = try stdin?.split(whereSeparator: \.isWhitespace)
             .map { String($0).trim() }
             .filter { !$0.isEmpty }
@@ -54,7 +54,7 @@ struct WorkspaceCommand: Command {
                 .toSet()
                 .union([current])
                 .sorted()
-        if workspaces.isEmpty { throw "The list of workspaces is empty" }
+        if workspaces.isEmpty { throw StrError("The list of workspaces is empty") }
         let index = workspaces.firstIndex(where: { $0 == target.workspace })
             .map { index in isNext ? index + 1 : index - 1 }
             ?? 0
@@ -67,5 +67,5 @@ struct WorkspaceCommand: Command {
                         : "Rached the beginning of the supplied workspaces list",
                 )
                 .get()
-    }
+    }.mapError(\.msg)
 }

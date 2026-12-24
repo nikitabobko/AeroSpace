@@ -80,21 +80,20 @@ func testParseCommandHelp(_ command: String) {
     let parsed = parseCommand(command)
     switch parsed {
         case .help: break
-        default: Issue.record(Comment(rawValue: "Expected to parse to help"))
+        default: Issue.record("Expected to parse to help")
     }
 }
 
 func failExpectedActual(_ expected: Any?, _ actual: Any?, additionalMsg: String? = nil, sourceLocation: SourceLocation = #_sourceLocation) {
     let additionalMsg = additionalMsg.map { "\n    Additional Message:\n        \($0)" } ?? ""
     Issue.record(
-        // todo: drop String: LocalizedError conformance and then you can drop this Comment
-        Comment(rawValue: """
-            Assertion failed\(additionalMsg)
-                Expected:
-                    \(expected.prettyDescription)
-                Actual:
-                    \(actual.prettyDescription)
-            """),
+        """
+        Assertion failed\(additionalMsg)
+            Expected:
+                \(expected.prettyDescription)
+            Actual:
+                \(actual.prettyDescription)
+        """,
         sourceLocation: sourceLocation,
     )
 }

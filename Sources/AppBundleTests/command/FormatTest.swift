@@ -100,7 +100,7 @@ struct FormatTest {
             .interVar(.formatVar(.window(.windowTitle))),
         ])
         switch result {
-            case .success: Issue.record(Comment(rawValue: "expected failure"))
+            case .success: Issue.record("expected failure")
             case .failure(let msg):
                 let msg = msg.map(\.description).joined(separator: "\n")
                 assertTrue(msg.contains("Unknown interpolation variable 'window-id'"))
@@ -422,7 +422,7 @@ struct FormatTest {
             ignoreRightPaddingVar: true,
         )
         switch result {
-            case .success: Issue.record(Comment(rawValue: "expected failure"))
+            case .success: Issue.record("expected failure")
             case .failure(let msg):
                 assertTrue(msg.starts(with: "Unknown interpolation variable 'window-id'."))
         }

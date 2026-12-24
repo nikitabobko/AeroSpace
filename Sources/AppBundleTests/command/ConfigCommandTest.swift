@@ -201,7 +201,7 @@ struct ConfigCommandTest {
         let arr: ConfigMapValue = .array([.scalar(.string("a")), .scalar(.string("b"))])
         switch arr.find(keyPath: ["1"].slice) {
             case .success(.scalar(.string(let s))): assertEquals(s, "b")
-            default: Issue.record(Comment(rawValue: "expected .scalar(.string(\"b\"))"))
+            default: Issue.record("expected .scalar(.string(\"b\"))")
         }
     }
 

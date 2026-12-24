@@ -191,7 +191,7 @@ extension FormatVar {
     }
 }
 
-enum InterVarExpansionError: LocalizedError, CustomStringConvertible {
+enum InterVarExpansionError: CustomStringConvertible {
     case unknownInterpolationVariable(String)
     case nullParent(String)
     case notPossible(String)
@@ -207,8 +207,6 @@ enum InterVarExpansionError: LocalizedError, CustomStringConvertible {
             case .rightPaddingCannotBeExpanded(let msg): msg
         }
     }
-
-    public var errorDescription: String? { description }
 }
 
 extension PlainInterVar {

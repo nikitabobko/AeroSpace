@@ -1,14 +1,11 @@
 import Foundation
 
 public typealias ResOrStr<T> = Res<T, String>
-// Make it possible to use String in Result. todo migrate to self written Result monad
-extension String: @retroactive LocalizedError {
-    public var errorDescription: String? { self }
-}
 
-// Make it possible to use [String] in Result. todo migrate to self written Result monad
-extension Array: @retroactive Error where Element: Error {}
-extension Array: @retroactive LocalizedError where Element: LocalizedError {}
+public struct StrError: Error {
+    public let msg: String
+    public init(_ msg: String) { self.msg = msg }
+}
 
 extension String {
     public func trim() -> String {

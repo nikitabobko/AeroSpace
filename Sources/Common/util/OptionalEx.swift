@@ -3,7 +3,7 @@ extension Optional {
         self ?? dieT("orDie: " + message, fileId: fileId)
     }
 
-    public func toResult<F: Error>(_ or: @autoclosure () -> F) -> Res<Wrapped, F> {
+    public func toResult<F>(_ or: @autoclosure () -> F) -> Res<Wrapped, F> {
         self.map(Res.success) ?? .failure(or())
     }
 

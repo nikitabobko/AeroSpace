@@ -23,7 +23,7 @@ extension String {
 }
 
 func parseShell(_ tokens: [LexerToken]) -> ResOrStr<Shell<[String]>> {
-    Res { () throws(String) in
+    Res { () throws(StrError) in
         switch tokens.singleOrNil() {
             case let single? where single.payload == .end:
                 return .empty
@@ -32,14 +32,14 @@ func parseShell(_ tokens: [LexerToken]) -> ResOrStr<Shell<[String]>> {
                 let result = try parseShellSeq(&index, tokens)
                 let token = tokens[index]
                 if token.payload != .end {
-                    throw "\(token.location): Unexpected token \(token.payload.description.singleQuoted)"
+                    throw StrError("\(token.location): Unexpected token \(token.payload.description.singleQuoted)")
                 }
                 return result
         }
-    }
+    }.mapError(\.msg)
 }
 
-private func parseShellSeq(_ index: inout Int, _ tokens: [LexerToken]) throws(String) -> Shell<[String]> {
+private func parseShellSeq(_ index: inout Int, _ tokens: [LexerToken]) throws(StrError) -> Shell<[String]> {
     var cur = [try parseShellOr(&index, tokens)]
     while true {
         if tokens[index].payload != .semicolon && tokens[index].payload != .newline { break }
@@ -50,7 +50,7 @@ private func parseShellSeq(_ index: inout Int, _ tokens: [LexerToken]) throws(St
         }
         if canStartOrParsing(tokens[index].payload) {
             if !sawASemicolon { // todo: [compatibility] remove this diagnostic after a while
-                throw "\(tokens[index].location): Please use explicit semicolon in place of a newline"
+                throw StrError("\(tokens[index].location): Please use explicit semicolon in place of a newline")
             }
             cur.append(try parseShellOr(&index, tokens))
         }
@@ -66,20 +66,20 @@ private func canStartOrParsing(_ token: LexerToken.Payload) -> Bool {
     }
 }
 
-private func parseShellOr(_ index: inout Int, _ tokens: [LexerToken]) throws(String) -> Shell<[String]> {
+private func parseShellOr(_ index: inout Int, _ tokens: [LexerToken]) throws(StrError) -> Shell<[String]> {
     try binaryOperationParsingLoop(op: .or, recurDescent: parseShellAnd, constructor: Shell.or, &index, tokens)
 }
 
-private func parseShellAnd(_ index: inout Int, _ tokens: [LexerToken]) throws(String) -> Shell<[String]> {
+private func parseShellAnd(_ index: inout Int, _ tokens: [LexerToken]) throws(StrError) -> Shell<[String]> {
     try binaryOperationParsingLoop(op: .and, recurDescent: parseShellPipe, constructor: Shell.and, &index, tokens)
 }
 
-private func parseShellPipe(_ index: inout Int, _ tokens: [LexerToken]) throws(String) -> Shell<[String]> {
+private func parseShellPipe(_ index: inout Int, _ tokens: [LexerToken]) throws(StrError) -> Shell<[String]> {
     if tokens[index].payload == .lParen {
         index += 1
         let result = try parseShellSeq(&index, tokens)
         if tokens[index].payload != .rParen {
-            throw "\(tokens[index].location): Expected ')'. Got: \(tokens[index].payload.description.singleQuoted)"
+            throw StrError("\(tokens[index].location): Expected ')'. Got: \(tokens[index].payload.description.singleQuoted)")
         }
         index += 1
         return result
@@ -88,7 +88,7 @@ private func parseShellPipe(_ index: inout Int, _ tokens: [LexerToken]) throws(S
     }
 }
 
-private func parseShellCmd(_ index: inout Int, _ tokens: [LexerToken]) throws(String) -> Shell<[String]> {
+private func parseShellCmd(_ index: inout Int, _ tokens: [LexerToken]) throws(StrError) -> Shell<[String]> {
     var words = [String]()
     loop: while let token = tokens.getOrNil(atIndex: index) {
         switch token.payload {
@@ -96,7 +96,7 @@ private func parseShellCmd(_ index: inout Int, _ tokens: [LexerToken]) throws(St
                 words.append(word)
                 index += 1
             case _ where words.isEmpty:
-                throw "\(token.location): Expected at least one word. Got: \(token.payload)"
+                throw StrError("\(token.location): Expected at least one word. Got: \(token.payload)")
             default:
                 break loop
         }
@@ -106,11 +106,11 @@ private func parseShellCmd(_ index: inout Int, _ tokens: [LexerToken]) throws(St
 
 private func binaryOperationParsingLoop(
     op: LexerToken.Payload,
-    recurDescent: (inout Int, [LexerToken]) throws(String) -> Shell<[String]>,
+    recurDescent: (inout Int, [LexerToken]) throws(StrError) -> Shell<[String]>,
     constructor: ([Shell<[String]>]) -> Shell<[String]>,
     _ index: inout Int,
     _ tokens: [LexerToken],
-) throws(String) -> Shell<[String]> {
+) throws(StrError) -> Shell<[String]> {
     var cur = [try recurDescent(&index, tokens)]
     while let token = tokens.getOrNil(atIndex: index) {
         if token.payload != op { break }

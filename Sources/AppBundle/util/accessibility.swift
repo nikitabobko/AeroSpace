@@ -394,7 +394,7 @@ private func windowOrNil(_ any: Any?) -> WindowIdAndAxUiElementMock? {
 
 extension AXUIElement: AxUiElementMock {
     func getIndividual<Attr: ReadableAttr>(_ attr: Attr) -> ResOrTimeout<Attr.T?> {
-        let state = signposter.beginInterval(#function, "attr: \(attr.key) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
+        let state = signposter.beginInterval(#function, "attr: \(attr.key) axTaskLocalAppThreadToken: \((axTaskLocalAppThreadToken?.idForDebug).prettyDescription)")
         defer { signposter.endInterval(#function, state) }
         var raw: AnyObject?
         return switch unsafe AXUIElementCopyAttributeValue(self, attr.key as CFString, &raw) {
@@ -406,7 +406,7 @@ extension AXUIElement: AxUiElementMock {
     func getMultiple<each Attr: ReadableAttr>(_ attr: repeat each Attr, stopOnError: Bool) -> (repeat ResOrTimeout<(each Attr).T?>) {
         var keys: [CFString] = []
         for attr in repeat each attr { keys.append(attr.key as CFString) }
-        let state = signposter.beginInterval(#function, "attrs: \(keys) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
+        let state = signposter.beginInterval(#function, "attrs: \(keys) axTaskLocalAppThreadToken: \((axTaskLocalAppThreadToken?.idForDebug).prettyDescription)")
         defer { signposter.endInterval(#function, state) }
         var raw: CFArray?
         let error = unsafe AXUIElementCopyMultipleAttributeValues(self, keys as CFArray, stopOnError ? .stopOnError : [], &raw)
@@ -432,14 +432,14 @@ extension AXUIElement: AxUiElementMock {
 
     @discardableResult func set<Attr: WritableAttr>(_ attr: Attr, _ value: Attr.T) -> Bool {
         if serverArgs.isReadOnly { return false }
-        let state = signposter.beginInterval(#function, "attr: \(attr.key) axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
+        let state = signposter.beginInterval(#function, "attr: \(attr.key) axTaskLocalAppThreadToken: \((axTaskLocalAppThreadToken?.idForDebug).prettyDescription)")
         defer { signposter.endInterval(#function, state) }
         guard let value = attr.setter(value) else { return false }
         return AXUIElementSetAttributeValue(self, attr.key as CFString, value) == .success
     }
 
     func containingNativeWindowId() -> ResOrTimeout<CGWindowID?> {
-        let state = signposter.beginInterval(#function, "axTaskLocalAppThreadToken: \(axTaskLocalAppThreadToken?.idForDebug)")
+        let state = signposter.beginInterval(#function, "axTaskLocalAppThreadToken: \((axTaskLocalAppThreadToken?.idForDebug).prettyDescription)")
         defer { signposter.endInterval(#function, state) }
         var cgWindowId = CGWindowID()
         return switch unsafe _AXUIElementGetWindow(self, &cgWindowId) {
@@ -509,16 +509,11 @@ extension ResOrTimeout: Sendable where T: Sendable {}
 extension ResOrTimeout: Equatable where T: Equatable {}
 
 extension AXObserver {
-    static func new(_ pid: pid_t, _ handler: AXObserverCallback) -> Res<AXObserver, AxErrorBox> {
+    static func new(_ pid: pid_t, _ handler: AXObserverCallback) -> Res<AXObserver, AXError> {
         var observer: AXObserver? = nil
         return switch unsafe AXObserverCreate(pid, handler, &observer) {
-            case .success: observer.map(Res.success) ?? .failure(AxErrorBox(raw: .failure))
-            case let error: .failure(AxErrorBox(raw: error))
+            case .success: observer.map(Res.success) ?? .failure(.failure)
+            case let error: .failure(error)
         }
     }
-}
-
-// todo migrate to self written Result monad
-struct AxErrorBox: Error, Equatable {
-    let raw: AXError
 }

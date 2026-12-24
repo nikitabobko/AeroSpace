@@ -69,14 +69,23 @@ extension Res {
     }
 }
 
-extension Res where Failure: Error {
+extension Res {
     @discardableResult
     public func getOrDie(_ msgPrefix: String = "", fileId: MyFileId = #myFileId) -> Success {
         switch self {
             case .success(let suc):
                 return suc
             case .failure(let e):
-                die(msgPrefix + e.localizedDescription, fileId: fileId)
+                die(msgPrefix + "\(e)", fileId: fileId)
+        }
+    }
+}
+
+extension Res where Failure == String {
+    public func get() throws(StrError) -> Success {
+        switch self {
+            case .success(let it): return it
+            case .failure(let err): throw StrError(err)
         }
     }
 }

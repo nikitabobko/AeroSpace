@@ -86,7 +86,7 @@ extension ParsedCmd {
 func testParseCommandFail(_ command: String, msg expectedMsg: String, exitCode expectedExitCode: Int32, sourceLocation: SourceLocation = #_sourceLocation) {
     let parsed = parseCommand(command)
     switch parsed {
-        case .cmd(let command): Issue.record(Comment(rawValue: "\(command) isn't supposed to be parcelable"))
+        case .cmd(let command): Issue.record("\(command) isn't supposed to be parcelable")
         case .help: die() // todo test help
         case .failure(let failure):
             assertEquals(failure, .init(expectedMsg, expectedExitCode), sourceLocation: sourceLocation)
