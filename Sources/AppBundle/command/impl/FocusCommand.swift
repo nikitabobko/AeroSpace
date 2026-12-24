@@ -143,7 +143,7 @@ struct FocusCommand: Command {
         .compactMap { (window, center) -> FloatingWindowData? in
             let tilingParent: TilingContainer
             let index: Int
-            if let target = center.coerce(in: workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps)?
+            if let target = center.coerce(in: workspace.rootTilingContainer.lastAppliedLayoutVirtualRect ?? workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps)?
                 .findWindowRecursively(in: workspace.rootTilingContainer, virtual: true, fullscreenCoversAll: false)
             {
                 guard let targetCenter = target.lastAppliedLayoutVirtualRect?.center else { return nil }

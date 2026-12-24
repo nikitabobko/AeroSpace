@@ -351,6 +351,28 @@ While in a `v_accordion`, you can navigate the windows using the `focus (up|down
 
 Accordion padding is configurable via `accordion-padding` option.
 
+[#single-window-max-aspect-ratio]
+=== Limit the width of a single window
+
+On wide monitors, a single tiling window gets stretched across the whole monitor.
+You can limit its width with the `single-window-max-aspect-ratio` option:
+
+[source,toml]
+----
+single-window-max-aspect-ratio = '16:9' # Disabled by default
+apply-aspect-to-accordion = 'all'       # Possible values: all|horizontal|vertical|none
+----
+
+If the workspace contains only one tiling window, and the window would be wider than the specified aspect ratio, the window is narrowed down and centered.
+The window always takes the full available height.
+
+The option never makes windows wider.
+It has no effect on monitors that are already narrower than the specified aspect ratio.
+For example, `16:9` affects an ultrawide monitor, but it doesn't affect a 16:10 laptop screen or a vertical monitor.
+
+By default, the limit also applies if all tiling windows of the workspace are in a single accordion.
+Use `apply-aspect-to-accordion` to restrict it to accordions of the specific orientation, or to turn it off for accordions.
+
 [#normalization]
 === Normalization
 
