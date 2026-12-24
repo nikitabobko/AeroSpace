@@ -11,15 +11,10 @@ let lockScreenAppBundleId = "com.apple.loginwindow" // #lockscreen
 @MainActor private var terminationSignalSources: [DispatchSourceSignal] = []
 
 @MainActor
-func interceptTermination(_ sig: Int32) {
+private func interceptTermination(_ sig: Int32) {
     signal(sig, SIG_IGN)
     let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-    source.setEventHandler {
-        MainActor.assumeIsolated {
-            terminationHandler?.beforeTermination()
-            exit(sig)
-        }
-    }
+    source.setEventHandler { MainActor.assumeIsolated { quitApp() } }
     source.resume()
     terminationSignalSources.append(source)
 }
@@ -27,6 +22,11 @@ func interceptTermination(_ sig: Int32) {
 @MainActor
 func initTerminationHandler() {
     unsafe _terminationHandler = AppServerTerminationHandler()
+    NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+        MainActor.assumeIsolated { terminationHandler?.beforeTermination() }
+    }
+    interceptTermination(SIGTERM)
+    interceptTermination(SIGINT)
 }
 
 private struct AppServerTerminationHandler: TerminationHandler {
@@ -58,12 +58,6 @@ private struct AppServerTerminationHandler: TerminationHandler {
     }
 }
 
-@MainActor
-func terminateApp() -> Never {
-    NSApplication.shared.terminate(nil)
-    die("Unreachable code")
-}
-
 @MainActor func restartApp() -> Never {
     let bundle = Bundle.main.bundleURL
     if bundle.pathExtension == "app" {
@@ -75,8 +69,8 @@ func terminateApp() -> Never {
 }
 
 @MainActor func quitApp() -> Never {
-    terminationHandler?.beforeTermination()
-    terminateApp()
+    NSApplication.shared.terminate(nil)
+    die("Unreachable code")
 }
 
 extension String {
