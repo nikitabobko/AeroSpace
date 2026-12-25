@@ -93,6 +93,8 @@ struct FrozenWorkspace: Sendable {
             .singleOrNil()?
             .setVisibleWorkspace(Workspace.getOrCreate(byName: monitor.visibleWorkspace))
     }
+    // The focus may have changed after the world was frozen. Keep the focused window the most recent one
+    globalFocus.windowOrNil?.markAsMostRecentChild()
     return true
 }
 
