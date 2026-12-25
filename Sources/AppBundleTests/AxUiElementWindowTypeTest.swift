@@ -22,7 +22,10 @@ func checkAxDumpsRecursive(_ dir: URL) throws {
         let rawJson = try JSONSerialization.jsonObject(with: Data.init(contentsOf: file), options: [.json5Allowed]) as! [String: Any]
         let json = Json.newOrDieRecursive(rawJson).asDictOrDie
         let app = json["Aero.AXApp"]!.asDictOrDie
-        let appBundleId = (rawJson["Aero.App.appBundleId"] as? String).flatMap { KnownBundleId.init(rawValue: $0) }
+        let appBundleId = KnownBundleId.new(
+            bundleId: rawJson["Aero.App.appBundleId"] as? String,
+            execName: (rawJson["Aero.App.nsApp.execPath"] as? String).flatMap { URL(string: $0)?.lastPathComponent },
+        )
         let windowLevel = json["Aero.windowLevel"].map { MacOsWindowLevel.fromJson($0) ?? dieT() }
         let activationPolicy: NSApplication.ActivationPolicy = .from(string: rawJson["Aero.App.nsApp.activationPolicy"] as! String)
         assertEquals(
