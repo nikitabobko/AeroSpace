@@ -6,7 +6,6 @@ struct MoveCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = true
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
-        let direction = args.direction.val
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
         guard let currentWindow = target.windowOrNil else {
             return .fail(io.err(noWindowIsFocused))
@@ -21,6 +20,21 @@ struct MoveCommand: Command {
         switch currentWindow.windowParentCases {
             case nil: return .fail
             case .tilingContainer(let parent):
+                if args.withinTile || args.toEdge || args.resetTile {
+                    guard currentWindow.lifeStatus.isInhabited, parent.layout == .tiles else {
+                        return .fail(io.err("Tile placement requires a visible window in a tiles container"))
+                    }
+                    if !args.withinTile { currentWindow.tilePlacement = [:] }
+                    guard let direction = args.direction else { return .succ } // --reset-tile
+                    currentWindow.isFullscreen = false
+                    if args.toEdge {
+                        moveToWorkspaceEdge(currentWindow, target.workspace, direction)
+                    } else {
+                        currentWindow.tilePlacement[direction.orientation] = direction
+                    }
+                    return .succ
+                }
+                guard let direction = args.direction else { return .fail(io.err(bugPrompt())) }
                 guard let indexOfCurrent = currentWindow.ownIndex(in: .all) else { return .fail(io.err(bugPrompt())) }
                 if parent.orientation == direction.orientation,
                    let siblingIndex = parent.inhabitedSiblingIndex(of: indexOfCurrent, in: direction)
@@ -44,6 +58,25 @@ struct MoveCommand: Command {
                 return .fail(io.err(bugPrompt())) // Impossible
         }
     }
+}
+
+@MainActor private func moveToWorkspaceEdge(_ window: Window, _ workspace: Workspace, _ direction: CardinalDirection) {
+    let root = workspace.rootTilingContainer
+    guard root.allInhabitedLeafWindowsRecursive.count > 1 else {
+        // There is no sibling to hold the other half of the workspace.
+        window.tilePlacement[direction.orientation] = direction
+        return
+    }
+    guard root.layout == .tiles && root.orientation == direction.orientation else {
+        createImplicitContainerAndMoveWindow(window, workspace, direction)
+        return
+    }
+
+    // Keep existing column/row sizes and sibling subtrees. Ordinary move would enter the adjacent stack.
+    let edge = direction.isPositive ? root.inhabitedChildren.last : root.inhabitedChildren.first
+    if edge == window { return }
+    let weight = window.parent === root ? window.getWeight(root.orientation) : WEIGHT_AUTO
+    window.bind(to: root, adaptiveWeight: weight, index: direction.isPositive ? INDEX_BIND_LAST : 0)
 }
 
 @MainActor private func hitWorkspaceBoundaries(
