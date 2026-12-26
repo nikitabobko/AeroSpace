@@ -45,6 +45,22 @@ struct SessionLayoutTest {
         #expect(identity.bundle == "test.app")
     }
 
+    @Test(arguments: [Orientation.h, .v])
+    func testVersionOneSplitOrientation(_ orientation: Orientation) throws {
+        let value = orientation == .h ? #"{"h":{}}"# : #"{"v":{}}"#
+        let json = """
+            {"children":[],"childIndicesInMruOrder":[],"layout":"tiles","orientation":\(value),"weight":1}
+            """
+        let data = Data(json.utf8)
+
+        let saved = try JSONDecoder().decode(FrozenContainer.self, from: data)
+        #expect(saved.orientation == orientation)
+
+        let encoded = try JSONEncoder().encode(saved)
+        let original = try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary)
+        #expect(try JSONSerialization.jsonObject(with: encoded) as? NSDictionary == original)
+    }
+
     @Test func testRestoresTreeWeightsFocusAndFloatingFrameWithNewOpaqueIDs() throws {
         let first = Workspace.getOrCreate(byName: "1").rootTilingContainer
         TestWindow.new(id: 1, parent: first, adaptiveWeight: 2000)

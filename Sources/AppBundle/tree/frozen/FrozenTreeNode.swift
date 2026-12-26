@@ -7,11 +7,21 @@ enum FrozenTreeNode: Sendable, Codable, Equatable {
 }
 
 struct FrozenContainer: Sendable, Codable, Equatable {
+    // Version 1 of layout.json stores {"h":{}} or {"v":{}}. Orientation now encodes as a string.
+    private enum SavedOrientation: Codable, Sendable { case h, v }
+
+    private enum CodingKeys: String, CodingKey {
+        case children, childIndicesInMruOrder, layout, weight
+        case savedOrientation = "orientation"
+    }
+
     let children: [FrozenTreeNode]
     let childIndicesInMruOrder: [Int]
     let layout: Layout
-    let orientation: Orientation
+    private let savedOrientation: SavedOrientation
     let weight: CGFloat
+
+    var orientation: Orientation { savedOrientation == .h ? .h : .v }
 
     @MainActor init(_ container: TilingContainer) {
         children = container.children.map {
@@ -31,7 +41,7 @@ struct FrozenContainer: Sendable, Codable, Equatable {
         }
         childIndicesInMruOrder = container._mruChildren.compactMap { container.children.firstIndex(of: $0) }
         layout = container.layout
-        orientation = container.orientation
+        savedOrientation = container.orientation == .h ? .h : .v
         weight = getWeightOrNil(container) ?? 1
     }
 }
