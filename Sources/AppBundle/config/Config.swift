@@ -43,6 +43,8 @@ struct Config: Withable {
     var defaultRootContainerOrientation: DefaultContainerOrientation = .auto
     var experimentalNativeTabs: Bool = false
     var startAtLogin: Bool = false
+    var restoreLayoutOnStartup: Bool = false
+    var layoutAutosaveInterval: Int = 10
     var autoReloadConfig: Bool = false
     var automaticallyUnhideMacosHiddenApps: Bool = false
     var accordionPadding: Int = 30
