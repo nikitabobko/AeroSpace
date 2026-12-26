@@ -148,7 +148,7 @@ func refreshObs(_: AXObserver, _: AXUIElement, notif: CFString, _: UnsafeMutable
     }
 }
 
-enum OptimalHideCorner {
+enum OptimalHideCorner: Sendable {
     case bottomLeftCorner, bottomRightCorner
 }
 
@@ -200,8 +200,11 @@ private func layoutWorkspaces() async throws {
         guard let monitorInfo = workspace.nodeMonitorInfo else { continue }
 
         let corner = monitorToOptimalHideCorner[monitorInfo.rect.topLeftCorner] ?? .bottomRightCorner
-        for window in workspace.allLeafWindowsRecursive {
-            try await (window as! MacWindow).hideInCorner(corner) // todo as!
+        // Each window is backed by an independent application AX run loop. Avoid making a slow
+        // application block parking windows belonging to other applications.
+        let windows = workspace.allLeafWindowsRecursive.map { $0 as! MacWindow } // todo as!
+        _ = try await windows.mapConcurrentlyOnMain(.cancellable) { window in
+            try await window.hideInCorner(corner)
         }
     }
 }
