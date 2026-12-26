@@ -16,7 +16,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testSwitchContainerToTabs() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
         }
@@ -28,7 +28,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testTabsLayoutGeometryKeepsOnlyMostRecentChildVisible() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -50,7 +50,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testTabsSkipNativeTabTombstones() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .tabs
         let page = TilingContainer.newHTiles(parent: root, adaptiveWeight: 1)
@@ -72,7 +72,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testLayoutRestoresWindowsMovedOutsideTheLayout() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
@@ -100,7 +100,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testLayoutWorkspaceReturnsTabHeaderSnapshot() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, title: "Safari")
             assertEquals(TestWindow.new(id: 2, parent: $0, title: "Mail").focusWindow(), true)
@@ -128,7 +128,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testTabHeaderTitleFallbacks() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let appWithoutName = TestNamelessApp()
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, title: "", app: TestApp.shared)
@@ -156,7 +156,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testCloseInvalidatesCachedTabTitle() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let window = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, title: "Safari")
         }.children[0] as! TestWindow
@@ -169,7 +169,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testTabTitleCacheRefreshesAfterExpiration() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let window = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, title: "Safari")
         }.children[0] as! TestWindow
@@ -183,7 +183,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testFocusMovesBetweenTabs() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
             TestWindow.new(id: 3, parent: $0)
@@ -201,7 +201,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testMoveReordersTabs() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
             TestWindow.new(id: 3, parent: $0)
@@ -214,7 +214,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testClosingInactiveTabRemovesItFromSnapshot() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0, title: "Safari").focusWindow(), true)
             TestWindow.new(id: 2, parent: $0, title: "Mail")
@@ -231,7 +231,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testClosingActiveTabPromotesAnotherTab() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, title: "Safari")
             assertEquals(TestWindow.new(id: 2, parent: $0, title: "Mail").focusWindow(), true)
@@ -250,7 +250,7 @@ struct TabsLayoutCommandTest {
     }
 
     @Test func testClosingLastTabRemovesHeaderSnapshot() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0, title: "Safari")
         }

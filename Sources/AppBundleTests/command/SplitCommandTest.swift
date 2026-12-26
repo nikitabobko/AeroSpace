@@ -82,7 +82,7 @@ struct SplitCommandTest {
     }
 
     @Test func testSplitVerticalFailsInScrollingLayout() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
         root.layout = .scrolling

@@ -15,7 +15,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testSwitchRootToScrolling() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             assertEquals(TestWindow.new(id: 2, parent: $0).focusWindow(), true)
         }
@@ -28,7 +28,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testRejectNestedScrolling() async {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
@@ -43,7 +43,7 @@ struct ScrollCommandTest {
     @Test func testJoiningLastTwoPagesPreservesScrollingRootDuringNormalization() async {
         config.enableNormalizationFlattenContainers = true
         config.enableNormalizationOppositeOrientationForNestedContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let first = TestWindow.new(id: 1, parent: root)
@@ -64,7 +64,7 @@ struct ScrollCommandTest {
 
     @Test func testClosingLastOtherPagePreservesTabbedScrollingPage() {
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let tabs = TilingContainer(parent: root, adaptiveWeight: 1, .v, .tabs, index: INDEX_BIND_LAST)
@@ -80,7 +80,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testScrollingLayoutGeometry() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
@@ -123,7 +123,7 @@ struct ScrollCommandTest {
         config.scrollingPeekWidth = 40
         config.gaps.inner.horizontal = .constant(16)
         config.gaps.outer.right = .constant(12)
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
@@ -178,7 +178,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testScrollingLayoutPeekFallsBackToTwoPages() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let first = TestWindow.new(id: 1, parent: root)
@@ -216,7 +216,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testScrollingPeekFallsBackWhenGapsLeaveNoRoom() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         TestWindow.new(id: 1, parent: root)
@@ -242,7 +242,7 @@ struct ScrollCommandTest {
 
     @Test func testFocusingPeekPageFullyRevealsIt() async throws {
         config.scrollingPeekWidth = 40
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let first = TestWindow.new(id: 1, parent: root)
@@ -264,7 +264,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testScrollCommandsMoveViewportAndFocus() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
             TestWindow.new(id: 3, parent: $0)
@@ -293,7 +293,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testMoveCommandKeepsFocusedWindowVisible() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
             TestWindow.new(id: 2, parent: $0)
             TestWindow.new(id: 3, parent: $0)
@@ -311,7 +311,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testFocusedWindowAutoRevealsNewestPage() {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer
         root.layout = .scrolling
 
         assertEquals(TestWindow.new(id: 1, parent: root).focusWindow(), true)
@@ -328,7 +328,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testClosingClampsScrollingIndex() {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer
         root.layout = .scrolling
         let w1 = TestWindow.new(id: 1, parent: root)
         let w2 = TestWindow.new(id: 2, parent: root)
@@ -342,7 +342,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testScrollingSkipsNativeTabTombstones() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         config.scrollingPeekWidth = 40
@@ -366,7 +366,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testResizeAndBalanceSizesFailInScrollingLayout() async {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
             TestWindow.new(id: 2, parent: $0)
         }
@@ -382,7 +382,7 @@ struct ScrollCommandTest {
     }
 
     @Test func testWindowLayoutFormattingReportsScrolling() {
-        let root = Workspace.get(byName: name).rootTilingContainer.apply {
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             let nested = TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1)
             TestWindow.new(id: 1, parent: nested)
             TestWindow.new(id: 2, parent: $0)

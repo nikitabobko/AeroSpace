@@ -10,7 +10,7 @@ struct WindowVisibilityTest {
 
     @Test func testPeekPageRestoresWhenMadeFloating() async throws {
         config.scrollingPeekWidth = 40
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let first = TestWindow.new(id: 1, parent: root)
@@ -33,9 +33,9 @@ struct WindowVisibilityTest {
     }
 
     @Test func testNewDialogFollowsAppWindowOnAnotherWorkspace() async {
-        let ownerWorkspace = Workspace.get(byName: "owner")
+        let ownerWorkspace = Workspace.getOrCreate(byName: "owner")
         let owner = TestWindow.new(id: 1, parent: ownerWorkspace.rootTilingContainer)
-        let activeWorkspace = Workspace.get(byName: "current")
+        let activeWorkspace = Workspace.getOrCreate(byName: "current")
         assertEquals(TestWindow.new(id: 2, parent: activeWorkspace.rootTilingContainer).focusWindow(), true)
 
         let binding = unbindAndGetBindingDataForNewWindow(.dialog, activeWorkspace, window: nil, appLastFocusedWindow: owner)
@@ -51,16 +51,16 @@ struct WindowVisibilityTest {
     }
 
     @Test func testDialogWithoutKnownOwnerUsesCurrentWorkspace() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let binding = unbindAndGetBindingDataForNewWindow(.dialog, workspace, window: nil, appLastFocusedWindow: nil)
         assertEquals(binding.parent, workspace.floatingWindowsContainer)
     }
 
     @Test func testDialogRelayoutKeepsExplicitTargetWorkspace() {
-        let ownerWorkspace = Workspace.get(byName: "owner")
+        let ownerWorkspace = Workspace.getOrCreate(byName: "owner")
         let owner = TestWindow.new(id: 1, parent: ownerWorkspace.rootTilingContainer)
         let dialog = TestWindow.new(id: 2, parent: ownerWorkspace.floatingWindowsContainer)
-        let targetWorkspace = Workspace.get(byName: "destination")
+        let targetWorkspace = Workspace.getOrCreate(byName: "destination")
 
         let binding = unbindAndGetBindingDataForNewWindow(.dialog, targetWorkspace, window: dialog, appLastFocusedWindow: owner)
 
@@ -68,9 +68,9 @@ struct WindowVisibilityTest {
     }
 
     @Test func testNewRegularWindowStillUsesCurrentWorkspace() {
-        let ownerWorkspace = Workspace.get(byName: "owner")
+        let ownerWorkspace = Workspace.getOrCreate(byName: "owner")
         let owner = TestWindow.new(id: 1, parent: ownerWorkspace.rootTilingContainer)
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
 
         let binding = unbindAndGetBindingDataForNewWindow(.window, workspace, window: nil, appLastFocusedWindow: owner)
 
@@ -78,7 +78,7 @@ struct WindowVisibilityTest {
     }
 
     @Test func testOffscreenFloatingDialogsOnActiveWorkspaceAreRecoveredWithoutTakingFocus() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let focusedWindow = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
         assertEquals(focusedWindow.focusWindow(), true)
         let monitorRect = workspace.workspaceMonitorInfo.visibleRect
@@ -110,7 +110,7 @@ struct WindowVisibilityTest {
     }
 
     @Test func testFloatingWindowWithVisibleCenterKeepsItsPosition() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         assertEquals(workspace.focusWorkspace(), true)
         let original = Rect(topLeftX: -20, topLeftY: 100, width: 600, height: 400)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: original)
@@ -126,7 +126,7 @@ struct WindowVisibilityTest {
         let wasEnabled = TrayMenuModel.shared.isEnabled
         defer { TrayMenuModel.shared.isEnabled = wasEnabled }
         TrayMenuModel.shared.isEnabled = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let hiddenPage = TestWindow.new(id: 1, parent: root)
@@ -163,7 +163,7 @@ struct WindowVisibilityTest {
     }
 
     @Test func testScrollingWindowsStayHiddenAcrossWorkspaceSwitches() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let tabs = TilingContainer(parent: root, adaptiveWeight: 1, .v, .tabs, index: INDEX_BIND_LAST)
@@ -205,7 +205,7 @@ struct WindowVisibilityTest {
 
     @Test func testPeekPageIsLaidOutInsteadOfHiddenAndStillRestores() async throws {
         config.scrollingPeekWidth = 40
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         root.layout = .scrolling
         let tabs = TilingContainer(parent: root, adaptiveWeight: 1, .v, .tabs, index: INDEX_BIND_LAST)
@@ -292,7 +292,7 @@ struct WindowVisibilityTest {
     }
 
     @Test func testHiddenTabRestoresWhenMadeFloating() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let root = workspace.rootTilingContainer
         let original = Rect(topLeftX: 100, topLeftY: 100, width: 600, height: 400)
         let window = TestWindow.new(id: 1, parent: root, rect: original)
@@ -312,7 +312,7 @@ struct WindowVisibilityTest {
     }
 
     @Test func testHidingUsesActualWindowSizeAndPreservesFloatingPosition() async throws {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let original = Rect(topLeftX: 100, topLeftY: 100, width: 700, height: 500)
         let window = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer, rect: original)
         let monitorRect = workspace.workspaceMonitorInfo.visibleRect
