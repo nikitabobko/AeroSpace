@@ -119,7 +119,7 @@ struct BorderColor: Equatable, Hashable, Sendable {
     }
 
     static let defaultActive = BorderColor(red: 0xE1 / 255.0, green: 0xE3 / 255.0, blue: 0xE4 / 255.0, alpha: 1.0) // #E1E3E4
-    static let defaultInactive = BorderColor(red: 0x49 / 255.0, green: 0x4D / 255.0, blue: 0x64 / 255.0, alpha: 1.0) // #494D64
+    static let defaultInactive = BorderColor(red: 0, green: 0, blue: 0, alpha: 0)
 }
 
 struct BorderConfig: Withable, Equatable, Sendable {

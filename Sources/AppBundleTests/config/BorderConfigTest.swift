@@ -16,7 +16,7 @@ struct BorderConfigTest {
         assertEquals(result.config.border.enabled, false)
         assertEquals(result.config.border.width, .constant(4))
         assertEquals(result.config.border.activeColor, .defaultActive)
-        assertEquals(result.config.border.inactiveColor, .defaultInactive)
+        assertTrue(result.config.border.inactiveColor.isTransparent)
         assertEquals(result.config.border.cornerRadius, 9)
 
         let emptyResult = parseConfig("config-version = \(ConfigVersion.max)")
@@ -96,8 +96,9 @@ struct BorderConfigTest {
         assertEquals(BorderColor.parse("#11223300")?.isTransparent, true)
 
         // 0xRRGGBB (opaque, case-insensitive 0x/0X)
-        assertEquals(BorderColor.parse("0x494D64"), .defaultInactive)
-        assertEquals(BorderColor.parse("0X494d64"), .defaultInactive)
+        let opaque = BorderColor(red: 0x49 / 255.0, green: 0x4D / 255.0, blue: 0x64 / 255.0)
+        assertEquals(BorderColor.parse("0x494D64"), opaque)
+        assertEquals(BorderColor.parse("0X494d64"), opaque)
 
         // 0xAARRGGBB (JankyBorders/macOS ARGB order)
         assertEquals(BorderColor.parse("0x44112233"), cssRgba)

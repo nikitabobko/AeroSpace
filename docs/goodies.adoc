@@ -44,7 +44,7 @@ AeroSpace includes built-in xref:./guide.adoc#border[native window borders] conf
     enabled = true
     width = 5
     active-color = '#E1E3E4'
-    inactive-color = '#494D64'
+    inactive-color = 'transparent'
 ----
 
 Alternatively, if you prefer an external border daemon, you can use link:https://github.com/FelixKratz/JankyBorders[JankyBorders] via `after-startup-command`:
