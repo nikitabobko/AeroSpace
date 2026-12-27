@@ -44,6 +44,7 @@ extension TreeNode {
                 for (window, windowRect) in zip(windows, rects) {
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
+                    window.lastRequestedAxFrame = nil // Floating windows are free to move
                     window.layoutFloatingWindow(context, windowRect)
                 }
             case .window(let window):
@@ -55,7 +56,7 @@ extension TreeNode {
                     } else {
                         lastAppliedLayoutPhysicalRect = physicalRect
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        window.setAxFrameIfChanged(physicalRect)
                     }
                 }
             case .tilingContainer(let container):
@@ -117,7 +118,18 @@ extension Window {
         let monitorRect = noOuterGapsInFullscreen
             ? context.workspace.workspaceMonitorInfo.visibleRect
             : context.workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps
-        setAxFrame(monitorRect.topLeftCorner, CGSize(width: monitorRect.width, height: monitorRect.height))
+        setAxFrameIfChanged(monitorRect)
+    }
+
+    /// Some apps don't accept the requested frame and report a different one back (e.g. because of the min window size).
+    /// The report triggers a new refresh. If the refresh repeated the same request, AeroSpace and the app would fight
+    /// for the window frame forever, which is visible as flickering
+    @MainActor
+    fileprivate func setAxFrameIfChanged(_ rect: Rect) {
+        let requested = RequestedAxFrame.rect(rect)
+        if requested.isSame(as: lastRequestedAxFrame) { return }
+        lastRequestedAxFrame = requested
+        setAxFrame(rect.topLeftCorner, rect.size)
     }
 
     @MainActor
@@ -139,6 +151,11 @@ extension Window {
                 }
             }
         }
+        let visibleRect = nodeMonitorInfo.visibleRect
+        let blc = RequestedAxFrame.corner(.bottomLeftCorner, visibleRect.bottomLeftCorner)
+        let brc = RequestedAxFrame.corner(.bottomRightCorner, visibleRect.bottomRightCorner)
+        if (corner == .bottomLeftCorner ? blc : brc).isSame(as: lastRequestedAxFrame) { return }
+
         // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
         // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
         let isZoom = app.rawAppBundleId == KnownBundleId.zoom.rawValue
@@ -147,10 +164,12 @@ extension Window {
             case .bottomLeftCorner:
                 guard let s = try await getAxSize(.cancellable) else { fallthrough }
                 let onePixelOffset = isZoom ? .zero : Point(x: 1, y: -1)
-                p = nodeMonitorInfo.visibleRect.bottomLeftCorner + onePixelOffset + Point(x: -s.width, y: 0)
+                p = visibleRect.bottomLeftCorner + onePixelOffset + Point(x: -s.width, y: 0)
+                lastRequestedAxFrame = blc
             case .bottomRightCorner:
                 let onePixelOffset = isZoom ? .zero : Point(x: 1, y: 1)
-                p = nodeMonitorInfo.visibleRect.bottomRightCorner - onePixelOffset
+                p = visibleRect.bottomRightCorner - onePixelOffset
+                lastRequestedAxFrame = brc
         }
         setAxFrame(p, nil)
     }
@@ -175,6 +194,7 @@ extension Window {
                 newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
                 newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
 
+                lastRequestedAxFrame = nil
                 setAxFrame(Point(x: newX, y: newY), nil)
             case .macosNativeFullscreenWindow, .macosNativeHiddenAppWindow, .macosNativeMinimizedWindow,
                  .macosPopupWindow, .tiling, .rootTilingContainer, .shimContainerRelation: break

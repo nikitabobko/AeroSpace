@@ -10,10 +10,9 @@ func movedObs(_: AXObserver, ax: AXUIElement, notif: CFString, _: UnsafeMutableR
     let pid = axTaskLocalAppThreadToken.orDie().pid
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
-        guard let nativeWindowId,
-              let window = Window.get(byNativeId: nativeWindowId, pid: pid),
-              try await isManipulatedWithMouse(window)
-        else {
+        let window = nativeWindowId.flatMap { Window.get(byNativeId: $0, pid: pid) }
+        if let window { resetLastRequestedAxFrameIfDragged(window) }
+        guard let window, try await isManipulatedWithMouse(window) else {
             scheduleCancellableCompleteRefreshSession(.ax(notif))
             return
         }
