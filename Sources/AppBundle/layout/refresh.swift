@@ -32,6 +32,8 @@ func runHeavyCompleteRefreshSession(
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \((axTaskLocalAppThreadToken?.idForDebug).prettyDescription)")
     defer { signposter.endInterval(#function, state) }
     if !TrayMenuModel.shared.isEnabled { return }
+    SessionPersistence.shared.beginRefresh()
+    defer { SessionPersistence.shared.endRefresh() }
     let res = await Res {
         try await $refreshSessionEvent.withValue(event) {
             let nativeFocused = try await getNativeFocusedWindow(.cancellable)
@@ -47,6 +49,11 @@ func runHeavyCompleteRefreshSession(
             updateTrayText()
             SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason()
+            if SessionPersistence.shared.canRetry, SessionPersistence.shared.restoreAtStartup(MacWindow.allWindows) {
+                normalizeContainers()
+                updateTrayText()
+                globalFocus.windowOrNil?.nativeFocus()
+            }
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }
     }
@@ -65,6 +72,8 @@ func runLightSession<T>(
 ) async throws -> T {
     let state = signposter.beginInterval(#function, "event: \(event) axTaskLocalAppThreadToken: \((axTaskLocalAppThreadToken?.idForDebug).prettyDescription)")
     defer { signposter.endInterval(#function, state) }
+    SessionPersistence.shared.beginRefresh()
+    defer { SessionPersistence.shared.endRefresh() }
     activeRefreshTask?.cancel() // Give priority to runSession
     return try await $refreshSessionEvent.withValue(event) {
         let nativeFocused = try await getNativeFocusedWindow(.cancellable)
@@ -118,6 +127,7 @@ func refreshModel_nonCancellable() async {
 
 @MainActor
 private func refresh() async throws {
+    SessionPersistence.shared.didScanWindows(complete: false)
     // Garbage collect terminated apps and windows before working with all windows
     let mapping: [MacApp: ResOrTimeout<[OpaqueWindowId: WindowLifeStatus]>] = try await MacApp
         .refreshAllAndGetAliveWindowIds(frontmostAppBundleId: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
@@ -130,12 +140,18 @@ private func refresh() async throws {
             window.garbageCollect(skipClosedWindowsCache: false)
         }
     }
+    var complete = timedOutApps.isEmpty
     for (app, windows) in mapping {
         for (windowId, lifeStatus) in windows.valueOrNilIfTimeout ?? [:] {
-            try await MacWindow.getOrRegister(windowId: windowId, macApp: app)?.lifeStatus = lifeStatus
+            if let window = try await MacWindow.getOrRegister(windowId: windowId, macApp: app) {
+                window.lifeStatus = lifeStatus
+            } else {
+                complete = false
+            }
         }
     }
 
+    SessionPersistence.shared.didScanWindows(complete: complete)
     // Garbage collect workspaces after apps, because workspaces contain apps.
     Workspace.garbageCollectUnusedWorkspaces()
 }
@@ -154,6 +170,7 @@ enum OptimalHideCorner {
 
 @MainActor
 private func layoutWorkspaces() async throws {
+    if isStartup && SessionPersistence.shared.isRestoring { return }
     if !TrayMenuModel.shared.isEnabled {
         for workspace in Workspace.all {
             workspace.allLeafWindowsRecursive.forEach { ($0 as! MacWindow).unhideFromCorner() } // todo as!

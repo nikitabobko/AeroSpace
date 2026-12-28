@@ -42,9 +42,14 @@ final class MacWindow: Window {
         allWindowsMap[windowId] = window
 
         try await debugWindowsIfRecording(window, .cancellable)
-        if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
+        if try await restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) { return window }
+
+        if SessionPersistence.shared.handleDetectedWindow(window) {
+            broadcastWindowDetected(window)
+        } else {
             await runOnWindowDetected(ifConventional: window)
         }
+
         return window
     }
 
@@ -146,12 +151,14 @@ final class MacWindow: Window {
                 // Check for isHiddenInCorner for the second time because of the suspension point above
                 if isHiddenInCorner { return }
                 let topLeftCorner = windowRect.topLeftCorner
-                let monitorRect = windowRect.center.monitorApproximation.rect // Similar to layoutFloatingWindow. Non idempotent
+                let monitor = windowRect.center.monitorApproximation // Similar to layoutFloatingWindow. Non idempotent
+                let monitorRect = monitor.rect
                 let absolutePoint = topLeftCorner - monitorRect.topLeftCorner
                 prevUnhiddenProportionalPositionInsideWorkspaceRect =
                     Point(x: absolutePoint.x / monitorRect.width, y: absolutePoint.y / monitorRect.height)
-                if isFloating {
+                if isFloating && !needsSessionFrameRestore {
                     lastFloatingSize = windowRect.size
+                    if config.restoreLayoutOnStartup { rememberSessionFrame(windowRect, in: monitor.visibleRect) }
                 }
             }
         }
@@ -182,6 +189,7 @@ final class MacWindow: Window {
             // Just a small optimization to avoid unnecessary AX calls for non floating windows
             // Tiling windows should be unhidden with layoutRecursive anyway
             case .floatingWindow:
+                if needsSessionFrameRestore { break } // layoutFloatingWindow applies both position and size
                 let workspaceRect = nodeWorkspace.workspaceMonitorInfo.rect
                 var newX = workspaceRect.topLeftX + workspaceRect.width * prevUnhiddenProportionalPositionInsideWorkspaceRect.x
                 var newY = workspaceRect.topLeftY + workspaceRect.height * prevUnhiddenProportionalPositionInsideWorkspaceRect.y
@@ -281,13 +289,18 @@ func runOnWindowDetected(ifConventional window: Window) async {
 }
 
 @MainActor
-func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int32ExitCode {
+private func broadcastWindowDetected(_ window: Window) {
     broadcastEvent(.windowDetected(
         windowId: window.windowId,
         workspace: window.nodeWorkspace?.name,
         appBundleId: window.app.rawAppBundleId,
         appName: window.app.name,
     ))
+}
+
+@MainActor
+func onWindowDetected(_ env: CmdEnv, _ io: CmdIo, _ window: Window) async -> Int32ExitCode {
+    broadcastWindowDetected(window)
     var lastExitCode = Int32ExitCode.succ
     for callback in config.onWindowDetected where await callback.matches(window) {
         lastExitCode = await callback.run.run(env.withWindowId(window.windowId), io)
