@@ -44,9 +44,22 @@ extension TreeNode {
                         lastAppliedLayoutPhysicalRect = nil
                         window.layoutFullscreen(context)
                     } else {
-                        lastAppliedLayoutPhysicalRect = physicalRect
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        if !window.tilePlacement.isEmpty, (window.parent as? TilingContainer)?.layout == .tiles {
+                            var occupied = physicalRect
+                            var hitArea = virtual
+                            for half in window.tilePlacement.values {
+                                let gap = context.resolvedGaps.inner.get(half.orientation).toDouble()
+                                occupied = occupied.half(half, gap: gap)
+                                hitArea = hitArea.half(half, gap: 0)
+                            }
+                            lastAppliedLayoutPhysicalRect = occupied
+                            lastAppliedLayoutVirtualRect = hitArea
+                            window.setAxFrame(occupied.topLeftCorner, occupied.size)
+                        } else {
+                            lastAppliedLayoutPhysicalRect = physicalRect
+                            window.setAxFrame(point, CGSize(width: width, height: height))
+                        }
                     }
                 }
             case .tilingContainer(let container):
@@ -62,6 +75,25 @@ extension TreeNode {
                  .macosPopupWindowsContainer, .macosHiddenAppsWindowsContainer:
                 return // Nothing to do for weirdos
         }
+    }
+}
+
+extension Rect {
+    /// Match a two-child equal split, including half the inner gap on each side of the divider.
+    fileprivate func half(_ direction: CardinalDirection, gap: CGFloat) -> Rect {
+        var result = self
+        let length = getDimension(direction.orientation)
+        let occupied = max(0, (length - gap) / 2)
+        let offset = direction.isPositive ? length - occupied : 0
+        switch direction.orientation {
+            case .h:
+                result.topLeftX += offset
+                result.width = occupied
+            case .v:
+                result.topLeftY += offset
+                result.height = occupied
+        }
+        return result
     }
 }
 

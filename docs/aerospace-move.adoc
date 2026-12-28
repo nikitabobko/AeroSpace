@@ -12,6 +12,10 @@ include::util/man-attributes.adoc[]
 aerospace move [-h|--help] [--window-id <window-id>] [--boundaries <boundary>]
                [--boundaries-action <boundary-action>] [--fail-if-fullscreen]
                [--fail-if-macos-native-fullscreen] (left|down|up|right)
+aerospace move [--window-id <window-id>] (--within-tile|--to-edge)
+               [--fail-if-fullscreen] [--fail-if-macos-native-fullscreen]
+               (left|down|up|right)
+aerospace move [--window-id <window-id>] --reset-tile
 
 // end::synopsis[]
 
@@ -20,6 +24,10 @@ aerospace move [-h|--help] [--window-id <window-id>] [--boundaries <boundary>]
 
 // tag::body[]
 Move the focused window in the given direction. See the "Examples" section for more details.
+
+The placement options require a window in a `tiles` container and stay on the current workspace.
+Use one placement option at a time, without `--boundaries` or `--boundaries-action`.
+`--within-tile` and `--to-edge` exit AeroSpace fullscreen unless `--fail-if-fullscreen` is set.
 
 Deprecated name: `move-through`
 
@@ -30,6 +38,25 @@ include::./util/conditional-options-header.adoc[]
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--within-tile::
+Use the requested half of the window's current tile. Leave the opposite half empty.
+The split respects inner gaps and preserves the size and position of every other tile.
+Each axis can have one split. Repeating a direction keeps the same size.
+Changing direction on the same axis moves to the other half. Combining axes selects a corner.
+The reserved space has no window to focus, list or swap.
+The split follows the window through relayouts and resizes while it is tiled.
+Use `move --reset-tile` to release both splits. Floating or closing the window also releases them.
+
+--to-edge::
+Move to the outside edge of the workspace and use the full height (left or right) or width (up or down).
+This clears the window's `--within-tile` split even if it is already at the requested edge.
+If the root splits along the requested axis, keep the other columns or rows in order.
+Otherwise, group the remaining windows on the opposite side.
+With one tiled window, reserve the other half of the workspace so the window stays on the requested side.
+
+--reset-tile::
+Clear both splits and fill the window's allocated tile in place. This option takes no direction.
 
 --boundaries <boundary>::
 Defines move boundaries. +
@@ -49,6 +76,51 @@ Exit with non-zero code if the target window is in macOS native fullscreen.
 
 // =========================================================== Examples
 include::util/conditional-examples-header.adoc[]
+
+. *Leave the bottom half of the workspace empty*
++
+With one tiled window, run `aerospace move --within-tile up`.
+The window occupies the top half and stays there across layout refreshes.
+Run `aerospace move --reset-tile` to fill the workspace again.
+
+. *Place a single window in a corner*
++
+Run these commands with the window focused. They also work in a binding or script.
++
+----
+aerospace move --to-edge left
+aerospace move --within-tile down
+----
++
+The window stays in the bottom left through layout refreshes.
+To return to the full left side, run `aerospace move --to-edge left`.
+To fill the workspace again, run `aerospace move --reset-tile`.
+
+. *Leave one corner empty*
++
+Start with a terminal in the left column and a browser above an editor in the right column.
+Focus the terminal. Add these bindings to `[mode.main.binding]` in your config.
++
+[source,toml]
+----
+alt-down = 'move --within-tile down'
+alt-up = 'move --within-tile up'
+alt-left = 'move --to-edge left'
+alt-right = 'move --to-edge right'
+----
++
+Option-Down puts the terminal in the bottom left. Option-Up puts it in the top left.
+The browser and editor stay in place. Option-Left restores the full left column.
+Option-Right moves the terminal to a full right column and keeps the browser above the editor on the left.
++
+----
+    Start             Option-Down        Option-Up          Option-Right
+┌────────┬────────┐ ┌────────┬────────┐ ┌────────┬────────┐ ┌────────┬────────┐
+│        │Browser │ │        │Browser │ │Terminal│Browser │ │Browser │        │
+│Terminal├────────┤ ├────────┼────────┤ ├────────┼────────┤ ├────────┤Terminal│
+│        │Editor  │ │Terminal│Editor  │ │        │Editor  │ │Editor  │        │
+└────────┴────────┘ └────────┴────────┘ └────────┴────────┘ └────────┴────────┘
+----
 
 . Given this layout
 +

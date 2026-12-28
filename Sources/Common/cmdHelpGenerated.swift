@@ -133,6 +133,10 @@ let move_help_generated = """
     USAGE: move [-h|--help] [--window-id <window-id>] [--boundaries <boundary>]
                 [--boundaries-action <boundary-action>] [--fail-if-fullscreen]
                 [--fail-if-macos-native-fullscreen] (left|down|up|right)
+       OR: move [--window-id <window-id>] (--within-tile|--to-edge)
+                [--fail-if-fullscreen] [--fail-if-macos-native-fullscreen]
+                (left|down|up|right)
+       OR: move [--window-id <window-id>] --reset-tile
     """
 let quit_server_help_generated = """
     USAGE: quit-server [-h|--help]

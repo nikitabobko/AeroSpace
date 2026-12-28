@@ -34,6 +34,11 @@ final class TestWindow: Window, CustomStringConvertible {
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { description }
 
+    override func setAxFrame(_ topLeft: Point?, _ size: CGSize?) {
+        guard let point = topLeft ?? _rect?.topLeftCorner, let size = size ?? _rect?.size else { return }
+        _rect = Rect(topLeftX: point.x, topLeftY: point.y, width: size.width, height: size.height)
+    }
+
     @MainActor override func getAxRect(_ cm: CancellationMode) async throws -> Rect? { // todo change to not Optional
         _rect
     }

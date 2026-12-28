@@ -6,15 +6,25 @@ public struct MoveCmdArgs: CmdArgs {
         help: move_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--within-tile": trueBoolFlag(\.withinTile),
+            "--to-edge": trueBoolFlag(\.toEdge),
+            "--reset-tile": trueBoolFlag(\.resetTile),
             "--boundaries": ArgParser(\.rawBoundaries, upcastArgParserFun(parseBoundaries)),
             "--boundaries-action": ArgParser(\.rawBoundariesAction, upcastArgParserFun(parseBoundariesAction)),
             "--fail-if-fullscreen": trueBoolFlag(\.failIfFullscreen),
             "--fail-if-macos-native-fullscreen": trueBoolFlag(\.failIfMacosNativeFullscreen),
         ],
-        posArgs: [newMandatoryPosArgParser(\.direction, parseCardinalDirectionArg, placeholder: CardinalDirection.unionLiteral)],
+        posArgs: [ArgParser(\.direction, upcastArgParserFun(parseCardinalDirectionArg))],
+        conflictingFlags: [
+            ["--within-tile", "--to-edge", "--reset-tile", "--boundaries"],
+            ["--within-tile", "--to-edge", "--reset-tile", "--boundaries-action"],
+        ],
     )
 
-    public var direction: Lateinit<CardinalDirection> = .uninitialized
+    public var direction: CardinalDirection?
+    public var withinTile: Bool = false
+    public var toEdge: Bool = false
+    public var resetTile: Bool = false
     public var rawBoundaries: Boundaries? = nil
     public var rawBoundariesAction: WhenBoundariesCrossed? = nil
     public var failIfFullscreen: Bool = false
@@ -39,6 +49,8 @@ extension MoveCmdArgs {
 
 func parseMoveCmdArgs(_ args: StrArrSlice) -> ParsedCmd<MoveCmdArgs> {
     parseSpecificCmdArgs(MoveCmdArgs(rawArgs: args), args)
+        .filter("Argument '\(CardinalDirection.unionLiteral)' is mandatory") { $0.resetTile || $0.direction != nil }
+        .filter("--reset-tile takes no direction") { !$0.resetTile || $0.direction == nil }
 }
 
 private func parseBoundaries(i: SubArgParserInput) -> ParsedCliArgs<MoveCmdArgs.Boundaries> {
