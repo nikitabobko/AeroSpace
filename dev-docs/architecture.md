@@ -40,12 +40,28 @@ Each time you run a CLI command:
 
 ## Commands subsystem
 
-todo
-
-../Sources/AppBundle/command/
 ../Sources/Common/cmdArgs/
+../Sources/AppBundle/command/
+../Sources/AppBundle/shell/
+
+A command is defined in two places:
+
+- `Common/cmdArgs/impl/<Name>CmdArgs.swift` parses the command line args. It is shared between the CLI
+  client and the server. Each command declares a `CmdParser` with its flags and positional args.
+  `CmdKind`, the enum of all commands, is in `cmdArgsManifest.swift`.
+- `AppBundle/command/impl/<Name>Command.swift` runs the command on the server. It is a struct that
+  conforms to the `Command` protocol: `@MainActor func run(_ env: CmdEnv, _ io: CmdIo) async -> T.ExitCodeType`.
+  `CmdEnv` carries the target context (focused window/workspace), `CmdIo` carries stdin/stdout/stderr.
+
+`AppBundle/shell/Shell.swift` is `Shell<T>`, a tree of commands combined with the shell operators
+`|`, `&&`, `||` and `;`. Key bindings and most callbacks (`on-focus-changed`, ...) store
+`Shell<any Command>`, and `parseCommand` produces it. `exec-on-workspace-change` is the exception: it
+is an executable and its args (`[String]`), not a shell.
 
 Command checklist:
+- [ ] `CmdKind` entry in `../Sources/Common/cmdArgs/cmdArgsManifest.swift`
+- [ ] `CmdArgs` parser in `../Sources/Common/cmdArgs/impl/`
+- [ ] `Command` implementation in `../Sources/AppBundle/command/impl/`, registered in `../Sources/AppBundle/command/cmdManifest.swift`
 - [ ] Documentation in `../docs/aerospace-*` and `../docs/commands.adoc`
   - [ ] Check that site looks alright `./.site/commands.html`
   - [ ] Check that man page looks alright `./.man`
@@ -54,18 +70,63 @@ Command checklist:
 
 ## TOML Config parse subsystem
 
-todo
-
 ../Sources/AppBundle/config/
+
+- `parseConfig.swift`: `parseConfig(_ rawToml:)` turns a TOML string into a `Config`. A table maps each
+  TOML key (`"gaps"`, `"on-focus-changed"`, `"exec-on-workspace-change"`...) to a `Config` property
+  and a parser for its value. Errors and warnings are accumulated in `ParseConfigResult` instead of
+  stopping at the first one. Only errors with `preventConfigReload` (e.g. a TOML syntax error) block
+  a config reload.
+- `Config.swift`: the `Config` model and `defaultConfig`, which is `default-config.toml` parsed with
+  `parseConfig`. The global `config` starts as `defaultConfig`.
+- `ConfigFile.swift`: finds the user config file (`~/.aerospace.toml` or
+  `$XDG_CONFIG_HOME/aerospace/aerospace.toml`).
+- `DynamicConfigValue.swift`: a value that is either a constant or a list of per-monitor values with
+  a default, resolved with `getValue(for:)`. Used, for example, by gaps.
+- `Mode.swift`, `HotkeyBinding.swift`: binding modes and the `Shell<any Command>` bound to each key.
+- `ConfigFileWatcher.swift`: when `auto-reload-config` is on, watches the config file and reloads it
+  in a light session, debounced by 200 ms.
+- Callbacks (`on-focus-changed`, `on-focused-monitor-changed`, `exec-on-workspace-change`,
+  `on-window-detected`) are stored in `Config` and run from `focus.swift` and `tree/MacWindow.swift`.
 
 ## Tree Model subsystem
 
-todo
-
 ../Sources/AppBundle/tree/
+
+The model is a single mutable tree of `TreeNode`s. `getChildParentRelation` in `TreeNodeCases.swift`
+defines which node kinds may be children of which:
+
+- `Monitor` (`Monitor.swift`) is the root of a tree. A monitor has a `WorkspacesContainer`, whose
+  children are `Workspace`s. A workspace is in the container of the monitor it is shown on.
+- A `Workspace` has at most one `TilingContainer` (`rootTilingContainer`), plus at most one of each of
+  `FloatingWindowsContainer`, `MacosFullscreenWindowsContainer` and `MacosHiddenAppsWindowsContainer`
+  (`shimContainers.swift`). These hold windows in the matching macOS state.
+- `MacosMinimizedWindowsContainer` and `MacosPopupWindowsContainer` are not part of any monitor's
+  tree. There is one global instance of each (`macosMinimizedWindowsContainer`,
+  `macosPopupWindowsContainer`), and it has no parent.
+- `TilingContainer`: `tiles` or `accordion` layout, `h` or `v` orientation. Its children are
+  `TilingContainer`s and `Window`s.
+- `Window` is a leaf. `MacWindow` is the real implementation (AX API through `MacApp`), tests use
+  `TestWindow`.
+
+`normalizeContainers` (`normalizeContainers.swift`) keeps the tiling tree in shape, depending on the
+`enable-normalization-*` config options.
+
+Tree invariants are enforced with `die()`. Async code can suspend between a check and a mutation, so
+an invariant can be broken by the time the mutation happens. See #1215.
 
 ## Layout subsystem
 
-todo
-
 ../Sources/AppBundle/layout/
+
+- `refresh.swift`: refresh sessions.
+  - `runLightSession` is used for commands and hotkeys. It refreshes the model, runs the body,
+    refreshes the model again and calls `layoutWorkspaces()`. Then it schedules a complete refresh.
+  - `runHeavyCompleteRefreshSession` refreshes everything, including garbage collection of dead
+    windows, `gcMonitors` and normalization. It is scheduled by `scheduleCancellableCompleteRefreshSession`
+    and may be cancelled by a newer session.
+- `layoutRecursive.swift`: computes the rect of each node (weights, gaps, accordion padding) and
+  applies it to windows with `setAxFrame`.
+- `layoutWorkspaces()` in `refresh.swift` lays out the visible workspace of each monitor, and then hides
+  windows of invisible workspaces by moving them to a bottom corner of the screen (`hideInCorner`).
+  The corner is chosen per monitor so that the window stays off other monitors.
