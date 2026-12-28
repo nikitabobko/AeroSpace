@@ -26,8 +26,11 @@ struct EnableCommand: Command {
         TrayMenuModel.shared.isEnabled = newState
         if newState {
             for workspace in Workspace.all {
-                for window in workspace.allLeafWindowsRecursive where window.isFloating {
-                    window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
+                for window in workspace.allLeafWindowsRecursive {
+                    window.lastRequestedAxFrame = nil // The user could have moved the window while AeroSpace was disabled
+                    if window.isFloating {
+                        window.lastFloatingSize = (try? await window.getAxSize(.nonCancellable)) ?? window.lastFloatingSize
+                    }
                 }
             }
             await activateMode_nonCancellable(mainModeId)

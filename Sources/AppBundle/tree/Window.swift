@@ -9,6 +9,13 @@ open class Window: TreeNode, Hashable {
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
     var lifeStatus: WindowLifeStatus = .alive
+    /// Not nil if the window is hidden in the corner. See: ``isHiddenInCorner``
+    var prevUnhiddenProportionalPositionInsideWorkspaceRect: Point? = nil
+    /// The last frame that the layout requested for the window. It allows to skip redundant ``setAxFrame(_:_:)`` calls.
+    /// nil means "unknown". The next layout sets the frame unconditionally.
+    ///
+    /// Must be reset every time the window is moved by anyone but the layout or the app itself
+    var lastRequestedAxFrame: RequestedAxFrame? = nil
 
     @MainActor
     init(id: OpaqueWindowId, _ app: any AbstractApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
@@ -16,6 +23,14 @@ open class Window: TreeNode, Hashable {
         self.app = app
         self.lastFloatingSize = lastFloatingSize
         super.init(parent: parent, adaptiveWeight: adaptiveWeight, index: index)
+    }
+
+    // The new parent may lay out the window differently, or not lay it out at all (e.g. macOS native fullscreen)
+    @MainActor
+    @discardableResult
+    override func bind(to newParent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) -> BindingData? {
+        lastRequestedAxFrame = nil
+        return super.bind(to: newParent, adaptiveWeight: adaptiveWeight, index: index)
     }
 
     @MainActor static func get(byId windowId: OpaqueWindowId) -> Window? { // todo make non optional
@@ -46,7 +61,7 @@ open class Window: TreeNode, Hashable {
         return .normal
     }
 
-    var isHiddenInCorner: Bool { die("Not implemented") }
+    var isHiddenInCorner: Bool { prevUnhiddenProportionalPositionInsideWorkspaceRect != nil }
     @MainActor func nativeFocus() { die("Not implemented") }
     func getAxRect(_ cm: CancellationMode) async throws -> Rect? { die("Not implemented") }
     func getCenter(_ cm: CancellationMode) async throws -> Point? { try await getAxRect(cm)?.center }
@@ -58,6 +73,24 @@ enum MacosWindowNativeState: Sendable {
     case normal
     case nativeMinimized
     case nativeFullscreen
+}
+
+enum RequestedAxFrame {
+    case rect(Rect)
+    /// The window is hidden in the corner of the monitor. The window size doesn't matter
+    case corner(OptimalHideCorner, Point)
+
+    func isSame(as other: RequestedAxFrame?) -> Bool {
+        switch (self, other) {
+            case (.rect(let a), .rect(let b)):
+                // layoutTiles accumulates floating precision error in weights on every layout
+                abs(a.topLeftX - b.topLeftX) < 0.1 && abs(a.topLeftY - b.topLeftY) < 0.1 &&
+                    abs(a.width - b.width) < 0.1 && abs(a.height - b.height) < 0.1
+            case (.corner(let cornerA, let pointA), .corner(let cornerB, let pointB)):
+                cornerA == cornerB && pointA == pointB
+            case (.rect, _), (.corner, _): false
+        }
+    }
 }
 
 enum LayoutReason: Equatable {

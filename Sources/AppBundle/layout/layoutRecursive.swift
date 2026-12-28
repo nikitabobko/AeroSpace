@@ -5,11 +5,20 @@ extension Workspace {
     @MainActor
     func layoutWorkspace() async throws { // todo revisit API
         if isEffectivelyEmpty { return }
+        allLeafWindowsRecursive.forEach { $0.unhideFromCorner() }
         let rect = workspaceMonitorInfo.visibleRectPaddedByOuterGaps
         // If monitors are aligned vertically and the monitor below has smaller width, then macOS may not allow the
         // window on the upper monitor to take full width. rect.height - 1 resolves this problem
         // But I also faced this problem in monitors horizontal configuration. ¯\_(ツ)_/¯
         try await layoutRecursive(rect.topLeftCorner, width: rect.width, height: rect.height - 1, virtual: rect, LayoutContext(self))
+    }
+
+    /// AeroSpace emulates workspaces by parking windows of invisible workspaces in the corner of the monitor
+    @MainActor
+    func layoutHiddenWorkspace(_ corner: OptimalHideCorner) async throws {
+        for window in allLeafWindowsRecursive {
+            try await window.hideInCorner(corner)
+        }
     }
 }
 
@@ -35,6 +44,7 @@ extension TreeNode {
                 for (window, windowRect) in zip(windows, rects) {
                     window.lastAppliedLayoutPhysicalRect = nil
                     window.lastAppliedLayoutVirtualRect = nil
+                    window.lastRequestedAxFrame = nil // Floating windows are free to move
                     window.layoutFloatingWindow(context, windowRect)
                 }
             case .window(let window):
@@ -46,7 +56,7 @@ extension TreeNode {
                     } else {
                         lastAppliedLayoutPhysicalRect = physicalRect
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        window.setAxFrameIfChanged(physicalRect)
                     }
                 }
             case .tilingContainer(let container):
@@ -108,7 +118,89 @@ extension Window {
         let monitorRect = noOuterGapsInFullscreen
             ? context.workspace.workspaceMonitorInfo.visibleRect
             : context.workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps
-        setAxFrame(monitorRect.topLeftCorner, CGSize(width: monitorRect.width, height: monitorRect.height))
+        setAxFrameIfChanged(monitorRect)
+    }
+
+    /// Some apps don't accept the requested frame and report a different one back (e.g. because of the min window size).
+    /// The report triggers a new refresh. If the refresh repeated the same request, AeroSpace and the app would fight
+    /// for the window frame forever, which is visible as flickering
+    @MainActor
+    fileprivate func setAxFrameIfChanged(_ rect: Rect) {
+        let requested = RequestedAxFrame.rect(rect)
+        if requested.isSame(as: lastRequestedAxFrame) { return }
+        lastRequestedAxFrame = requested
+        setAxFrame(rect.topLeftCorner, rect.size)
+    }
+
+    @MainActor
+    fileprivate func hideInCorner(_ corner: OptimalHideCorner) async throws {
+        guard let nodeMonitorInfo else { return }
+        // Don't accidentally override prevUnhiddenEmulationPosition in case of subsequent `hideInCorner` calls
+        if !isHiddenInCorner {
+            guard let windowRect = try await getAxRect(.cancellable) else { return }
+            noAwait {
+                // Check for isHiddenInCorner for the second time because of the suspension point above
+                if isHiddenInCorner { return }
+                let topLeftCorner = windowRect.topLeftCorner
+                let monitorRect = windowRect.center.monitorApproximation.rect // Similar to layoutFloatingWindow. Non idempotent
+                let absolutePoint = topLeftCorner - monitorRect.topLeftCorner
+                prevUnhiddenProportionalPositionInsideWorkspaceRect =
+                    Point(x: absolutePoint.x / monitorRect.width, y: absolutePoint.y / monitorRect.height)
+                if isFloating {
+                    lastFloatingSize = windowRect.size
+                }
+            }
+        }
+        let visibleRect = nodeMonitorInfo.visibleRect
+        let blc = RequestedAxFrame.corner(.bottomLeftCorner, visibleRect.bottomLeftCorner)
+        let brc = RequestedAxFrame.corner(.bottomRightCorner, visibleRect.bottomRightCorner)
+        if (corner == .bottomLeftCorner ? blc : brc).isSame(as: lastRequestedAxFrame) { return }
+
+        // Zoom will jump off if you do one pixel offset https://github.com/nikitabobko/AeroSpace/issues/527
+        // todo this ad hoc won't be necessary once I implement optimization suggested by Zalim
+        let isZoom = app.rawAppBundleId == KnownBundleId.zoom.rawValue
+        let p: Point
+        switch corner {
+            case .bottomLeftCorner:
+                guard let s = try await getAxSize(.cancellable) else { fallthrough }
+                let onePixelOffset = isZoom ? .zero : Point(x: 1, y: -1)
+                p = visibleRect.bottomLeftCorner + onePixelOffset + Point(x: -s.width, y: 0)
+                lastRequestedAxFrame = blc
+            case .bottomRightCorner:
+                let onePixelOffset = isZoom ? .zero : Point(x: 1, y: 1)
+                p = visibleRect.bottomRightCorner - onePixelOffset
+                lastRequestedAxFrame = brc
+        }
+        setAxFrame(p, nil)
+    }
+
+    @MainActor
+    fileprivate func unhideFromCorner() {
+        guard let prevUnhiddenProportionalPositionInsideWorkspaceRect else { return }
+        guard let nodeWorkspace else { return } // hiding only makes sense for workspace windows
+        guard let parent else { return }
+
+        switch getChildParentRelation(child: self, parent: parent) {
+            // Just a small optimization to avoid unnecessary AX calls for non floating windows
+            // Tiling windows should be unhidden with layoutRecursive anyway
+            case .floatingWindow:
+                let workspaceRect = nodeWorkspace.workspaceMonitorInfo.rect
+                var newX = workspaceRect.topLeftX + workspaceRect.width * prevUnhiddenProportionalPositionInsideWorkspaceRect.x
+                var newY = workspaceRect.topLeftY + workspaceRect.height * prevUnhiddenProportionalPositionInsideWorkspaceRect.y
+                // todo we probably should replace lastFloatingSize with proper floating window sizing
+                // https://github.com/nikitabobko/AeroSpace/issues/1519
+                let windowWidth = lastFloatingSize?.width ?? 0
+                let windowHeight = lastFloatingSize?.height ?? 0
+                newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
+                newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
+
+                lastRequestedAxFrame = nil
+                setAxFrame(Point(x: newX, y: newY), nil)
+            case .macosNativeFullscreenWindow, .macosNativeHiddenAppWindow, .macosNativeMinimizedWindow,
+                 .macosPopupWindow, .tiling, .rootTilingContainer, .shimContainerRelation: break
+        }
+
+        self.prevUnhiddenProportionalPositionInsideWorkspaceRect = nil
     }
 }
 
