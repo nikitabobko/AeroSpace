@@ -9,9 +9,9 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace fullscreen [-h|--help]     [--window-id <window-id>] [--no-outer-gaps]
-aerospace fullscreen [-h|--help] on  [--window-id <window-id>] [--no-outer-gaps] [--fail-if-noop]
-aerospace fullscreen [-h|--help] off [--window-id <window-id>] [--fail-if-noop]
+aerospace fullscreen [-h|--help]     [--window-id <window-id>|--window-id-native <window-id-native>] [--no-outer-gaps]
+aerospace fullscreen [-h|--help] on  [--window-id <window-id>|--window-id-native <window-id-native>] [--no-outer-gaps] [--fail-if-noop]
+aerospace fullscreen [-h|--help] off [--window-id <window-id>|--window-id-native <window-id-native>] [--fail-if-noop]
 
 // end::synopsis[]
 
@@ -32,6 +32,9 @@ include::./util/conditional-options-header.adoc[]
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--window-id-native <window-id-native>::
+include::./util/window-id-native-flag-desc.adoc[]
 
 // =========================================================== Arguments
 include::./util/conditional-arguments-header.adoc[]

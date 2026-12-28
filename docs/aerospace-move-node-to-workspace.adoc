@@ -13,7 +13,7 @@ aerospace move-node-to-workspace [-h|--help] [--focus-follows-window] [--wrap-ar
                                  [--stdin|--no-stdin]
                                  (next|prev)
 aerospace move-node-to-workspace [-h|--help] [--focus-follows-window] [--fail-if-noop]
-                                 [--window-id <window-id>] [--] <workspace-name>
+                                 [--window-id <window-id>|--window-id-native <window-id-native>] [--] <workspace-name>
 
 // end::synopsis[]
 
@@ -38,6 +38,9 @@ This flag is a shortcut for manually running `aerospace-workspace`/`aerospace-fo
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--window-id-native <window-id-native>::
+include::./util/window-id-native-flag-desc.adoc[]
 
 --stdin::
 Read the list of workspaces from stdin.

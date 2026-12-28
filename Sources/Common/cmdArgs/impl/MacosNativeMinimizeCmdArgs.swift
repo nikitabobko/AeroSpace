@@ -6,6 +6,7 @@ public struct MacosNativeMinimizeCmdArgs: CmdArgs {
         help: macos_native_minimize_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [],
     )

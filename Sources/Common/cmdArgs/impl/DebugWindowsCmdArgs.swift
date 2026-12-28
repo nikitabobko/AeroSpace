@@ -6,6 +6,7 @@ public struct DebugWindowsCmdArgs: CmdArgs {
         help: debug_windows_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [],
     )

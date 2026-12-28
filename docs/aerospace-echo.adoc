@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace echo [-h|--help] [--stderr] [--window-id <window-id>] -- <string>...
+aerospace echo [-h|--help] [--stderr] [--window-id <window-id>|--window-id-native <window-id-native>] -- <string>...
 
 // end::synopsis[]
 
@@ -32,6 +32,9 @@ include::./util/conditional-options-header.adoc[]
 --stderr:: Print to stderr instead of stdout
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--window-id-native <window-id-native>::
+include::./util/window-id-native-flag-desc.adoc[]
 
 // =========================================================== Arguments
 include::./util/conditional-arguments-header.adoc[]

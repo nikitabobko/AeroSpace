@@ -17,6 +17,7 @@ aerospace focus [-h|--help] [--ignore-floating] [--wrap-around]
                 [--boundaries <boundary>] [--boundaries-action <action>]
                 (dfs-next|dfs-prev)
 aerospace focus [-h|--help] --window-id <window-id>
+aerospace focus [-h|--help] --window-id-native <window-id-native>
 aerospace focus [-h|--help] --dfs-index <dfs-index>
 
 // end::synopsis[]
@@ -57,6 +58,10 @@ The flag is incompatible with either `--boundaries-action` or `--boundaries`.
 
 --window-id <window-id>::
 Focus the window with specified `<window-id>`
+
+--window-id-native <window-id-native>::
+Focus the window with specified native macOS `CGWindowID`.
+Unlike `--window-id`, this always expects the macOS `CGWindowID`, even when `experimental-native-tabs` is enabled.
 
 --dfs-index <dfs-index>::
 Focus window by its index, based on a depth-first search (DFS) of the window within the workspace tree.

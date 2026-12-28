@@ -7,6 +7,7 @@ public struct EchoCmdArgs: CmdArgs {
         flags: [
             "--stderr": trueBoolFlag(\.isStderr),
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [
             doubleDashArg(mandatory: true),

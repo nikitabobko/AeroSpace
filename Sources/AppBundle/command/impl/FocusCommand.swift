@@ -41,6 +41,12 @@ struct FocusCommand: Command {
                 } else {
                     return .fail(io.err("Can't find window with ID \(windowId)"))
                 }
+            case .windowIdNative(let nativeWindowId):
+                if let windowToFocus = Window.get(byNativeId: nativeWindowId) {
+                    return .from(bool: windowToFocus.focusWindow())
+                } else {
+                    return .fail(io.err("Can't find window with native ID \(nativeWindowId)"))
+                }
             case .dfsIndex(let dfsIndex):
                 if let windowToFocus = target.workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive.getOrNil(atIndex: Int(dfsIndex)) {
                     return .from(bool: windowToFocus.focusWindow())

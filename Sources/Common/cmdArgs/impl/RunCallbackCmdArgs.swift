@@ -7,12 +7,13 @@ public struct RunCallbackCmdArgs: CmdArgs {
         flags: [
             "--for-every-window": trueBoolFlag(\.forEveryWindow),
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [
             newMandatoryPosArgParser(\.callback, parseCallbackKind, placeholder: "<callback>"),
         ],
         conflictingFlags: [
-            ["--for-every-window", "--window-id"],
+            ["--for-every-window", "--window-id", "--window-id-native"],
         ],
     )
 
@@ -38,5 +39,8 @@ public func parseRunCallbackCmdArgs(_ args: StrArrSlice) -> ParsedCmd<RunCallbac
         }
         .filter("--window-id is only allowed with 'on-window-detected'") {
             ($0.windowId != nil).implies($0.callback.val == .onWindowDetected)
+        }
+        .filter("--window-id-native is only allowed with 'on-window-detected'") {
+            ($0.windowIdNative != nil).implies($0.callback.val == .onWindowDetected)
         }
 }
