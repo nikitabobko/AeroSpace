@@ -23,9 +23,9 @@ aerospace -h;
 
     | echo [--stderr|--window <window_id>]... --
 
-    | enable toggle
+    | enable [--keep-windows-hidden] toggle [--keep-windows-hidden]
     | enable [--fail-if-noop] on [--fail-if-noop]
-    | enable [--fail-if-noop] off [--fail-if-noop]
+    | enable [--fail-if-noop|--keep-windows-hidden]... off [--fail-if-noop|--keep-windows-hidden]...
 
     | eval [--stdin]
 

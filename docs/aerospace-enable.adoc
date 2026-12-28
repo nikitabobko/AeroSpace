@@ -9,9 +9,9 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace enable [-h|--help] toggle
+aerospace enable [-h|--help] toggle [--keep-windows-hidden]
 aerospace enable [-h|--help] on [--fail-if-noop]
-aerospace enable [-h|--help] off [--fail-if-noop]
+aerospace enable [-h|--help] off [--fail-if-noop] [--keep-windows-hidden]
 
 // end::synopsis[]
 
@@ -30,6 +30,11 @@ include::util/conditional-options-header.adoc[]
 
 -h, --help:: Print help
 --fail-if-noop:: Exit with non-zero exit code if already in the requested mode
+
+--keep-windows-hidden::
+Don't place windows from currently invisible workspaces to the visible area of the screen when AeroSpace is disabled.
+Windows stay where they are until AeroSpace is enabled again.
+The flag is useful when you want to temporarily disable AeroSpace, e.g. to drag a browser tab to another window
 
 // end::body[]
 
