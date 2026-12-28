@@ -78,7 +78,7 @@ func runLightSession<T>(
 
         let focusAfter = globalFocus.windowOrNil
 
-        updateTrayText()
+        defer { updateTrayText() }
         SecureInputPanel.shared.refresh()
         if !event.isFocusFollowsMouse { try await layoutWorkspaces() }
         if focusBefore != focusAfter {

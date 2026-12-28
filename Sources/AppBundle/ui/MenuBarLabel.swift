@@ -120,9 +120,9 @@ struct MenuBarLabel: View {
     fileprivate func itemView(for item: TrayItem) -> some View {
         let view = itemSubView(for: item)
         if item.hasFullscreenWindows {
-            let strokeStyle = StrokeStyle(lineWidth: 2, lineCap: .square, lineJoin: .miter, miterLimit: 10, dash: [10, 5], dashPhase: 3)
+            let strokeStyle = StrokeStyle(lineWidth: 2, lineCap: .butt, dash: [6, 4])
             view
-                .padding(4)
+                .scaleEffect(0.75)
                 .overlay {
                     RoundedRectangle(cornerRadius: itemCornerRadius, style: .continuous)
                         .strokeBorder(finalColor, style: strokeStyle)
@@ -153,6 +153,7 @@ struct MenuBarLabel: View {
                     .font(.system(.largeTitle))
                     .bold()
                     .padding(.horizontal, itemBorderSize * 2)
+                    .frame(minWidth: itemSize)
                     .frame(height: itemSize)
                 if item.isActive {
                     ZStack {
