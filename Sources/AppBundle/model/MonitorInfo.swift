@@ -1,7 +1,7 @@
 import AppKit
 import Common
 
-private struct MonitorInfoImpl {
+struct MonitorInfoImpl {
     let monitorAppKitNsScreenScreensId: Int
     let name: String
     let rect: Rect
