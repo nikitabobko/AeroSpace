@@ -1,0 +1,76 @@
+// Windows Steam running under Wine (Gcenx wine-staging 11.23). Wine gives borderless
+// Win32 windows subrole AXUnknown and no titlebar buttons, and the app has no bundle id.
+// It is the focused main window of a regular app. It cannot be resized (AXSize is not
+// writable), so it is a floating window rather than a tiled one.
+{
+  "AXActivationPoint" : "<AXValue 0x7be36ae460> {value = x:-1.000000 y:1081.000000 type = kAXValueCGPointType}",
+  "AXCancelButton" : null,
+  "AXCloseButton" : null,
+  "AXDefaultButton" : null,
+  "AXDocument" : null,
+  "AXFocused" : 1,
+  "AXFrame" : "<AXValue 0x7be358ac40> {value = x:610.000000 y:335.000000 w:700.000000 h:440.000000 type = kAXValueCGRectType}",
+  "AXFullScreen" : 0,
+  "AXFullScreenButton" : null,
+  "AXGrowArea" : null,
+  "AXMain" : 1,
+  "AXMinimizeButton" : null,
+  "AXMinimized" : 0,
+  "AXModal" : 0,
+  "AXParent" : "<AXUIElement Application 0x7be36ae460> {pid=14805}",
+  "AXPosition" : "<AXValue 0x7be36ae460> {value = x:610.000000 y:335.000000 type = kAXValueCGPointType}",
+  "AXProxy" : null,
+  "AXRole" : "AXWindow",
+  "AXSections" : [
+
+  ],
+  "AXSize" : "<AXValue 0x7be36ae460> {value = w:700.000000 h:440.000000 type = kAXValueCGSizeType}",
+  "AXSubrole" : "AXUnknown",
+  "AXTitle" : "Steam",
+  "AXTitleUIElement" : null,
+  "AXToolbarButton" : null,
+  "AXZoomButton" : null,
+  "Aero.AXApp" : {
+    "AXExtrasMenuBar" : null,
+    "AXFocusedUIElement" : "AXUIElement(windowId_native=12196, title=\"Steam\", role=\"AXWindow\", subrole=\"AXUnknown\")",
+    "AXFocusedWindow" : "AXUIElement(windowId_native=12196, title=\"Steam\", role=\"AXWindow\", subrole=\"AXUnknown\")",
+    "AXFrame" : null,
+    "AXFrontmost" : 1,
+    "AXFunctionRowTopLevelElements" : [
+
+    ],
+    "AXMainWindow" : "AXUIElement(windowId_native=12196, title=\"Steam\", role=\"AXWindow\", subrole=\"AXUnknown\")",
+    "AXMenuBar" : "<AXUIElement 0x7be36ae460> {pid=14805}",
+    "AXPosition" : null,
+    "AXRole" : "AXApplication",
+    "AXSize" : null,
+    "AXTitle" : "Wine",
+    "AXWindows" : [
+      "AXUIElement(windowId_native=12196, title=\"Steam\", role=\"AXWindow\", subrole=\"AXUnknown\")"
+    ],
+    "Aero.AxFailed" : "isWritable.AXFunctionRowTopLevelElements(failure), get.AXFrame(attributeUnsupported), isWritable.AXFrame(failure), get.AXExtrasMenuBar(noValue), isWritable.AXExtrasMenuBar(failure), get.AXSize(attributeUnsupported), isWritable.AXSize(attributeUnsupported), get.AXPosition(attributeUnsupported), isWritable.AXPosition(attributeUnsupported)",
+    "Aero.AxIgnored" : "AXChildren, AXChildrenInNavigationOrder, AXEnhancedUserInterface, AXPreferredLanguage, AXRoleDescription, AXHidden",
+    "Aero.AxWritable" : "AXFrontmost"
+  },
+  "Aero.App.appBundleId" : null,
+  "Aero.App.nsApp.activationPolicy" : "regular",
+  "Aero.App.nsApp.appBundlePath" : "file:///Users/user/Library/Application%20Support/heroic/tools/wine/Wine-Staging-11.23-DXMT/Wine%20Staging.app/Contents/Resources/wine/lib/wine/x86_64-unix/wine/",
+  "Aero.App.nsApp.execPath" : "file:///Users/user/Library/Application%20Support/heroic/tools/wine/Wine-Staging-11.23-DXMT/Wine%20Staging.app/Contents/Resources/wine/lib/wine/x86_64-unix/wine",
+  "Aero.App.pid" : 14805,
+  "Aero.App.version" : null,
+  "Aero.App.versionShort" : null,
+  "Aero.AxFailed" : "isWritable.AXFrame(failure), get.AXGrowArea(failure), get.AXMinimizeButton(noValue), get.AXDocument(noValue), get.AXCloseButton(noValue), isWritable.AXActivationPoint(failure), get.AXFullScreenButton(noValue), get.AXProxy(noValue), get.AXDefaultButton(noValue), get.AXTitleUIElement(noValue), get.AXCancelButton(noValue), get.AXZoomButton(noValue), get.AXToolbarButton(noValue)",
+  "Aero.AxIgnored" : "AXChildrenInNavigationOrder, AXChildren, AXRoleDescription",
+  "Aero.AxUiElementWindowType" : "dialog",
+  "Aero.AxUiElementWindowType_isDialogHeuristic" : true,
+  "Aero.AxWritable" : "AXPosition, AXSections, AXMain",
+  "Aero.macOS.version" : "Version 27.3 (Build 26C60)",
+  "Aero.on-window-detected" : [
+
+  ],
+  "Aero.treeNodeParent" : "Optional(AppBundle.MacosPopupWindowsContainer)",
+  "Aero.windowId_native" : 12196,
+  "Aero.windowId_opaque" : "12196",
+  "Aero.windowLevel" : "normalWindow",
+  "Aero.workspace" : null
+}
