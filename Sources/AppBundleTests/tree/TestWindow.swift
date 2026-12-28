@@ -5,6 +5,8 @@ import Common
 final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
+    var minSizeForTest: CGSize? = nil
+    var setAxFrameCalls: [(topLeft: Point?, size: CGSize?)] = []
 
     @MainActor
     private init(_ id: OpaqueWindowId, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?) {
@@ -40,6 +42,22 @@ final class TestWindow: Window, CustomStringConvertible {
 
     @MainActor override func getAxSize(_ cm: CancellationMode) async throws -> CGSize? {
         _rect.map { CGSize(width: $0.width, height: $0.height) }
+    }
+
+    override func setAxFrame(_ topLeft: Point?, _ size: CGSize?) {
+        setAxFrameCalls.append((topLeft: topLeft, size: size))
+        let newOrigin = topLeft ?? _rect?.topLeftCorner ?? .zero
+        let requestedSize = size ?? _rect?.size ?? .zero
+        let actualSize = CGSize(
+            width: max(requestedSize.width, minSizeForTest?.width ?? 0),
+            height: max(requestedSize.height, minSizeForTest?.height ?? 0),
+        )
+        _rect = Rect(
+            topLeftX: newOrigin.x,
+            topLeftY: newOrigin.y,
+            width: actualSize.width,
+            height: actualSize.height,
+        )
     }
 
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }

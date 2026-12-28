@@ -44,9 +44,20 @@ extension TreeNode {
                         lastAppliedLayoutPhysicalRect = nil
                         window.layoutFullscreen(context)
                     } else {
-                        lastAppliedLayoutPhysicalRect = physicalRect
+                        let inset = BorderGeometry.insetTiledSlot(
+                            topLeft: point,
+                            width: width,
+                            height: height,
+                            borderWidth: context.resolvedBorder.width,
+                        )
+                        lastAppliedLayoutPhysicalRect = Rect(
+                            topLeftX: inset.origin.x,
+                            topLeftY: inset.origin.y,
+                            width: inset.size.width,
+                            height: inset.size.height,
+                        )
                         window.isFullscreen = false
-                        window.setAxFrame(point, CGSize(width: width, height: height))
+                        window.setAxFrame(inset.origin, inset.size)
                     }
                 }
             case .tilingContainer(let container):
@@ -68,11 +79,13 @@ extension TreeNode {
 private struct LayoutContext {
     let workspace: Workspace
     let resolvedGaps: ResolvedGaps
+    let resolvedBorder: ResolvedBorder
 
     @MainActor
     init(_ workspace: Workspace) {
         self.workspace = workspace
         self.resolvedGaps = ResolvedGaps(gaps: config.gaps, monitor: workspace.workspaceMonitorInfo)
+        self.resolvedBorder = ResolvedBorder(border: config.border, monitor: workspace.workspaceMonitorInfo)
     }
 }
 
