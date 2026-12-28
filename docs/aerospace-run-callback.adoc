@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace run-callback [-h|--help] [--for-every-window|--window-id <window-id>] on-window-detected
+aerospace run-callback [-h|--help] [--for-every-window|--window-id <window-id>|--window-id-native <window-id-native>] on-window-detected
 aerospace run-callback [-h|--help] (on-focus-changed|on-focused-monitor-changed)
 
 // end::synopsis[]
@@ -41,13 +41,19 @@ include::./util/conditional-options-header.adoc[]
 --for-every-window::
 Run `on-window-detected` callbacks for every window.
 Only valid with `on-window-detected`.
-Mutually exclusive with `--window-id`.
+Mutually exclusive with `--window-id` and `--window-id-native`.
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
 +
 Only valid with `on-window-detected`.
-Mutually exclusive with `--for-every-window`.
+Mutually exclusive with `--for-every-window` and `--window-id-native`.
+
+--window-id-native <window-id-native>::
+include::./util/window-id-native-flag-desc.adoc[]
++
+Only valid with `on-window-detected`.
+Mutually exclusive with `--for-every-window` and `--window-id`.
 
 // =========================================================== Arguments
 include::./util/conditional-arguments-header.adoc[]

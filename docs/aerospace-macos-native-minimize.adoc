@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace macos-native-minimize [-h|--help] [--window-id <window-id>]
+aerospace macos-native-minimize [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>]
 
 // end::synopsis[]
 
@@ -26,6 +26,9 @@ include::./util/conditional-options-header.adoc[]
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--window-id-native <window-id-native>::
+include::./util/window-id-native-flag-desc.adoc[]
 
 // end::body[]
 

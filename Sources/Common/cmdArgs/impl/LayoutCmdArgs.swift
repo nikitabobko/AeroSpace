@@ -6,6 +6,7 @@ public struct LayoutCmdArgs: CmdArgs {
         help: layout_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
             "--workspace": workspaceSubArgParser(),
             "--root": trueBoolFlag(\.root),
             "--fail-if-noop": trueBoolFlag(\.failIfNoop),
@@ -13,7 +14,7 @@ public struct LayoutCmdArgs: CmdArgs {
         ],
         posArgs: [newMandatoryPosArgParser(\.toggleBetween, parseToggleBetween, placeholder: LayoutDescription.unionLiteral)],
         conflictingFlags: [
-            ["--window-id", "--workspace"],
+            ["--window-id", "--window-id-native", "--workspace"],
         ],
         flagAllowlist: [
             "--for-next-detected-window": [], // Allow nothing else

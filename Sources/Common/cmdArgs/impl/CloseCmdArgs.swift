@@ -7,6 +7,7 @@ public struct CloseCmdArgs: CmdArgs {
         flags: [
             "--quit-if-last-window": trueBoolFlag(\.quitIfLastWindow),
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [],
     )

@@ -6,6 +6,7 @@ public struct MoveCmdArgs: CmdArgs {
         help: move_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
             "--boundaries": ArgParser(\.rawBoundaries, upcastArgParserFun(parseBoundaries)),
             "--boundaries-action": ArgParser(\.rawBoundariesAction, upcastArgParserFun(parseBoundariesAction)),
             "--fail-if-fullscreen": trueBoolFlag(\.failIfFullscreen),

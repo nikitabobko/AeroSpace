@@ -8,7 +8,7 @@ let close_all_windows_but_current_help_generated = """
     USAGE: close-all-windows-but-current [-h|--help] [--quit-if-last-window]
     """
 let close_help_generated = """
-    USAGE: close [-h|--help] [--quit-if-last-window] [--window-id <window-id>]
+    USAGE: close [-h|--help] [--quit-if-last-window] [--window-id <window-id>|--window-id-native <window-id-native>]
     """
 let config_help_generated = """
     USAGE: config [-h|--help] --get <name> [--json] [--keys]
@@ -17,10 +17,10 @@ let config_help_generated = """
        OR: config [-h|--help] --config-path
     """
 let debug_windows_help_generated = """
-    USAGE: debug-windows [-h|--help] [--window-id <window-id>]
+    USAGE: debug-windows [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>]
     """
 let echo_help_generated = """
-    USAGE: echo [-h|--help] [--stderr] [--window-id <window-id>] -- <string>...
+    USAGE: echo [-h|--help] [--stderr] [--window-id <window-id>|--window-id-native <window-id-native>] -- <string>...
     """
 let enable_help_generated = """
     USAGE: enable [-h|--help] toggle
@@ -56,18 +56,19 @@ let focus_help_generated = """
                  [--boundaries <boundary>] [--boundaries-action <action>]
                  (dfs-next|dfs-prev)
        OR: focus [-h|--help] --window-id <window-id>
+       OR: focus [-h|--help] --window-id-native <window-id-native>
        OR: focus [-h|--help] --dfs-index <dfs-index>
     """
 let fullscreen_help_generated = """
-    USAGE: fullscreen [-h|--help]     [--window-id <window-id>] [--no-outer-gaps]
-       OR: fullscreen [-h|--help] on  [--window-id <window-id>] [--no-outer-gaps] [--fail-if-noop]
-       OR: fullscreen [-h|--help] off [--window-id <window-id>] [--fail-if-noop]
+    USAGE: fullscreen [-h|--help]     [--window-id <window-id>|--window-id-native <window-id-native>] [--no-outer-gaps]
+       OR: fullscreen [-h|--help] on  [--window-id <window-id>|--window-id-native <window-id-native>] [--no-outer-gaps] [--fail-if-noop]
+       OR: fullscreen [-h|--help] off [--window-id <window-id>|--window-id-native <window-id-native>] [--fail-if-noop]
     """
 let join_with_help_generated = """
-    USAGE: join-with [-h|--help] [--window-id <window-id>] (left|down|up|right)
+    USAGE: join-with [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] (left|down|up|right)
     """
 let layout_help_generated = """
-    USAGE: layout [-h|--help] [--window-id <window-id>|--workspace <workspace>]
+    USAGE: layout [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>|--workspace <workspace>]
                   [--root] [--fail-if-noop]
                   (<target-layout>)...
        OR: layout [-h|--help] --for-next-detected-window (tiling|floating)
@@ -98,12 +99,12 @@ let list_workspaces_help_generated = """
        OR: list-workspaces [-h|--help] --focused [--format <output-format>] [--count] [--json]
     """
 let macos_native_fullscreen_help_generated = """
-    USAGE: macos-native-fullscreen [-h|--help] [--window-id <window-id>]
-       OR: macos-native-fullscreen [-h|--help] [--window-id <window-id>] [--fail-if-noop] on
-       OR: macos-native-fullscreen [-h|--help] [--window-id <window-id>] [--fail-if-noop] off
+    USAGE: macos-native-fullscreen [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>]
+       OR: macos-native-fullscreen [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] [--fail-if-noop] on
+       OR: macos-native-fullscreen [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] [--fail-if-noop] off
     """
 let macos_native_minimize_help_generated = """
-    USAGE: macos-native-minimize [-h|--help] [--window-id <window-id>]
+    USAGE: macos-native-minimize [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>]
     """
 let mode_help_generated = """
     USAGE: mode [-h|--help] [--] <binding-mode>
@@ -112,9 +113,9 @@ let move_mouse_help_generated = """
     USAGE: move-mouse [-h|--help] [--fail-if-noop] <mouse-position>
     """
 let move_node_to_monitor_help_generated = """
-    USAGE: move-node-to-monitor [-h|--help] [--window-id <window-id>] [--focus-follows-window]
+    USAGE: move-node-to-monitor [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] [--focus-follows-window]
                                 [--wrap-around] (left|down|up|right|next|prev)
-       OR: move-node-to-monitor [-h|--help] [--window-id <window-id>] [--focus-follows-window]
+       OR: move-node-to-monitor [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] [--focus-follows-window]
                                 [--fail-if-noop] [--] <monitor-pattern>...
     """
 let move_node_to_workspace_help_generated = """
@@ -122,7 +123,7 @@ let move_node_to_workspace_help_generated = """
                                   [--stdin|--no-stdin]
                                   (next|prev)
        OR: move-node-to-workspace [-h|--help] [--focus-follows-window] [--fail-if-noop]
-                                  [--window-id <window-id>] [--] <workspace-name>
+                                  [--window-id <window-id>|--window-id-native <window-id-native>] [--] <workspace-name>
     """
 let move_workspace_to_monitor_help_generated = """
     USAGE: move-workspace-to-monitor [-h|--help] [--workspace <workspace>] [--wrap-around] (left|down|up|right)
@@ -130,7 +131,7 @@ let move_workspace_to_monitor_help_generated = """
        OR: move-workspace-to-monitor [-h|--help] [--workspace <workspace>] [--] <monitor-pattern>...
     """
 let move_help_generated = """
-    USAGE: move [-h|--help] [--window-id <window-id>] [--boundaries <boundary>]
+    USAGE: move [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] [--boundaries <boundary>]
                 [--boundaries-action <boundary-action>] [--fail-if-fullscreen]
                 [--fail-if-macos-native-fullscreen] (left|down|up|right)
     """
@@ -141,14 +142,14 @@ let reload_config_help_generated = """
     USAGE: reload-config [-h|--help] [--no-gui] [--dry-run] [--warnings-as-errors]
     """
 let resize_help_generated = """
-    USAGE: resize [-h|--help] [--window-id <window-id>] (smart|smart-opposite|width|height) [+|-]<number>
+    USAGE: resize [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] (smart|smart-opposite|width|height) [+|-]<number>
     """
 let run_callback_help_generated = """
-    USAGE: run-callback [-h|--help] [--for-every-window|--window-id <window-id>] on-window-detected
+    USAGE: run-callback [-h|--help] [--for-every-window|--window-id <window-id>|--window-id-native <window-id-native>] on-window-detected
        OR: run-callback [-h|--help] (on-focus-changed|on-focused-monitor-changed)
     """
 let split_help_generated = """
-    USAGE: split [-h|--help] [--window-id <window-id>] (horizontal|vertical|opposite)
+    USAGE: split [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] (horizontal|vertical|opposite)
     """
 let subscribe_help_generated = """
     USAGE: subscribe [-h|--help] [--all] [--no-send-initial] [<event>...]
@@ -157,7 +158,7 @@ let summon_workspace_help_generated = """
     USAGE: summon-workspace [-h|--help] [--fail-if-noop] [--] <workspace>
     """
 let swap_help_generated = """
-    USAGE: swap [-h|--help] [--window-id <window-id>] [--swap-focus]
+    USAGE: swap [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] [--swap-focus]
                 [--wrap-around] (left|down|up|right|dfs-next|dfs-prev)
     """
 let test_not_help_generated = """

@@ -1,0 +1,3 @@
+Act on the window with the specified native macOS `CGWindowID` instead of the focused window.
+Unlike `--window-id`, this always expects the macOS `CGWindowID`, even when `experimental-native-tabs` is enabled.
+The flag takes precedence over `AEROSPACE_WINDOW_ID` and `AEROSPACE_WORKSPACE` xref:./guide.adoc#environment-variables[environment variables].

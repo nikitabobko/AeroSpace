@@ -5,20 +5,30 @@ import Common
 final class TestWindow: Window, CustomStringConvertible {
     private var _rect: Rect?
     var isMacosFullscreenForTest = false
+    var nativeWindowIdForTest: UInt32?
 
     @MainActor
-    private init(_ id: OpaqueWindowId, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?) {
+    private init(_ id: OpaqueWindowId, _ nativeWindowId: UInt32?, _ parent: NonLeafTreeNodeObject, _ adaptiveWeight: CGFloat, _ rect: Rect?) {
         _rect = rect
+        nativeWindowIdForTest = nativeWindowId
         super.init(id: id, TestApp.shared, lastFloatingSize: nil, parent: parent, adaptiveWeight: adaptiveWeight, index: INDEX_BIND_LAST)
     }
 
     @discardableResult
     @MainActor
-    static func new(id: OpaqueWindowId, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat = 1, rect: Rect? = nil) -> TestWindow {
-        let wi = TestWindow(id, parent, adaptiveWeight, rect)
+    static func new(
+        id: OpaqueWindowId,
+        nativeWindowId: UInt32? = nil,
+        parent: NonLeafTreeNodeObject,
+        adaptiveWeight: CGFloat = 1,
+        rect: Rect? = nil,
+    ) -> TestWindow {
+        let wi = TestWindow(id, nativeWindowId, parent, adaptiveWeight, rect)
         TestApp.shared._windows.append(wi)
         return wi
     }
+
+    @MainActor override var nativeWindowId: UInt32? { nativeWindowIdForTest ?? UInt32(exactly: windowId.rawId) }
 
     nonisolated var description: String { "TestWindow(\(windowId))" }
 

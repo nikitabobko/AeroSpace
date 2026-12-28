@@ -17,6 +17,14 @@ extension CmdArgs {
                 return nil
             }
         }
+        if let windowIdNative {
+            if let wi = Window.get(byNativeId: windowIdNative) {
+                return wi.toLiveFocusOrReportError(io)
+            } else {
+                io.err("Invalid <window-id-native> \(windowIdNative) passed to --window-id-native")
+                return nil
+            }
+        }
         if let workspace {
             return workspace.toLiveFocus()
         }

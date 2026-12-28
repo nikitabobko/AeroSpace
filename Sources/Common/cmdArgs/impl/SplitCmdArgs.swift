@@ -6,6 +6,7 @@ public struct SplitCmdArgs: CmdArgs {
         help: split_help_generated,
         flags: [
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [newMandatoryPosArgParser(\.arg, parseSplitArg, placeholder: SplitArg.unionLiteral)],
     )

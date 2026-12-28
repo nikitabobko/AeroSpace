@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace join-with [-h|--help] [--window-id <window-id>] (left|down|up|right)
+aerospace join-with [-h|--help] [--window-id <window-id>|--window-id-native <window-id-native>] (left|down|up|right)
 
 // end::synopsis[]
 
@@ -79,6 +79,9 @@ include::util/conditional-options-header.adoc[]
 
 --window-id <window-id>::
 include::./util/window-id-flag-desc.adoc[]
+
+--window-id-native <window-id-native>::
+include::./util/window-id-native-flag-desc.adoc[]
 
 // end::body[]
 

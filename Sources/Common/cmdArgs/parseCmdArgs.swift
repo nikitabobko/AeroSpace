@@ -25,6 +25,7 @@ public protocol CmdArgs:
 public struct CmdArgsCommonState: Withable, Equatable, Sendable {
     let rawArgsForStrRepr: EquatableNoop<StrArrSlice>
     var windowId: OpaqueWindowId? = nil
+    var windowIdNative: UInt32? = nil
     var workspaceName: WorkspaceName? = nil
     public var explicitStdinFlag: Bool? = nil
 
@@ -37,6 +38,11 @@ extension CmdArgs {
     public var windowId: OpaqueWindowId? {
         get { commonState.windowId }
         set(value) { commonState.windowId = value }
+    }
+
+    public var windowIdNative: UInt32? {
+        get { commonState.windowIdNative }
+        set(value) { commonState.windowIdNative = value }
     }
 
     public var workspaceName: WorkspaceName? {
@@ -78,6 +84,10 @@ public struct CmdParser<Root>: Sendable {
         self.info = CmdStaticInfo(help: help, kind: kind)
         self.flags = flags
         self.positionalArgs = posArgs
+        var conflictingFlags = conflictingFlags
+        if flags["--window-id"] != nil && flags["--window-id-native"] != nil {
+            conflictingFlags.append(["--window-id", "--window-id-native"])
+        }
         self.conflictingFlags = conflictingFlags
         self.flagAllowlist = flagAllowlist
     }

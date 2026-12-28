@@ -28,6 +28,23 @@ open class Window: TreeNode, Hashable {
         MacApp.allAppsMap[pid]?.opaqueWindowId(of: nativeWindowId).flatMap { get(byId: $0) }
     }
 
+    @MainActor static func get(byNativeId nativeWindowId: UInt32) -> Window? {
+        if isUnitTest {
+            return Workspace.all.flatMap { $0.allLeafWindowsRecursive }.first(where: { $0.nativeWindowId == nativeWindowId })
+        }
+        if !experimentalNativeTabs {
+            return get(byId: OpaqueWindowId(UInt64(nativeWindowId)))
+        }
+        for app in MacApp.allAppsMap.values {
+            if let opaqueId = app.opaqueWindowId(of: nativeWindowId), let window = get(byId: opaqueId) {
+                return window
+            }
+        }
+        return nil
+    }
+
+    @MainActor var nativeWindowId: UInt32? { nil }
+
     @MainActor
     func closeAxWindow() { die("Not implemented") }
 

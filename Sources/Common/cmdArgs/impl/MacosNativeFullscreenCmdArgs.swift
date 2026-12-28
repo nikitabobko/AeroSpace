@@ -7,6 +7,7 @@ public struct MacosNativeFullscreenCmdArgs: CmdArgs {
         flags: [
             "--fail-if-noop": trueBoolFlag(\.failIfNoop),
             "--window-id": windowIdSubArgParser(),
+            "--window-id-native": windowIdNativeSubArgParser(),
         ],
         posArgs: [ArgParser(\.toggle, parseToggleEnum)],
     )
