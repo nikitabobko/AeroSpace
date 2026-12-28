@@ -7,6 +7,10 @@ struct FocusCommand: Command {
 
     func run(_ env: CmdEnv, _ io: CmdIo) async -> BinaryExitCode {
         guard let target = args.resolveTargetOrReportError(env, io) else { return .fail }
+        if case .mruRelative(let nextPrev) = args.target {
+            // Floating windows are part of the MRU order as-is. makeFloatingWindowsSeenAsTiling below isn't needed
+            return focusMruRelative(nextPrev, target, env, io)
+        }
         if let window = target.windowOrNil, await shouldFailBecauseFullscreen_nonCancellable(
             window: window,
             failIfFullscreen: args.failIfFullscreen,
@@ -47,6 +51,8 @@ struct FocusCommand: Command {
                 } else {
                     return .fail(io.err("Can't find window with DFS index \(dfsIndex)"))
                 }
+            case .mruRelative:
+                return .fail(io.err(bugPrompt("mru-next|mru-prev must be handled in run")))
             case .dfsRelative(let nextPrev):
                 let windows = target.workspace.rootTilingContainer.allInhabitedLeafWindowsRecursive
                 guard let currentIndex = windows.firstIndex(where: { $0 == target.windowOrNil }) else {
