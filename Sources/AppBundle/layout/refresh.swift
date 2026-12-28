@@ -109,6 +109,7 @@ func refreshModel_nonCancellable() async {
     if refreshSessionEvent?.isFocusFollowsMouse == true {
         await checkOnFocusChangedCallbacks_nonCancellable()
     } else {
+        gcMonitors() // Must go first. Light sessions and refresh() must not see stale monitors
         Workspace.garbageCollectUnusedWorkspaces()
         Workspace.forceAssignWorkspaces()
         await checkOnFocusChangedCallbacks_nonCancellable()
