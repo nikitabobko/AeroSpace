@@ -185,16 +185,10 @@ final class MacApp: AbstractApp {
 
     func setAxFrameForTermination(_ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?) {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
-        let semaphore = DispatchSemaphore(value: 0)
-        let job = withWindowAsync(windowId, .nonCancellable) { [axApp] window, job in
+        withWindowBlocking(windowId) { [axApp] window, job in
             try? disableAnimations(app: axApp.threadGuarded, job) {
                 try setFrame(window, topLeft, size, job)
             }
-            semaphore.signal()
-        }
-        switch job.isCancelled {
-            case true: return
-            case false: semaphore.wait()
         }
     }
 
@@ -211,13 +205,8 @@ final class MacApp: AbstractApp {
     }
 
     func getAxRectForTermination(_ windowId: OpaqueWindowId) -> Rect? {
-        let future = CompletableFuture<Rect?>()
-        let job = withWindowAsync(windowId, .nonCancellable) { window, _ in
-            future.complete(AppBundle::getAxRect(window: window))
-        }
-        return switch job.isCancelled {
-            case true: nil
-            case false: future.blockingGet()
+        withWindowBlocking(windowId) { window, _ in
+            AppBundle::getAxRect(window: window)
         }
     }
 
@@ -453,6 +442,16 @@ final class MacApp: AbstractApp {
             guard let window = windows.threadGuarded[nativeWindowId] else { return }
             try? body(window.ax, job)
         } ?? .cancelled
+    }
+
+    @discardableResult
+    private func withWindowBlocking<T>(_ windowId: OpaqueWindowId, _ body: @Sendable @escaping (AXUIElement, RunLoopJob) -> T?) -> T? {
+        guard let nativeWindowId = nativeWindowId(of: windowId), let thread else { return nil }
+        let future = CompletableFuture<T?>()
+        thread.runInLoopAsync(job: RunLoopJob(.nonCancellable)) { [windows] job in
+            future.complete(windows.threadGuarded[nativeWindowId].flatMap { body($0.ax, job) })
+        }
+        return future.blockingGet()
     }
 }
 
