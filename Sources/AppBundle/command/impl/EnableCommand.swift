@@ -33,6 +33,7 @@ struct EnableCommand: Command {
             await activateMode_nonCancellable(mainModeId)
         } else {
             await activateMode_nonCancellable(nil)
+            WindowSwitcherPanel.shared.dismiss(restoreFocus: false)
         }
         return .succ
     }

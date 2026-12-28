@@ -50,6 +50,9 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                         }
                     }
                 }
+                Button("Window Switcher...") {
+                    WindowSwitcherPanel.shared.toggle()
+                }
                 Divider()
             }
             Button {
