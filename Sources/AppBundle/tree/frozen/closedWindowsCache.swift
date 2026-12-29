@@ -1,6 +1,7 @@
 import AppKit
 import Common
 
+/// #lockscreen
 /// First line of defence against lock screen
 ///
 /// When you lock the screen, all accessibility API becomes unobservable (all attributes become empty, window id
@@ -64,7 +65,7 @@ struct FrozenWorkspace: Sendable {
 
     for monitor in closedWindowsCache.monitors {
         for frozenWorkspace in monitor.workspaces {
-            let workspace = Workspace.get(byName: frozenWorkspace.name)
+            let workspace = Workspace.getOrCreate(byName: frozenWorkspace.name)
             _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
                 .singleOrNil()?
                 .bindWorkspace(workspace)
@@ -90,7 +91,7 @@ struct FrozenWorkspace: Sendable {
 
         _ = topLeftCornerToMonitorInfo[monitor.topLeftCorner]?
             .singleOrNil()?
-            .setVisibleWorkspace(Workspace.get(byName: monitor.visibleWorkspace))
+            .setVisibleWorkspace(Workspace.getOrCreate(byName: monitor.visibleWorkspace))
     }
     return true
 }

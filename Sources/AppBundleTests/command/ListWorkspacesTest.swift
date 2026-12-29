@@ -24,8 +24,8 @@ struct ListWorkspacesTest {
     }
 
     @Test func testRunAll() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-workspaces --all").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stderr, [])
@@ -34,7 +34,7 @@ struct ListWorkspacesTest {
     }
 
     @Test func testRunVisible() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --monitor all --visible").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         // Only the focused workspace is visible after setUp on the single test monitor.
@@ -42,24 +42,24 @@ struct ListWorkspacesTest {
     }
 
     @Test func testRunInvisible() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-workspaces --monitor all --visible no").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["a", "b"])
     }
 
     @Test func testRunEmpty() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        _ = Workspace.get(byName: "b") // empty (no windows)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        _ = Workspace.getOrCreate(byName: "b") // empty (no windows)
         let result = await parseCommand("list-workspaces --monitor all --empty").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["b", "setUpWorkspacesForTests"])
     }
 
     @Test func testRunNonEmpty() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        _ = Workspace.get(byName: "b") // empty
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        _ = Workspace.getOrCreate(byName: "b") // empty
         let result = await parseCommand("list-workspaces --monitor all --empty no").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["a"])
@@ -67,7 +67,7 @@ struct ListWorkspacesTest {
 
     @Test func testRunFocusedAlias() async {
         // The initial focused workspace is "setUpWorkspacesForTests" (visible on the focused monitor).
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --focused").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         // --focused expands to --monitor focused --visible true.
@@ -75,7 +75,7 @@ struct ListWorkspacesTest {
     }
 
     @Test func testRunMonitorFocused() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --monitor focused").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         // All workspaces default to the main (focused) monitor in tests.
@@ -90,15 +90,15 @@ struct ListWorkspacesTest {
     }
 
     @Test func testRunCount() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
-        TestWindow.new(id: 2, parent: Workspace.get(byName: "b").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 2, parent: Workspace.getOrCreate(byName: "b").rootTilingContainer)
         let result = await parseCommand("list-workspaces --all --count").cmdOrDie.run(.defaultEnv, .emptyStdin)
         assertEquals(result.exitCode.rawValue, 0)
         assertEquals(result.stdout, ["3"])
     }
 
     @Test func testRunJson() async {
-        TestWindow.new(id: 1, parent: Workspace.get(byName: "a").rootTilingContainer)
+        TestWindow.new(id: 1, parent: Workspace.getOrCreate(byName: "a").rootTilingContainer)
         let result = await parseCommand("list-workspaces --all --format '%{workspace}' --json").cmdOrDie.run(.defaultEnv, .emptyStdin)
         let expected = JSONEncoder.aeroSpaceDefault.encodeToString([
             ["workspace": "a"],

@@ -34,13 +34,13 @@ struct WorkspaceCommand: Command {
                     .succ(io.err("Workspace '\(workspaceName)' is already focused. Tip: use --fail-if-noop to exit with non-zero code"))
             }
         } else {
-            return .from(bool: Workspace.get(byName: workspaceName).focusWorkspace())
+            return .from(bool: Workspace.getOrCreate(byName: workspaceName).focusWorkspace())
         }
     }
 }
 
 @MainActor func getNextPrevWorkspace(current: Workspace, isNext: Bool, wrapAround: Bool, stdin: String?, target: LiveFocus) -> ResOrStr<Workspace> {
-    Result { () throws(String) in
+    Res { () throws(StrError) in
         let stdinWorkspaces: [WorkspaceName] = try stdin?.split(whereSeparator: \.isWhitespace)
             .map { String($0).trim() }
             .filter { !$0.isEmpty }
@@ -49,12 +49,12 @@ struct WorkspaceCommand: Command {
             ?? []
         let currentMonitor = current.workspaceMonitorInfo
         let workspaces: [Workspace] = stdin != nil
-            ? stdinWorkspaces.map { Workspace.get(byName: $0.raw) }
+            ? stdinWorkspaces.map { Workspace.getOrCreate(byName: $0.raw) }
             : Workspace.all.filter { $0.workspaceMonitorInfo.rect.topLeftCorner == currentMonitor.rect.topLeftCorner }
                 .toSet()
                 .union([current])
                 .sorted()
-        if workspaces.isEmpty { throw "The list of workspaces is empty" }
+        if workspaces.isEmpty { throw StrError("The list of workspaces is empty") }
         let index = workspaces.firstIndex(where: { $0 == target.workspace })
             .map { index in isNext ? index + 1 : index - 1 }
             ?? 0
@@ -67,5 +67,5 @@ struct WorkspaceCommand: Command {
                         : "Rached the beginning of the supplied workspaces list",
                 )
                 .get()
-    }
+    }.mapError(\.msg)
 }

@@ -47,7 +47,7 @@ enum AeroObj {
 
 extension [AeroObj] {
     @MainActor
-    func format(_ format: [InterToken<InterVar>]) -> Result<[String], [InterVarExpansionError]> {
+    func format(_ format: [InterToken<InterVar>]) -> Res<[String], [InterVarExpansionError]> {
         var cellTable: [[Cell<String>]] = []
         for obj in self {
             var line: [Cell<String>] = []
@@ -136,7 +136,7 @@ private struct Cell<T> {
 }
 
 extension FormatVar {
-    @MainActor func expandFormatVar(obj: AeroObj) -> Result<Primitive, InterVarExpansionError> {
+    @MainActor func expandFormatVar(obj: AeroObj) -> Res<Primitive, InterVarExpansionError> {
         switch (obj, self) {
             case (.window(let w), .workspace):
                 return w.window.nodeWorkspace.flatMap(AeroObj.workspace).map(expandFormatVar) ?? .success(.string("NULL-WORKSPACE"))
@@ -198,7 +198,7 @@ extension FormatVar {
     }
 }
 
-enum InterVarExpansionError: LocalizedError, CustomStringConvertible {
+enum InterVarExpansionError: CustomStringConvertible {
     case unknownInterpolationVariable(String)
     case nullParent(String)
     case notPossible(String)
@@ -214,12 +214,10 @@ enum InterVarExpansionError: LocalizedError, CustomStringConvertible {
             case .rightPaddingCannotBeExpanded(let msg): msg
         }
     }
-
-    public var errorDescription: String? { description }
 }
 
 extension PlainInterVar {
-    @MainActor func expandFormatVar() -> Result<Primitive, InterVarExpansionError> {
+    @MainActor func expandFormatVar() -> Res<Primitive, InterVarExpansionError> {
         switch self {
             case .newline: .success(.string("\n"))
             case .tab: .success(.string("\t"))
@@ -230,7 +228,7 @@ extension PlainInterVar {
 }
 
 extension InterVar {
-    @MainActor func expandFormatVar(obj: AeroObj) -> Result<Primitive, InterVarExpansionError> {
+    @MainActor func expandFormatVar(obj: AeroObj) -> Res<Primitive, InterVarExpansionError> {
         switch self {
             case .formatVar(let it): it.expandFormatVar(obj: obj)
             case .plainInterVar(let it): it.expandFormatVar()
@@ -252,7 +250,7 @@ private func toLayoutString(tc: TilingContainer) -> String {
     }
 }
 
-private func toLayoutResult(w: Window) -> Result<Primitive, InterVarExpansionError> {
+private func toLayoutResult(w: Window) -> Res<Primitive, InterVarExpansionError> {
     guard let parent = w.parent else { return .failure(.nullParent("NULL-PARENT")) }
     return switch getChildParentRelation(child: w, parent: parent) {
         case .tiling(let tc): .success(.string(toLayoutString(tc: tc)))

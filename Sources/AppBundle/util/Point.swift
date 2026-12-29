@@ -1,6 +1,6 @@
 import CoreFoundation
 
-struct Point: Hashable {
+struct Point: Hashable, Codable {
     public var x: CGFloat = 0
     public var y: CGFloat = 0
 
