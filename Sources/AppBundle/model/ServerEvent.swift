@@ -19,6 +19,17 @@ public struct ServerEvent: Codable, Sendable {
     private var mode: String?
     // periphery:ignore - false positive unused warning. The var properties are serialized to JSON
     private var binding: String?
+    // periphery:ignore - false positive unused warning. The var properties are serialized to JSON
+    private var monitors: [MonitorEntry]?
+    // periphery:ignore - false positive unused warning. The var properties are serialized to JSON
+    private var ok: Bool?
+
+    public struct MonitorEntry: Codable, Sendable, Equatable {
+        // periphery:ignore - false positive unused warning. Serialized to JSON
+        let monitorId: Int // 1-based
+        // periphery:ignore - false positive unused warning. Serialized to JSON
+        let monitorName: String
+    }
 
     public var eventType: ServerEventType { _event }
 
@@ -44,5 +55,13 @@ public struct ServerEvent: Codable, Sendable {
 
     public static func bindingTriggered(mode: String, binding: String) -> ServerEvent {
         ServerEvent(_event: .bindingTriggered, mode: mode, binding: binding)
+    }
+
+    public static func monitorChanged(monitors: [MonitorEntry]) -> ServerEvent {
+        ServerEvent(_event: .monitorChanged, monitors: monitors)
+    }
+
+    public static func configReloaded(ok: Bool) -> ServerEvent {
+        ServerEvent(_event: .configReloaded, ok: ok)
     }
 }

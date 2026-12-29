@@ -30,7 +30,9 @@ func handleSubscribeAndWaitTillError(_ connection: NWConnection, _ args: Subscri
                         workspace: f.workspace.name,
                         monitorId_oneBased: f.workspace.workspaceMonitorInfo.monitorId_oneBased ?? 0,
                     )
-                case .windowDetected, .bindingTriggered: continue
+                case .monitorChanged:
+                    event = .monitorChanged(monitors: currentMonitorEntries())
+                case .windowDetected, .bindingTriggered, .configReloaded: continue
             }
             if await connection.writeAtomic(event, jsonEncoder).error != nil {
                 return
@@ -47,6 +49,23 @@ private let jsonEncoder: JSONEncoder = {
     e.outputFormatting = [.withoutEscapingSlashes, .sortedKeys]
     return e
 }()
+
+@MainActor private var lastKnownMonitors: [ServerEvent.MonitorEntry]? = nil
+
+@MainActor private func currentMonitorEntries() -> [ServerEvent.MonitorEntry] {
+    globalSortedMonitorInfos.enumerated().map { .init(monitorId: $0.offset + 1, monitorName: $0.element.name) }
+}
+
+/// Must be called after Workspace.forceAssignWorkspaces so that subscribers observe the monitors only after
+/// the workspace-to-monitor assignment was applied
+@MainActor func checkOnMonitorsChanged() {
+    let monitors = currentMonitorEntries()
+    let prev = lastKnownMonitors
+    lastKnownMonitors = monitors
+    if let prev, prev != monitors { // The initial state is sent to subscribers on connect
+        broadcastEvent(.monitorChanged(monitors: monitors))
+    }
+}
 
 func broadcastEvent(_ event: ServerEvent) {
     Task.startUnstructured { @MainActor in

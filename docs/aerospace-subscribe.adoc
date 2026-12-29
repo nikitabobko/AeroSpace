@@ -50,6 +50,10 @@ window-detected:: Fired when a new window is detected. Includes `windowId`, `wor
 
 binding-triggered:: Fired when a keyboard binding is triggered. Includes `binding`, `mode`.
 
+monitor-changed:: Fired when the list of monitors (or their names) changes, after AeroSpace has applied `workspace-to-monitor-force-assignment`. Includes `monitors`: the list of all monitors (`monitorId`, `monitorName`).
+
+config-reloaded:: Fired after `reload-config` (excluding `--dry-run`), the config auto-reload, or the "Reload config" menu item. Includes `ok`: `false` if the config contained errors.
+
 // =========================================================== Output Format
 include::util/conditional-output-format-header.adoc[]
 
@@ -60,6 +64,8 @@ Events are output as JSON lines (one JSON object per line):
 {"_event":"focused-workspace-changed","prevWorkspace":"M","workspace":"M"}
 {"_event":"mode-changed","mode":"main"}
 {"_event":"focus-changed","windowId":28218,"workspace":"M"}
+{"_event":"monitor-changed","monitors":[{"monitorId":1,"monitorName":"Built-in Retina Display"},{"monitorId":2,"monitorName":"DELL U2720Q"}]}
+{"_event":"config-reloaded","ok":true}
 ----
 
 // end::body[]
