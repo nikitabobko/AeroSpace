@@ -1,8 +1,9 @@
 import Common
 
-struct CmdEnv {
+struct CmdEnv: Sendable {
     var windowId: OpaqueWindowId? = nil
     var workspaceName: String? = nil
+    var quitServerRequestRef: QuitServerRequest? = nil
 
     static let defaultEnv: CmdEnv = .init()
 
@@ -35,4 +36,9 @@ struct CmdEnv {
         }
         return result
     }
+}
+
+final class QuitServerRequest: Sendable {
+    @MainActor var isRequested = false
+    init() {}
 }

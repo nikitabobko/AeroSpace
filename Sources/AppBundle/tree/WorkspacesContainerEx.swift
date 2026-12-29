@@ -36,7 +36,7 @@ extension WorkspacesContainer {
 // todo accepting point parameter looks suboptimal
 @MainActor private func getStubWorkspace(forPoint point: Point) -> Workspace {
     let container = point.monitorApproximation.toMonitorOrRearrangeMonitors().getWorkspacesContainerOrCreate()
-    if let prev = container.prevVisibleWorkspaceName.map({ Workspace.get(byName: $0) }),
+    if let prev = container.prevVisibleWorkspaceName.map({ Workspace.getOrCreate(byName: $0) }),
        !prev.isVisible && prev.workspaceMonitorInfo.rect.topLeftCorner == point && prev.forceAssignedMonitorInfo == nil
     {
         return prev
@@ -45,7 +45,7 @@ extension WorkspacesContainer {
         return candidate
     }
     return (1 ... Int.max).lazy
-        .map { Workspace.get(byName: String($0)) }
+        .map { Workspace.getOrCreate(byName: String($0)) }
         .first { $0.isEffectivelyEmpty && !$0.isVisible && !config.persistentWorkspaces.contains($0.name) && $0.forceAssignedMonitorInfo == nil }
         .orDie("Can't create empty workspace")
 }

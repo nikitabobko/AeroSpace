@@ -19,7 +19,7 @@ extension Sequence {
         return iter.next()
     }
 
-    public func mapAllOrFailure<T, E>(_ transform: (Self.Element) -> Result<T, E>) -> Result<[T], E> {
+    public func mapAllOrFailure<T, E>(_ transform: (Self.Element) -> Res<T, E>) -> Res<[T], E> {
         var result: [T] = []
         for element in self {
             switch transform(element) {
@@ -47,7 +47,7 @@ extension Sequence {
         return .cmd(result)
     }
 
-    public func mapAllOrFailures<T, E>(_ transform: (Self.Element) -> Result<T, E>) -> Result<[T], [E]> {
+    public func mapAllOrFailures<T, E>(_ transform: (Self.Element) -> Res<T, E>) -> Res<[T], [E]> {
         var result: [T] = []
         var errors: [E] = []
         for element in self {

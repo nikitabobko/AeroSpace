@@ -68,15 +68,20 @@ final class MacApp: AbstractApp {
                     (refreshObs, [kAXWindowCreatedNotification, kAXFocusedWindowChangedNotification] + (experimentalNativeTabs ? [kAXMainWindowChangedNotification] : [])),
                 ]
                 let job = RunLoopJob(.cancellable)
-                let subscriptions = (try? unsafe AxSubscription.bulkSubscribe(nsApp, axApp, job, handlers)) ?? []
-                let isGood = !subscriptions.isEmpty
-                let app = isGood ? MacApp(nsApp, axApp, subscriptions, Thread.current) : nil
+                let (app, isApiDisabled): (MacApp?, Bool) = switch try? unsafe AxSubscription.bulkSubscribe(nsApp, axApp, job, handlers) {
+                    case .success(let subscriptions): (MacApp(nsApp, axApp, subscriptions, Thread.current), false)
+                    // AXIsProcessTrusted() keeps returning true in this state. E.g. after the app bundle is replaced on disk
+                    case .failure(let error): (nil, error == .apiDisabled)
+                    case nil: (nil, false)
+                }
+                let isGood = app != nil
 
                 let appAxSubscriptionsThreadGuarded = app?.appAxSubscriptions
                 let windowsThreadGuarded = app?.windows
                 let axAppThreadGuarded = app?.axApp
 
                 Task.startUnstructured { @MainActor in
+                    if isApiDisabled { TrayMenuModel.shared.isAxApiDisabled = true }
                     allAppsMap[pid] = app
                     wipPids[pid] = nil
                     await wip.signalToAll()
@@ -180,16 +185,10 @@ final class MacApp: AbstractApp {
 
     func setAxFrameForTermination(_ windowId: OpaqueWindowId, _ topLeft: Point?, _ size: CGSize?) {
         setFrameJobs.removeValue(forKey: windowId)?.cancel()
-        let semaphore = DispatchSemaphore(value: 0)
-        let job = withWindowAsync(windowId, .nonCancellable) { [axApp] window, job in
+        withWindowBlocking(windowId) { [axApp] window, job in
             try? disableAnimations(app: axApp.threadGuarded, job) {
                 try setFrame(window, topLeft, size, job)
             }
-            semaphore.signal()
-        }
-        switch job.isCancelled {
-            case true: return
-            case false: semaphore.wait()
         }
     }
 
@@ -206,13 +205,8 @@ final class MacApp: AbstractApp {
     }
 
     func getAxRectForTermination(_ windowId: OpaqueWindowId) -> Rect? {
-        let future = CompletableFuture<Rect?>()
-        let job = withWindowAsync(windowId, .nonCancellable) { window, _ in
-            future.complete(AppBundle::getAxRect(window: window))
-        }
-        return switch job.isCancelled {
-            case true: nil
-            case false: future.blockingGet()
+        withWindowBlocking(windowId) { window, _ in
+            AppBundle::getAxRect(window: window)
         }
     }
 
@@ -348,6 +342,7 @@ final class MacApp: AbstractApp {
                     case .timeout: return .timeout
                 }
                 var aliveOrInvisible: [UInt32: AxWindow] = windows.threadGuarded.filter { !bgTabsScheduledForPrune.contains($0.key) }
+                // #lockscreen
                 // Second line of defence against lock screen. See the first line of defence: closedWindowsCache
                 // Second and third lines of defence are technically needed only to avoid potential flickering
                 if frontmostAppBundleId != lockScreenAppBundleId {
@@ -448,6 +443,16 @@ final class MacApp: AbstractApp {
             try? body(window.ax, job)
         } ?? .cancelled
     }
+
+    @discardableResult
+    private func withWindowBlocking<T>(_ windowId: OpaqueWindowId, _ body: @Sendable @escaping (AXUIElement, RunLoopJob) -> T?) -> T? {
+        guard let nativeWindowId = nativeWindowId(of: windowId), let thread else { return nil }
+        let future = CompletableFuture<T?>()
+        thread.runInLoopAsync(job: RunLoopJob(.nonCancellable)) { [windows] job in
+            future.complete(windows.threadGuarded[nativeWindowId].flatMap { body($0.ax, job) })
+        }
+        return future.blockingGet()
+    }
 }
 
 // periphery:ignore - Equatable
@@ -497,9 +502,10 @@ private final class AxWindow {
             (movedObs, [kAXMovedNotification]),
             (resizedObs, [kAXResizedNotification]),
         ]
-        let subscriptions = try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers)
-        if subscriptions.isEmpty { return nil }
-        return AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
+        return switch try unsafe AxSubscription.bulkSubscribe(nsApp, ax, job, handlers) {
+            case .success(let subscriptions): AxWindow(windowId: windowId, ax, fingerprint, subscriptions)
+            case .failure: nil
+        }
     }
 }
 

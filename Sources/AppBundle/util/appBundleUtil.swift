@@ -6,26 +6,32 @@ import os
 let signposter = OSSignposter(subsystem: aeroSpaceAppId, category: .pointsOfInterest)
 
 let myPid = NSRunningApplication.current.processIdentifier
-let lockScreenAppBundleId = "com.apple.loginwindow"
+let lockScreenAppBundleId = "com.apple.loginwindow" // #lockscreen
 
-func interceptTermination(_ _signal: Int32) {
-    signal(_signal, { (signal: Int32) in
-        check(Thread.current.isMainThread)
-        Task.startUnstructured { @MainActor in
-            terminationHandler?.beforeTermination()
-            exit(signal)
-        }
-    } as sig_t)
+@MainActor private var terminationSignalSources: [DispatchSourceSignal] = []
+
+@MainActor
+private func interceptTermination(_ sig: Int32) {
+    signal(sig, SIG_IGN)
+    let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+    source.setEventHandler { MainActor.assumeIsolated { quitApp() } }
+    source.resume()
+    terminationSignalSources.append(source)
 }
 
 @MainActor
 func initTerminationHandler() {
     unsafe _terminationHandler = AppServerTerminationHandler()
+    NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+        MainActor.assumeIsolated { terminationHandler?.beforeTermination(isDie: false) }
+    }
+    interceptTermination(SIGTERM)
+    interceptTermination(SIGINT)
 }
 
 private struct AppServerTerminationHandler: TerminationHandler {
     @MainActor
-    func beforeTermination() {
+    func beforeTermination(isDie: Bool) {
         // Make all windows fullscreen before Quit
         for window in MacWindow.allWindowsMap.values {
             // makeAllWindowsVisibleAndRestoreSize may be invoked when something went wrong (e.g. some windows are unbound)
@@ -39,6 +45,8 @@ private struct AppServerTerminationHandler: TerminationHandler {
             )
             window.macApp.setAxFrameForTermination(window.windowId, point, windowSize)
         }
+        // After restoring the windows because the tree may be broken during die, and saving it may die again
+        savePersistedWorld(isDie: isDie)
         if isDebug {
             let semaphore = DispatchSemaphore(value: 0)
             // Use Task.detached to avoid inheriting @MainActor.
@@ -52,8 +60,17 @@ private struct AppServerTerminationHandler: TerminationHandler {
     }
 }
 
-@MainActor
-func terminateApp() -> Never {
+@MainActor func restartApp() -> Never {
+    let bundle = Bundle.main.bundleURL
+    if bundle.pathExtension == "app" {
+        // `open` merely activates the app if it's still running. Wait for this process to exit first
+        let script = "while /bin/kill -0 \"$0\" 2> /dev/null; do /bin/sleep 0.1; done; exec /usr/bin/open \"$1\""
+        _ = try? Process.run(URL(filePath: "/bin/sh"), arguments: ["-c", script, String(myPid), bundle.path])
+    }
+    quitApp()
+}
+
+@MainActor func quitApp() -> Never {
     NSApplication.shared.terminate(nil)
     die("Unreachable code")
 }

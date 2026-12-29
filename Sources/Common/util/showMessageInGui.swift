@@ -7,9 +7,9 @@ func showMessageInGui(filenameIfConsoleApp: String, title: String, message: Stri
         print(titleAndMessage)
     } else {
         let cachesDir = URL(filePath: "/tmp/bobko.aerospace/")
-        Result { try FileManager.default.createDirectory(at: cachesDir, withIntermediateDirectories: true) }.getOrDie()
+        Res { try FileManager.default.createDirectory(at: cachesDir, withIntermediateDirectories: true) }.getOrDie()
         let file = cachesDir.appending(component: filenameIfConsoleApp)
-        Result { try (titleAndMessage + "\n").write(to: file, atomically: true, encoding: .utf8) }.getOrDie()
+        Res { try (titleAndMessage + "\n").write(to: file, atomically: true, encoding: .utf8) }.getOrDie()
 
         file.absoluteURL.open(with: URL(filePath: "/System/Applications/Utilities/Console.app"))
     }

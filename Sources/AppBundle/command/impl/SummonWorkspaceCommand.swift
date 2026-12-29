@@ -6,7 +6,7 @@ struct SummonWorkspaceCommand: Command {
     /*conforms*/ let shouldResetClosedWindowsCache = true
 
     func run(_ env: CmdEnv, _ io: CmdIo) -> BinaryExitCode {
-        let workspace = Workspace.get(byName: args.target.val.raw)
+        let workspace = Workspace.getOrCreate(byName: args.target.val.raw)
         let monitor = globalFocus.workspace.workspaceMonitorInfo
         if monitor.visibleWorkspace == workspace {
             return switch args.failIfNoop {

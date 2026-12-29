@@ -56,7 +56,7 @@ public func dieT<T>(_ __message: String = "", fileId: MyFileId = #myFileId) -> T
     if let terminationHandler, !recursionDetectorDuringTermination {
         MainActor.runSync {
             $recursionDetectorDuringTermination.withValue(true) {
-                terminationHandler.beforeTermination()
+                terminationHandler.beforeTermination(isDie: true)
             }
         }
     }

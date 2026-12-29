@@ -3,7 +3,7 @@ import Foundation
 
 extension [AeroObj] {
     @MainActor
-    func formatToJson(_ format: [InterToken<InterVar>], ignoreRightPaddingVar: Bool) -> Result<String, String> {
+    func formatToJson(_ format: [InterToken<InterVar>], ignoreRightPaddingVar: Bool) -> Res<String, String> {
         var list: [[String: Primitive]] = []
         for richObj in self {
             var rawObj: [String: Primitive] = [:]

@@ -8,7 +8,7 @@ struct BalanceSizesCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testBalanceSizesCommand() async {
-        let workspace = Workspace.get(byName: name).apply { wsp in
+        let workspace = Workspace.getOrCreate(byName: name).apply { wsp in
             wsp.rootTilingContainer.apply {
                 TestWindow.new(id: 1, parent: $0).setWeight(wsp.rootTilingContainer.orientation, 1)
                 TestWindow.new(id: 2, parent: $0).setWeight(wsp.rootTilingContainer.orientation, 2)
@@ -28,7 +28,7 @@ struct BalanceSizesCommandTest {
         var window1: Window!
         var window2: Window!
         var window3: Window!
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             window1 = TestWindow.new(id: 1, parent: $0, adaptiveWeight: 2)
             window2 = TestWindow.new(id: 2, parent: $0, adaptiveWeight: 4)
             window3 = TestWindow.new(id: 3, parent: $0, adaptiveWeight: 6)
@@ -52,7 +52,7 @@ struct BalanceSizesCommandTest {
         var invisibleContainer: TilingContainer!
         var invisibleNestedWindow: Window!
         var nestedWindows: [Window] = []
-        let workspace = Workspace.get(byName: name).apply { wsp in
+        let workspace = Workspace.getOrCreate(byName: name).apply { wsp in
             wsp.rootTilingContainer.apply {
                 let orientation = wsp.rootTilingContainer.orientation
                 TestWindow.new(id: 1, parent: $0).setWeight(orientation, 1)

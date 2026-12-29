@@ -7,14 +7,15 @@ struct WorkspaceTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testGarbageCollectedWorkspaceIsUnbound() {
-        let garbage = Workspace.get(byName: "a")
+        let garbage = Workspace.getOrCreate(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()
         #expect(garbage.parent == nil)
-        #expect(Workspace.get(byName: "a") !== garbage)
+        #expect(Workspace.getOrCreate(byName: "a") !== garbage)
     }
 
     @Test func testGarbageCollectAndForceAssignDontDuplicateWorkspaces() {
         config.workspaceToMonitorForceAssignment = ["a": [.main]]
+        #expect(Workspace.getOrCreate(byName: "a").focusWorkspace())
         for _ in 1 ... 3 {
             Workspace.garbageCollectUnusedWorkspaces()
             Workspace.forceAssignWorkspaces()
@@ -23,10 +24,18 @@ struct WorkspaceTest {
         #expect(container.children.filterIsInstance(of: Workspace.self).count { $0.name == "a" } == 1)
     }
 
-    @Test func testUpdateTrayTextAfterGarbageCollection() {
-        _ = Workspace.get(byName: "a")
+    @Test func testForceAssignedWorkspaceIsGarbageCollected() {
+        config.workspaceToMonitorForceAssignment = ["a": [.main]]
+        _ = Workspace.getOrCreate(byName: "a")
         Workspace.garbageCollectUnusedWorkspaces()
-        #expect(Workspace.get(byName: "a").focusWorkspace())
+        Workspace.forceAssignWorkspaces()
+        #expect(!Workspace.all.contains { $0.name == "a" })
+    }
+
+    @Test func testUpdateTrayTextAfterGarbageCollection() {
+        _ = Workspace.getOrCreate(byName: "a")
+        Workspace.garbageCollectUnusedWorkspaces()
+        #expect(Workspace.getOrCreate(byName: "a").focusWorkspace())
         updateTrayText()
         #expect(mainMonitorInfo.visibleWorkspace === globalFocus.workspace)
     }

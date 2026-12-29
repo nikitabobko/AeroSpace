@@ -8,7 +8,7 @@ struct CloseCommandTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testSimple() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             _ = TestWindow.new(id: 1, parent: $0).focusWindow()
             TestWindow.new(id: 2, parent: $0)
         }
@@ -23,7 +23,7 @@ struct CloseCommandTest {
     }
 
     @Test func testCloseViaWindowIdFlag() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             _ = TestWindow.new(id: 1, parent: $0).focusWindow()
             TestWindow.new(id: 2, parent: $0)
         }

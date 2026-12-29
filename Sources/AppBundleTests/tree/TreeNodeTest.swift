@@ -7,7 +7,7 @@ struct TreeNodeTest {
     init() { setUpWorkspacesForTests() }
 
     @Test func testChildParentCyclicReferenceMemoryLeak() {
-        let workspace = Workspace.get(byName: name) // Don't cache root node
+        let workspace = Workspace.getOrCreate(byName: name) // Don't cache root node
         let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
 
         #expect(window.parent != nil)
@@ -16,7 +16,7 @@ struct TreeNodeTest {
     }
 
     @Test func testIsEffectivelyEmpty() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
 
         #expect(workspace.isEffectivelyEmpty)
         weak let window: TestWindow? = .new(id: 1, parent: workspace.rootTilingContainer)
@@ -31,7 +31,7 @@ struct TreeNodeTest {
     }
 
     @Test func testBindWeightAuto_skipsTombstones() {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer
         TestWindow.new(id: 1, parent: root, adaptiveWeight: 2)
         TestWindow.new(id: 2, parent: root, adaptiveWeight: 10).lifeStatus = .invisible
         TestWindow.new(id: 3, parent: root, adaptiveWeight: 4)
@@ -42,7 +42,7 @@ struct TreeNodeTest {
     }
 
     @Test func testBindWeightAuto_onlyTombstoneSiblings() {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer
         TestWindow.new(id: 1, parent: root, adaptiveWeight: 10).lifeStatus = .dead
         TestWindow.new(id: 2, parent: root, adaptiveWeight: 20).lifeStatus = .invisible
 
@@ -51,14 +51,14 @@ struct TreeNodeTest {
     }
 
     @Test func testBindWeightAuto_noSiblings() {
-        let root = Workspace.get(byName: name).rootTilingContainer
+        let root = Workspace.getOrCreate(byName: name).rootTilingContainer
 
         let window = TestWindow.new(id: 1, parent: root, adaptiveWeight: WEIGHT_AUTO)
         assertEquals(window.getWeight(root.orientation), 1)
     }
 
     @Test func testNormalizeContainers_dontRemoveRoot() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         weak let root = workspace.rootTilingContainer
         func test() {
             #expect(root != nil)
@@ -74,7 +74,7 @@ struct TreeNodeTest {
 
     @Test func testNormalizeContainers_singleWindowChild() {
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 0, parent: $0)
             TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -90,7 +90,7 @@ struct TreeNodeTest {
 
     @Test func testNormalizeContainers_rootSingleContainerChild() {
         config.enableNormalizationFlattenContainers = true
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         var window3: TestWindow!
         workspace.rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
@@ -108,7 +108,7 @@ struct TreeNodeTest {
     }
 
     @Test func testNormalizeContainers_removeEffectivelyEmpty() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         workspace.rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 _ = TilingContainer.newHTiles(parent: $0, adaptiveWeight: 1)
@@ -120,7 +120,7 @@ struct TreeNodeTest {
     }
 
     @Test func testNormalizeContainers_flattenContainers() {
-        let workspace = Workspace.get(byName: name) // Don't cache root node
+        let workspace = Workspace.getOrCreate(byName: name) // Don't cache root node
         workspace.rootTilingContainer.apply {
             TilingContainer.newVTiles(parent: $0, adaptiveWeight: 1).apply {
                 TestWindow.new(id: 1, parent: $0, adaptiveWeight: 1)
@@ -135,7 +135,7 @@ struct TreeNodeTest {
     }
 
     @Test func testMostRecentWindowRecursive_skipsEmptyFloatingContainer() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         var window2: Window!
         workspace.rootTilingContainer.apply {
             TestWindow.new(id: 1, parent: $0)
@@ -149,7 +149,7 @@ struct TreeNodeTest {
     }
 
     @Test func testMostRecentWindowRecursive_skipsEmptyRootTilingContainer() {
-        let workspace = Workspace.get(byName: name)
+        let workspace = Workspace.getOrCreate(byName: name)
         let floating = TestWindow.new(id: 1, parent: workspace.floatingWindowsContainer)
         TestWindow.new(id: 2, parent: workspace.rootTilingContainer).unbindFromParent()
 
