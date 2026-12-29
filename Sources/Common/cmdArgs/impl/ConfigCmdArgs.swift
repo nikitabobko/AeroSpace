@@ -9,7 +9,7 @@ public struct ConfigCmdArgs: CmdArgs, Equatable {
             "--major-keys": trueBoolFlag(\.majorKeys),
             "--all-keys": trueBoolFlag(\.allKeys),
             "--config-path": trueBoolFlag(\.configPath),
-            "--get": singleValueSubArgParser(\.keyNameToGet, "<name>", Result.success),
+            "--get": singleValueSubArgParser(\.keyNameToGet, "<name>", Res.success),
         ],
         posArgs: [],
     )

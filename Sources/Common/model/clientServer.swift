@@ -44,8 +44,8 @@ public struct ClientRequest: Codable, Sendable, Withable, Equatable {
         self.workspace = .some(workspace)
     }
 
-    public static func decodeJson(_ data: Data) -> Result<ClientRequest, String> {
-        Result { try JSONDecoder().decode(Self.self, from: data) }.mapError { $0.localizedDescription }
+    public static func decodeJson(_ data: Data) -> Res<ClientRequest, String> {
+        Res { try JSONDecoder().decode(Self.self, from: data) }.mapError { $0.localizedDescription }
     }
 
     enum CodingKeys: String, CodingKey {

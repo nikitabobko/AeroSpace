@@ -34,7 +34,7 @@ struct TestCommandTest {
     }
 
     @Test func testExec() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -60,7 +60,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecNoWindow() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
 
         assertEquals(
             await parseCommand("test %{window-id} = 1").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -71,7 +71,7 @@ struct TestCommandTest {
     @Test func testExecWorkspaceContextSuccess() async {
         // Exercises the workspace-only branch of `_lhs` where no window is focused
         // and the lhs interpolation variable resolves against the workspace target.
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
 
         assertEquals(
             await parseCommand("test %{workspace-is-focused} = true").cmdOrDie.run(.defaultEnv, .emptyStdin),
@@ -80,7 +80,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecBoolEquals() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -96,7 +96,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecIntEqualsRhsNotInt() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -107,7 +107,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecIntMatchesRegexIncompatible() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -118,7 +118,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecStringEquals() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -134,7 +134,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecStringMatchesRegex() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -150,7 +150,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecStringMatchesRegexInvalidPattern() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 
@@ -161,7 +161,7 @@ struct TestCommandTest {
     }
 
     @Test func testExecTargetResolutionFailure() async {
-        assertEquals(Workspace.get(byName: name).focusWorkspace(), true)
+        assertEquals(Workspace.getOrCreate(byName: name).focusWorkspace(), true)
         let env = CmdEnv.defaultEnv.withWindowId(9999)
 
         assertEquals(
@@ -171,7 +171,7 @@ struct TestCommandTest {
     }
 
     @Test func testNotExec() async {
-        Workspace.get(byName: name).rootTilingContainer.apply {
+        Workspace.getOrCreate(byName: name).rootTilingContainer.apply {
             assertEquals(TestWindow.new(id: 1, parent: $0).focusWindow(), true)
         }
 

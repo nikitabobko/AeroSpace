@@ -47,7 +47,7 @@ func readConfig(forceConfigUrl: URL?) -> ReadConfigResult {
     return ReadConfigResult(configUrl: configUrl, parseConfigResult: parseConfig(configStr))
 }
 
-struct ConfigParseDiagnostic: Error, Equatable {
+struct ConfigParseDiagnostic: Equatable {
     let backtrace: ConfigBacktrace
     let message: String
     let preventConfigReload: Bool // for severe config errors (like TOML parse error)
@@ -74,7 +74,7 @@ struct ConfigParseDiagnostic: Error, Equatable {
     }
 }
 
-typealias ResOrConfigParseDiagnostic<T> = Result<T, ConfigParseDiagnostic>
+typealias ResOrConfigParseDiagnostic<T> = Res<T, ConfigParseDiagnostic>
 
 extension ParserProtocol {
     func transformRawConfig(_ raw: S,

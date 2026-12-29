@@ -11,7 +11,7 @@ struct SubscribeCmdArgsTest {
             case .cmd(let args):
                 assertEquals(args.events, Set([.focusChanged, .modeChanged]))
             case .help, .failure:
-                Issue.record(Comment(rawValue: "Expected success"))
+                Issue.record("Expected success")
         }
     }
 
@@ -21,7 +21,7 @@ struct SubscribeCmdArgsTest {
             case .cmd(let args):
                 assertEquals(args.events, Set(ServerEventType.allCases))
             case .help, .failure:
-                Issue.record(Comment(rawValue: "Expected success"))
+                Issue.record("Expected success")
         }
     }
 
@@ -29,7 +29,7 @@ struct SubscribeCmdArgsTest {
         let result = parseSubscribeCmdArgs(["unknown-event"].slice)
         switch result {
             case .cmd, .help:
-                Issue.record(Comment(rawValue: "Expected failure"))
+                Issue.record("Expected failure")
             case .failure(let err):
                 let expectedMsg = """
                     ERROR: Can't parse 'unknown-event'.
@@ -43,7 +43,7 @@ struct SubscribeCmdArgsTest {
         let result = parseSubscribeCmdArgs(["focus-changed", "focus-changed"].slice)
         switch result {
             case .cmd, .help:
-                Issue.record(Comment(rawValue: "Expected failure"))
+                Issue.record("Expected failure")
             case .failure(let err):
                 assertEquals(err, .init("ERROR: Duplicate event 'focus-changed'", 2))
         }
@@ -53,7 +53,7 @@ struct SubscribeCmdArgsTest {
         let result = parseSubscribeCmdArgs([String]().slice)
         switch result {
             case .cmd, .help:
-                Issue.record(Comment(rawValue: "Expected failure"))
+                Issue.record("Expected failure")
             case .failure(let err):
                 assertEquals(err, .init("Either --all or at least one <event> must be specified", 2))
         }
@@ -63,7 +63,7 @@ struct SubscribeCmdArgsTest {
         let result = parseSubscribeCmdArgs(["--all", "focus-changed"].slice)
         switch result {
             case .cmd, .help:
-                Issue.record(Comment(rawValue: "Expected failure"))
+                Issue.record("Expected failure")
             case .failure(let err):
                 assertEquals(err, .init("--all conflicts with specifying individual events", 2))
         }

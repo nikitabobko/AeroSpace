@@ -16,7 +16,7 @@ public struct ListWindowsCmdArgs: CmdArgs {
             "--monitor": ArgParser(\.filteringFlags.monitors, parseMonitorIds),
             "--workspace": ArgParser(\.filteringFlags.workspaces, parseWorkspaces),
             "--pid": singleValueSubArgParser(\.filteringFlags.pidFilter, "<pid>") { Int32($0).toResult("Can't convert to Int32") },
-            "--app-bundle-id": singleValueSubArgParser(\.filteringFlags.appIdFilter, "<app-bundle-id>", Result.success),
+            "--app-bundle-id": singleValueSubArgParser(\.filteringFlags.appIdFilter, "<app-bundle-id>", Res.success),
 
             // Formatting flags
             "--format": formatParser(\._format, for: .window),

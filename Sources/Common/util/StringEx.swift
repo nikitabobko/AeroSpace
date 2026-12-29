@@ -1,13 +1,11 @@
 import Foundation
 
-public typealias ResOrStr<T> = Result<T, String>
-extension String: @retroactive LocalizedError { // Make it possible to use String in Result. todo migrate to self written Result monad
-    public var errorDescription: String? { self }
-}
+public typealias ResOrStr<T> = Res<T, String>
 
-// Make it possible to use [String] in Result. todo migrate to self written Result monad
-extension Array: @retroactive Error where Element: Error {}
-extension Array: @retroactive LocalizedError where Element: LocalizedError {}
+public struct StrError: Error {
+    public let msg: String
+    public init(_ msg: String) { self.msg = msg }
+}
 
 extension String {
     public func trim() -> String {
@@ -75,7 +73,7 @@ extension [[String]] {
 
 
 extension String {
-    public func interpolate(with variables: [String: String]) -> Result<String, [String]> {
+    public func interpolate(with variables: [String: String]) -> Res<String, [String]> {
         rawInterpolationTokens(interpolationChar: "$")
             .mapError { [$0] }
             .flatMap { tokens in
@@ -94,7 +92,7 @@ extension String {
     public func interpolationTokens<T>(
         interpolationChar: Character,
         ofInterVarType type: T.Type,
-    ) -> Result<[InterToken<T>], String> where T: Sendable, T: Equatable, T: CaseIterable, T: RawRepresentable, T.RawValue == String {
+    ) -> Res<[InterToken<T>], String> where T: Sendable, T: Equatable, T: CaseIterable, T: RawRepresentable, T.RawValue == String {
         rawInterpolationTokens(interpolationChar: interpolationChar).flatMap { rawTokens in
             var result: [InterToken<T>] = []
             for token in rawTokens {
@@ -112,7 +110,7 @@ extension String {
         }
     }
 
-    func rawInterpolationTokens(interpolationChar: Character) -> Result<[RawStringInterToken], String> {
+    func rawInterpolationTokens(interpolationChar: Character) -> Res<[RawStringInterToken], String> {
         var mode: InterpolationParserState = .stringLiteral(currLiteral: "")
         var result: [RawStringInterToken] = []
         for char: Character? in (Array(self) + [nil]) {
