@@ -1,11 +1,35 @@
 @testable import AppBundle
 import Common
+import Foundation
 import Testing
 
 @MainActor
 @Suite(.serializedGlobally)
 struct LayoutCommandTest {
     init() { setUpWorkspacesForTests() }
+
+    @Test func testSwitchToVerticalAfterResize() async throws {
+        config.gaps = .zero
+        let workspace = Workspace.getOrCreate(byName: name)
+        let first = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        let second = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        #expect(first.focusWindow())
+        try await workspace.layoutWorkspace()
+        await parseCommand("resize width 1560").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        try await workspace.layoutWorkspace()
+        #expect(first.hWeight == 1560)
+        #expect(second.hWeight == 360)
+
+        await parseCommand("layout tiles horizontal vertical").cmdOrDie.run(.defaultEnv, .emptyStdin)
+        try await workspace.layoutWorkspace()
+
+        let height = try #require(workspace.lastAppliedLayoutPhysicalRect).height
+        let position = try #require(second.requestedPosition)
+        let size = try #require(second.requestedSize)
+        #expect(workspace.workspaceMonitorInfo.visibleRect.contains(position))
+        #expect(size.height == height * 360 / 1920)
+        #expect(position.y + size.height == height)
+    }
 
     @Test func testParse() {
         assertNil(parseCommand("layout v_tiles h_tiles").errorOrNil)
