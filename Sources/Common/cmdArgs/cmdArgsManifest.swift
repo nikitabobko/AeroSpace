@@ -126,7 +126,7 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
             case .quitServer:
                 result[kind.rawValue] = SubCommandParser(QuitServerCmdArgs.init)
             case .reloadConfig:
-                result[kind.rawValue] = SubCommandParser(ReloadConfigCmdArgs.init)
+                result[kind.rawValue] = SubCommandParser(parseReloadConfigCmdArgs)
             case .resize:
                 result[kind.rawValue] = SubCommandParser(parseResizeCmdArgs)
             case .runCallback:

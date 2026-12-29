@@ -9,7 +9,7 @@ include::util/man-attributes.adoc[]
 == Synopsis
 [verse]
 // tag::synopsis[]
-aerospace reload-config [-h|--help] [--no-gui] [--dry-run] [--warnings-as-errors]
+aerospace reload-config [-h|--help] [--no-gui] [--dry-run] [--warnings-as-errors] [--config-path <path>]
 
 // end::synopsis[]
 
@@ -31,6 +31,7 @@ include::util/conditional-options-header.adoc[]
 --no-gui:: Don't open GUI to show error. Only use stdout to report errors.
 --dry-run:: Validate the config and show errors (if any) but don't reload the config.
 --warnings-as-errors:: Treat warnings as errors: print them to stdout, open the GUI diagnostics window, and return a non-zero exit code.
+--config-path <path>:: Validate the config at the absolute `<path>` instead of the currently active config. Requires `--dry-run`.
 
 include::util/conditional-exit-code-header.adoc[]
 
