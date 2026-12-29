@@ -273,6 +273,13 @@ struct FormatTest {
         assertPrimitive(FormatVar.monitor(.monitorName).expandFormatVar(obj: obj), .string(monitor.name))
         assertPrimitive(FormatVar.monitor(.monitorIsMain).expandFormatVar(obj: obj), .bool(true))
         assertPrimitive(FormatVar.monitor(.monitorId_oneBased).expandFormatVar(obj: obj), .int(Int64(1)))
+        assertPrimitive(FormatVar.monitor(.monitorVendorId).expandFormatVar(obj: obj), .int(Int64(monitor.vendorId)))
+        assertPrimitive(FormatVar.monitor(.monitorModelId).expandFormatVar(obj: obj), .int(Int64(monitor.modelId)))
+        assertPrimitive(FormatVar.monitor(.monitorSerialNumber).expandFormatVar(obj: obj), .int(Int64(monitor.serialNumber)))
+        assertPrimitive(FormatVar.monitor(.monitorX).expandFormatVar(obj: obj), .int(0))
+        assertPrimitive(FormatVar.monitor(.monitorY).expandFormatVar(obj: obj), .int(0))
+        assertPrimitive(FormatVar.monitor(.monitorWidth).expandFormatVar(obj: obj), .int(1920))
+        assertPrimitive(FormatVar.monitor(.monitorHeight).expandFormatVar(obj: obj), .int(1080))
     }
 
     @Test func testExpandAppVars() {

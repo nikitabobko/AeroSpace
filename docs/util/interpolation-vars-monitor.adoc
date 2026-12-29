@@ -2,3 +2,10 @@
 %{monitor-appkit-nsscreen-screens-id}:: 1-based index of the belonging monitor in `NSScreen.screens` array. Useful for integration with other tools that might be using `NSScreen.screens` ordering (like sketchybar).
 %{monitor-name}:: String. Name of the belonging monitor
 %{monitor-is-main}:: Boolean. `true` if the monitor is main.
+%{monitor-vendor-id}:: Number. `CGDisplayVendorNumber` of the belonging monitor.
+%{monitor-model-id}:: Number. `CGDisplayModelNumber` of the belonging monitor.
+%{monitor-serial-number}:: Number. `CGDisplaySerialNumber` of the belonging monitor. `0` if the monitor doesn't report it. Identical monitors may report the same value, so it's not guaranteed to be unique
+%{monitor-x}:: Number. X coordinate of the left edge of the belonging monitor. The origin is the top left corner of the main monitor
+%{monitor-y}:: Number. Y coordinate of the top edge of the belonging monitor. The origin is the top left corner of the main monitor
+%{monitor-width}:: Number. Width of the belonging monitor
+%{monitor-height}:: Number. Height of the belonging monitor
