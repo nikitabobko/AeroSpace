@@ -28,6 +28,14 @@ final class TestWindow: Window, CustomStringConvertible {
         TestApp.shared.focusedWindow = self
     }
 
+    private(set) var requestedPosition: Point?
+    private(set) var requestedSize: CGSize?
+
+    override func setAxFrame(_ topLeft: Point?, _ size: CGSize?) {
+        requestedPosition = topLeft
+        requestedSize = size
+    }
+
     override func closeAxWindow() {
         unbindFromParent()
     }

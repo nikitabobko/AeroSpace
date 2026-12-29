@@ -120,19 +120,25 @@ extension TilingContainer {
 
         let inhabitedChildren = inhabitedChildren
 
-        guard let delta = ((orientation == .h ? width : height) - CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) }))
-            .div(inhabitedChildren.count) else { return }
+        let available = orientation == .h ? width : height
+        let total = CGFloat(inhabitedChildren.sumOfDouble { $0.getWeight(orientation) })
+        guard let delta = (available - total).div(inhabitedChildren.count) else { return }
 
+        let rawGap = CGFloat(context.resolvedGaps.inner.get(orientation))
         let lastIndex = inhabitedChildren.indices.last
+        func gap(at i: Int) -> CGFloat {
+            rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0)
+        }
+
+        // Shrinking every tile by the same amount can erase a smaller tile, e.g. after changing orientation.
+        let spaceForTiles = available - rawGap * CGFloat(inhabitedChildren.count - 1)
+        let useProportions = delta < 0 && total > 0 && spaceForTiles > 0 && inhabitedChildren.indices.contains { i in
+            inhabitedChildren[i].getWeight(orientation) + delta <= gap(at: i)
+        }
         for (i, child) in inhabitedChildren.enumerated() {
-            child.setWeight(orientation, child.getWeight(orientation) + delta)
-            let rawGap = context.resolvedGaps.inner.get(orientation).toDouble()
-            // Gaps. Consider 4 cases:
-            // 1. Multiple children. Layout first child
-            // 2. Multiple children. Layout last child
-            // 3. Multiple children. Layout child in the middle
-            // 4. Single child   let rawGap = gaps.inner.get(orientation).toDouble()
-            let gap = rawGap - (i == 0 ? rawGap / 2 : 0) - (i == lastIndex ? rawGap / 2 : 0)
+            let gap = gap(at: i)
+            let weight = child.getWeight(orientation)
+            child.setWeight(orientation, useProportions ? spaceForTiles * weight / total + gap : weight + delta)
             try await child.layoutRecursive(
                 i == 0 ? point : point.addingOffset(orientation, rawGap / 2),
                 width: orientation == .h ? child.hWeight - gap : width,
