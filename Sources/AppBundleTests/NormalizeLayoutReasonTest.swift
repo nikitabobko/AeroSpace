@@ -37,6 +37,30 @@ struct NormalizeLayoutReasonTest {
         #expect(target.rootTilingContainer.children.count == 2)
     }
 
+    @Test func testMinimizedWindowStaysMinimizedAcrossRepeatedFailedReads() async throws {
+        let workspace = Workspace.getOrCreate(byName: name)
+        let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
+        defer { window.unbindFromParent() }
+        let focused = TestWindow.new(id: 2, parent: workspace.rootTilingContainer)
+        #expect(focused.focusWindow())
+
+        window.nativeStateForTest = MacosWindowNativeState(isFullscreen: false, isMinimized: true)
+        try await normalizeLayoutReason()
+        #expect(window.parent === macosMinimizedWindowsContainer)
+
+        window.nativeStateForTest = MacosWindowNativeState(isFullscreen: nil, isMinimized: nil)
+        for refresh in 1 ... 5 {
+            try await normalizeLayoutReason()
+            #expect(window.parent === macosMinimizedWindowsContainer, "Refresh \(refresh)")
+            #expect(workspace.rootTilingContainer.children.singleOrNil() === focused, "Refresh \(refresh)")
+        }
+
+        window.nativeStateForTest = MacosWindowNativeState(isFullscreen: nil, isMinimized: false)
+        try await normalizeLayoutReason()
+        #expect(window.parent === workspace.rootTilingContainer)
+        #expect(workspace.rootTilingContainer.children.count == 2)
+    }
+
     @Test func testFullscreenWindowStaysFullscreenUntilExplicitExit() async throws {
         let workspace = Workspace.getOrCreate(byName: name)
         let window = TestWindow.new(id: 1, parent: workspace.rootTilingContainer)
