@@ -41,9 +41,7 @@ open class Window: TreeNode, Hashable {
     func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { false }
     func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { false }
     func getMacosWindowNativeState(_ cm: CancellationMode) async throws -> MacosWindowNativeState {
-        if try await isMacosFullscreen(cm) { return .nativeFullscreen }
-        if try await isMacosMinimized(cm) { return .nativeMinimized }
-        return .normal
+        try await MacosWindowNativeState(isFullscreen: isMacosFullscreen(cm), isMinimized: isMacosMinimized(cm))
     }
 
     var isHiddenInCorner: Bool { die("Not implemented") }
@@ -54,10 +52,9 @@ open class Window: TreeNode, Hashable {
     func setAxFrame(_ topLeft: Point?, _ size: CGSize?) { die("Not implemented") }
 }
 
-enum MacosWindowNativeState: Sendable {
-    case normal
-    case nativeMinimized
-    case nativeFullscreen
+struct MacosWindowNativeState: Sendable {
+    let isFullscreen: Bool?
+    let isMinimized: Bool?
 }
 
 enum LayoutReason: Equatable {
