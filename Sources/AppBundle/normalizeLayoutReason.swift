@@ -25,8 +25,9 @@ import Common
     let cm = CancellationMode.cancellable
     let states = try await windows.mapConcurrentlyOnMain(cm) { try await $0.getMacosWindowNativeState(cm) }
     for (window, state) in zip(windows, states) {
-        let isMacosFullscreen = state.isFullscreen == true
-        let isMacosMinimized = state.isMinimized == true
+        // An unreadable AX attribute doesn't mean the window was restored.
+        let isMacosFullscreen = state.isFullscreen ?? (window.parent is MacosFullscreenWindowsContainer)
+        let isMacosMinimized = state.isMinimized ?? (window.parent is MacosMinimizedWindowsContainer)
         let isMacosWindowOfHiddenApp = !isMacosFullscreen && !isMacosMinimized &&
             !config.automaticallyUnhideMacosHiddenApps && window.macAppUnsafe.nsApp.isHidden
         switch window.layoutReason {
