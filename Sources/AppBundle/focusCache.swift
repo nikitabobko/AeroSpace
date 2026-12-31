@@ -10,8 +10,9 @@ import Common
         return
     }
     if nativeFocused?.windowId != lastKnownNativeFocusedWindowId {
-        _ = nativeFocused?.focusWindow()
-        lastKnownNativeFocusedWindowId = nativeFocused?.windowId
+        if nativeFocused?.focusWindow() != false {
+            lastKnownNativeFocusedWindowId = nativeFocused?.windowId
+        }
     }
-    nativeFocused?.macAppUnsafe.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId
+    (nativeFocused?.app as? MacApp)?.lastFocusedNativeWindowOpaqueId = nativeFocused?.windowId
 }

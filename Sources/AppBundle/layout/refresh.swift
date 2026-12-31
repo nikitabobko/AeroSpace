@@ -47,6 +47,8 @@ func runHeavyCompleteRefreshSession(
             updateTrayText()
             SecureInputPanel.shared.refresh()
             try await normalizeLayoutReason()
+            updateFocusCache(nativeFocused)
+            await checkOnFocusChangedCallbacks_nonCancellable()
             if shouldLayoutWorkspaces { try await layoutWorkspaces() }
         }
     }
