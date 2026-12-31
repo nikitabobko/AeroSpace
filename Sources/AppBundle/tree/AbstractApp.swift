@@ -3,6 +3,7 @@ import Common
 protocol AbstractApp: AnyObject, Hashable, AeroAny {
     var pid: Int32 { get }
     var rawAppBundleId: String? { get }
+    var appId: KnownBundleId? { get }
 
     @MainActor func getFocusedWindow(_ cm: CancellationMode) async throws -> Window?
     var name: String? { get }
@@ -11,6 +12,8 @@ protocol AbstractApp: AnyObject, Hashable, AeroAny {
 }
 
 extension AbstractApp {
+    var appId: KnownBundleId? { rawAppBundleId.flatMap { KnownBundleId(rawValue: $0) } }
+
     static func == (lhs: Self, rhs: Self) -> Bool {
         if lhs.pid == rhs.pid {
             check(lhs === rhs)
