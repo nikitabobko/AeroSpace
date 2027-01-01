@@ -5,6 +5,7 @@ open class Window: TreeNode, Hashable {
     let windowId: OpaqueWindowId
     let app: any AbstractApp
     var lastFloatingSize: CGSize?
+    var prevUnhiddenProportionalPositionInsideWorkspaceRect: Point? = nil
     var isFullscreen: Bool = false
     var noOuterGapsInFullscreen: Bool = false
     var layoutReason: LayoutReason = .standard
@@ -46,7 +47,7 @@ open class Window: TreeNode, Hashable {
         return .normal
     }
 
-    var isHiddenInCorner: Bool { die("Not implemented") }
+    var isHiddenInCorner: Bool { prevUnhiddenProportionalPositionInsideWorkspaceRect != nil }
     @MainActor func nativeFocus() { die("Not implemented") }
     func getAxRect(_ cm: CancellationMode) async throws -> Rect? { die("Not implemented") }
     func getCenter(_ cm: CancellationMode) async throws -> Point? { try await getAxRect(cm)?.center }
@@ -86,4 +87,26 @@ extension Window {
     }
 
     func asMacWindow() -> MacWindow { self as! MacWindow }
+
+    @MainActor
+    func unhiddenFloatingTopLeft(in workspace: Workspace, size: CGSize?) -> Point? {
+        guard let prevUnhiddenProportionalPositionInsideWorkspaceRect else { return nil }
+        let workspaceRect = workspace.workspaceMonitorInfo.rect
+        var newX = workspaceRect.topLeftX + workspaceRect.width * prevUnhiddenProportionalPositionInsideWorkspaceRect.x
+        var newY = workspaceRect.topLeftY + workspaceRect.height * prevUnhiddenProportionalPositionInsideWorkspaceRect.y
+        // todo we probably should replace lastFloatingSize with proper floating window sizing
+        // https://github.com/nikitabobko/AeroSpace/issues/1519
+        let windowWidth = size?.width ?? 0
+        let windowHeight = size?.height ?? 0
+        newX = newX.coerce(in: workspaceRect.minX ... max(workspaceRect.minX, workspaceRect.maxX - windowWidth))
+        newY = newY.coerce(in: workspaceRect.minY ... max(workspaceRect.minY, workspaceRect.maxY - windowHeight))
+        return Point(x: newX, y: newY)
+    }
+
+    @MainActor
+    func fullscreenRect(on workspace: Workspace) -> Rect {
+        noOuterGapsInFullscreen
+            ? workspace.workspaceMonitorInfo.visibleRect
+            : workspace.workspaceMonitorInfo.visibleRectPaddedByOuterGaps
+    }
 }

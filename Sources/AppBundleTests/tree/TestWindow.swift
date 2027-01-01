@@ -3,7 +3,7 @@ import AppKit
 import Common
 
 final class TestWindow: Window, CustomStringConvertible {
-    private var _rect: Rect?
+    var _rect: Rect?
     var isMacosFullscreenForTest = false
 
     @MainActor

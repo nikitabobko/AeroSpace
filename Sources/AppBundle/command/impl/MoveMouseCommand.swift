@@ -38,7 +38,16 @@ struct MoveMouseCommand: Command {
     }
 }
 
+@MainActor
+var moveMouseForTests: ((Point) -> Void)? = nil
+
+@MainActor
 private func moveMouse(_ io: CmdIo, _ point: Point) -> BinaryExitCode {
+    if isUnitTest {
+        moveMouseForTests?(point)
+        return .succ
+    }
+    check(moveMouseForTests == nil)
     let event = CGEvent(
         mouseEventSource: nil,
         mouseType: CGEventType.mouseMoved,
@@ -57,17 +66,30 @@ private func moveMouse(_ io: CmdIo, _ point: Point) -> BinaryExitCode {
 private func windowSubjectRectOrReportError(_ target: LiveFocus, _ io: CmdIo) async -> Rect? {
     // todo bug it's bad that we operate on the "ax physical" state directly. command seq won't work correctly
     //      focus <direction> command has the similar problem
-    if let window: Window = target.windowOrNil {
-        if let rect = window.lastAppliedLayoutPhysicalRect {
-            return rect
-        } else if let rect = try? await window.getAxRect(.nonCancellable) {
-            return rect
-        } else {
-            io.err("Failed to get rect of window '\(window.windowId)'")
-            return nil
-        }
-    } else {
+    guard let window: Window = target.windowOrNil else {
         io.err(noWindowIsFocused)
+        return nil
+    }
+    if window.isFullscreen, let workspace = window.nodeWorkspace {
+        return window.fullscreenRect(on: workspace)
+    }
+    if let rect = window.lastAppliedLayoutPhysicalRect {
+        return rect
+    }
+    if window.isFloating, window.isHiddenInCorner, let workspace = window.nodeWorkspace {
+        let size = if let lastFloatingSize = window.lastFloatingSize {
+            lastFloatingSize
+        } else {
+            try? await window.getAxSize(.nonCancellable)
+        }
+        if let size, let topLeft = window.unhiddenFloatingTopLeft(in: workspace, size: size) {
+            return Rect(topLeftX: topLeft.x, topLeftY: topLeft.y, width: size.width, height: size.height)
+        }
+    }
+    if let rect = try? await window.getAxRect(.nonCancellable) {
+        return rect
+    } else {
+        io.err("Failed to get rect of window '\(window.windowId)'")
         return nil
     }
 }

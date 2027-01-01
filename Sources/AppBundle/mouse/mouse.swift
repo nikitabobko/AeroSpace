@@ -12,5 +12,12 @@ func isManipulatedWithMouse(_ window: Window) async throws -> Bool {
         .andAsync { @Sendable @MainActor in try await getNativeFocusedWindow(.cancellable) == window }
 }
 
+@MainActor var mouseLocationForTests: Point? = nil
+
 /// Same motivation as in monitorFrameNormalized
-var mouseLocation: Point { NSEvent.mouseLocation.asMyPoint.withYAxisFlipped }
+@MainActor var mouseLocation: Point {
+    if isUnitTest, let mouseLocationForTests {
+        return mouseLocationForTests
+    }
+    return NSEvent.mouseLocation.asMyPoint.withYAxisFlipped
+}
