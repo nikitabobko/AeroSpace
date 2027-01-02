@@ -76,8 +76,12 @@ final class MacWindow: Window {
         try await macApp.getWindowLevel(windowId, cm)
     }
 
-    func setNativeFullscreen(_ value: Bool) {
+    override func setNativeFullscreen(_ value: Bool) {
         macApp.setNativeFullscreen(windowId, value)
+    }
+
+    @MainActor override func unbindAndGetBindingDataForRelayout(on workspace: Workspace, _ cm: CancellationMode) async throws -> ResOrTimeout<BindingData> {
+        try await unbindAndGetBindingDataForNewWindow(windowId, macApp, workspace, window: self, cm)
     }
 
     func setNativeMinimized(_ value: Bool) {
@@ -222,7 +226,7 @@ extension Window {
     func relayoutWindow(on workspace: Workspace, _ cm: CancellationMode, forceTile: Bool = false) async throws -> ResOrTimeout<Void> {
         let data: ResOrTimeout<BindingData> = forceTile
             ? .res(unbindAndGetBindingDataForNewTilingWindow(workspace, window: self))
-            : try await unbindAndGetBindingDataForNewWindow(self.asMacWindow().windowId, self.asMacWindow().macApp, workspace, window: self, cm)
+            : try await unbindAndGetBindingDataForRelayout(on: workspace, cm)
         guard let data = data.valueOrNilIfTimeout else { return .timeout }
         bind(to: data.parent, adaptiveWeight: data.adaptiveWeight, index: data.index)
         return .res(())
@@ -242,9 +246,9 @@ private func unbindAndGetBindingDataForNewWindow(_ windowId: OpaqueWindowId, _ m
     }
 }
 
-// The function is private because it's unsafe. It leaves the window in unbound state
+// Unsafe: leaves the window in unbound state
 @MainActor
-private func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
+func unbindAndGetBindingDataForNewTilingWindow(_ workspace: Workspace, window: Window?) -> BindingData {
     window?.unbindFromParent() // It's important to unbind to get correct data from below
     if let (tilingParent, index) = workspace.mostRecentWindowRecursive?.nearestAliveTilingParent() {
         return BindingData(parent: tilingParent, adaptiveWeight: WEIGHT_AUTO, index: index + 1)

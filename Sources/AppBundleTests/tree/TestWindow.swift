@@ -43,6 +43,14 @@ final class TestWindow: Window, CustomStringConvertible {
     }
 
     override func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { isMacosFullscreenForTest }
+
+    override func setNativeFullscreen(_ value: Bool) {
+        isMacosFullscreenForTest = value
+    }
+
+    @MainActor override func unbindAndGetBindingDataForRelayout(on workspace: Workspace, _ cm: CancellationMode) async throws -> ResOrTimeout<BindingData> {
+        .res(unbindAndGetBindingDataForNewTilingWindow(workspace, window: self))
+    }
 }
 
 extension OpaqueWindowId: ExpressibleByIntegerLiteral {
