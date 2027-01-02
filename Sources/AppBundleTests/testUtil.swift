@@ -60,6 +60,11 @@ func setUpWorkspacesForTests() {
             child.unbindFromParent()
         }
     }
+    for container in [macosMinimizedWindowsContainer, macosPopupWindowsContainer] as [TreeNode] {
+        for child in container.children {
+            child.unbindFromParent()
+        }
+    }
     check(Workspace.getOrCreate(byName: "setUpWorkspacesForTests").focusWorkspace())
     Workspace.garbageCollectUnusedWorkspaces()
     check(globalFocus.workspace.isEffectivelyEmpty)
