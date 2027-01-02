@@ -70,10 +70,11 @@ struct PersistedWorldTest {
         Window.get(byId: 2).orDie().unbindFromParent()
         Window.get(byId: 3).orDie().bind(to: startup.rootTilingContainer, adaptiveWeight: 1, index: INDEX_BIND_LAST)
         TestWindow.new(id: 4, parent: startup.rootTilingContainer)
+        TestWindow.new(id: 5, parent: a.rootTilingContainer)
         assertEquals(startup.focusWorkspace(), true)
 
         try await world.restore()
-        assertEquals(a.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(3)]))
+        assertEquals(a.rootTilingContainer.layoutDescription, .h_tiles([.window(1), .window(3), .window(5)]))
         assertEquals(startup.rootTilingContainer.layoutDescription, .h_tiles([.window(4)]))
     }
 }
